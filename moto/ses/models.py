@@ -217,8 +217,7 @@ class SESBackend(BaseBackend):
 
     def verify_email_identity(self, address: str) -> None:
         _, address = parseaddr(address)
-        if address not in self.addresses:
-            self.addresses.append(address)
+        self.addresses.append(address)
 
     def verify_email_address(self, address: str) -> None:
         _, address = parseaddr(address)
