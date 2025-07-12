@@ -42,10 +42,6 @@ class ActivityTask(BaseModel):
         if not self.workflow_execution.open:
             raise SWFWorkflowExecutionClosedError()
 
-    @property
-    def open(self) -> bool:
-        return self.state in ["SCHEDULED", "STARTED"]
-
     def to_full_dict(self) -> Dict[str, Any]:
         hsh: Dict[str, Any] = {
             "activityId": self.activity_id,
@@ -69,24 +65,6 @@ class ActivityTask(BaseModel):
     def fail(self) -> None:
         self._check_workflow_execution_open()
         self.state = "FAILED"
-
-    def reset_heartbeat_clock(self) -> None:
-        self.last_heartbeat_timestamp = unix_time()
-
-    def first_timeout(self) -> Optional[Timeout]:
-        if not self.open or not self.workflow_execution.open:
-            return None
-
-        if self.timeouts["heartbeatTimeout"] == "NONE":
-            return None
-
-        heartbeat_timeout_at = self.last_heartbeat_timestamp + int(
-            self.timeouts["heartbeatTimeout"]
-        )
-        _timeout = Timeout(self, heartbeat_timeout_at, "HEARTBEAT")
-        if _timeout.reached:
-            return _timeout
-        return None
 
     def process_timeouts(self) -> None:
         _timeout = self.first_timeout()
