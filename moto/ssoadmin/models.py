@@ -246,10 +246,12 @@ class SSOAdminBackend(BaseBackend):
             f"Policy does not exist with ARN: {managed_policy_arn}"
         )
 
-    @paginate(PAGINATION_MODEL)
     def list_account_assignments(
         self, instance_arn: str, account_id: str, permission_set_arn: str
     ) -> List[Dict[str, str]]:
+        """
+        Pagination has not yet been implemented
+        """
         account_assignments = []
         for assignment in self.account_assignments:
             if (
@@ -259,7 +261,7 @@ class SSOAdminBackend(BaseBackend):
             ):
                 account_assignments.append(
                     {
-                        "AccountId": assignment.target_id,
+                        "AccountId": account_id,
                         "PermissionSetArn": assignment.permission_set_arn,
                         "PrincipalType": assignment.principal_type,
                         "PrincipalId": assignment.principal_id,

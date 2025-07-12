@@ -61,18 +61,12 @@ class SSOAdminResponse(BaseResponse):
         instance_arn = params.get("InstanceArn")
         account_id = params.get("AccountId")
         permission_set_arn = params.get("PermissionSetArn")
-        max_results = self._get_param("MaxResults")
-        next_token = self._get_param("NextToken")
-
-        assignments, next_token = self.ssoadmin_backend.list_account_assignments(
+        assignments = self.ssoadmin_backend.list_account_assignments(
             instance_arn=instance_arn,
             account_id=account_id,
             permission_set_arn=permission_set_arn,
-            next_token=next_token,
-            max_results=max_results,
         )
-
-        return json.dumps(dict(AccountAssignments=assignments, NextToken=next_token))
+        return json.dumps({"AccountAssignments": assignments})
 
     def list_account_assignments_for_principal(self) -> str:
         filter_ = self._get_param("Filter", {})
