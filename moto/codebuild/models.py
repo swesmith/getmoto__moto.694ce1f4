@@ -1,7 +1,5 @@
 import datetime
 from collections import defaultdict
-from typing import Any, Dict, List, Optional
-
 from dateutil import parser
 
 from moto.core.base_backend import BackendDict, BaseBackend
@@ -14,16 +12,16 @@ from moto.utilities.utils import get_partition
 class CodeBuildProjectMetadata(BaseModel):
     def __init__(
         self,
-        account_id: str,
-        region_name: str,
-        project_name: str,
-        source_version: Optional[str],
-        artifacts: Optional[Dict[str, Any]],
-        build_id: str,
-        service_role: str,
+        account_id,
+        region_name,
+        project_name,
+        source_version,
+        artifacts,
+        build_id,
+        service_role,
     ):
-        current_date = iso_8601_datetime_with_milliseconds()
-        self.build_metadata: Dict[str, Any] = dict()
+        current_date = iso_8601_datetime_with_milliseconds(datetime.datetime.utcnow())
+        self.build_metadata = dict()
 
         self.build_metadata["id"] = build_id
         self.build_metadata["arn"] = (
@@ -95,14 +93,14 @@ class CodeBuildProjectMetadata(BaseModel):
 class CodeBuild(BaseModel):
     def __init__(
         self,
-        account_id: str,
-        region: str,
-        project_name: str,
+        account_id,
+        region,
+        project_name,
         description: Optional[str],
-        project_source: Dict[str, Any],
-        artifacts: Dict[str, Any],
-        environment: Dict[str, Any],
-        serviceRole: str = "some_role",
+        project_source,
+        artifacts,
+        environment,
+        serviceRole="some_role",
         tags: Optional[List[Dict[str, str]]] = None,
         cache: Optional[Dict[str, Any]] = None,
         timeout: Optional[int] = 0,
@@ -115,7 +113,7 @@ class CodeBuild(BaseModel):
         self.service_role = serviceRole
         self.tags = tags
         current_date = unix_time()
-        self.project_metadata: Dict[str, Any] = dict()
+        self.project_metadata = dict()
 
         self.project_metadata["name"] = project_name
         if description:
@@ -152,21 +150,21 @@ class CodeBuild(BaseModel):
 
 
 class CodeBuildBackend(BaseBackend):
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.codebuild_projects: Dict[str, CodeBuild] = dict()
-        self.build_history: Dict[str, List[str]] = dict()
-        self.build_metadata: Dict[str, CodeBuildProjectMetadata] = dict()
-        self.build_metadata_history: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        self.codebuild_projects = dict()
+        self.build_history = dict()
+        self.build_metadata = dict()
+        self.build_metadata_history = defaultdict(list)
 
     def create_project(
         self,
-        project_name: str,
+        project_name,
         description: Optional[str],
-        project_source: Dict[str, Any],
-        artifacts: Dict[str, Any],
-        environment: Dict[str, Any],
-        service_role: str,
+        project_source,
+        artifacts,
+        environment,
+        service_role,
         tags: Optional[List[Dict[str, str]]],
         cache: Optional[Dict[str, Any]],
         timeout: Optional[int],
@@ -174,23 +172,23 @@ class CodeBuildBackend(BaseBackend):
         source_version: Optional[str],
         logs_config: Optional[Dict[str, Any]],
         vpc_config: Optional[Dict[str, Any]],
-    ) -> Dict[str, Any]:
+    ):
         self.codebuild_projects[project_name] = CodeBuild(
             self.account_id,
             self.region_name,
-            project_name=project_name,
-            description=description,
-            project_source=project_source,
-            artifacts=artifacts,
-            environment=environment,
-            serviceRole=service_role,
-            tags=tags,
-            cache=cache,
-            timeout=timeout,
-            queued_timeout=queued_timeout,
-            source_version=source_version,
-            logs_config=logs_config,
-            vpc_config=vpc_config,
+            project_name,
+            description,
+            project_source,
+            artifacts,
+            environment,
+            service_role,
+            tags,
+            cache,
+            timeout,
+            queued_timeout,
+            source_version,
+            logs_config,
+            vpc_config,
         )
 
         # empty build history
@@ -198,7 +196,7 @@ class CodeBuildBackend(BaseBackend):
 
         return self.codebuild_projects[project_name].project_metadata
 
-    def list_projects(self) -> List[str]:
+    def list_projects(self):
         projects = []
 
         for project in self.codebuild_projects.keys():
@@ -217,14 +215,9 @@ class CodeBuildBackend(BaseBackend):
                         result.append(project.project_metadata)
         return result
 
-    def start_build(
-        self,
-        project_name: str,
-        source_version: Optional[str] = None,
-        artifact_override: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+    def start_build(self, project_name, source_version=None, artifact_override=None):
         project = self.codebuild_projects[project_name]
-        build_id = f"{project_name}:{mock_random.uuid4()}"
+        build_id = "{0}:{1}".format(project_name, mock_random.uuid4())
 
         # construct a new build
         self.build_metadata[project_name] = CodeBuildProjectMetadata(
@@ -246,8 +239,8 @@ class CodeBuildBackend(BaseBackend):
 
         return self.build_metadata[project_name].build_metadata
 
-    def _set_phases(self, phases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        current_date = iso_8601_datetime_with_milliseconds()
+    def _set_phases(self, phases):
+        current_date = iso_8601_datetime_with_milliseconds(datetime.datetime.utcnow())
         # No phaseStatus for QUEUED on first start
         for existing_phase in phases:
             if existing_phase["phaseType"] == "QUEUED":
@@ -266,7 +259,7 @@ class CodeBuildBackend(BaseBackend):
         ]
 
         for status in statuses:
-            phase: Dict[str, Any] = dict()
+            phase = dict()
             phase["phaseType"] = status
             phase["phaseStatus"] = "SUCCEEDED"
             phase["startTime"] = current_date
@@ -276,8 +269,8 @@ class CodeBuildBackend(BaseBackend):
 
         return phases
 
-    def batch_get_builds(self, ids: List[str]) -> List[Dict[str, Any]]:
-        batch_build_metadata: List[Dict[str, Any]] = []
+    def batch_get_builds(self, ids):
+        batch_build_metadata = []
 
         for metadata in self.build_metadata_history.values():
             for build in metadata:
@@ -294,24 +287,24 @@ class CodeBuildBackend(BaseBackend):
 
         return batch_build_metadata
 
-    def list_builds_for_project(self, project_name: str) -> List[str]:
+    def list_builds_for_project(self, project_name):
         try:
             return self.build_history[project_name]
         except KeyError:
             return list()
 
-    def list_builds(self) -> List[str]:
+    def list_builds(self):
         ids = []
 
         for build_ids in self.build_history.values():
             ids += build_ids
         return ids
 
-    def delete_project(self, project_name: str) -> None:
+    def delete_project(self, project_name):
         self.build_metadata.pop(project_name, None)
         self.codebuild_projects.pop(project_name, None)
 
-    def stop_build(self, build_id: str) -> Optional[Dict[str, Any]]:  # type: ignore[return]
+    def stop_build(self, build_id):
         for metadata in self.build_metadata_history.values():
             for build in metadata:
                 if build["id"] == build_id:
