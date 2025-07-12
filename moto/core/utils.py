@@ -21,7 +21,7 @@ def camelcase_to_underscores(argument: str) -> str:
         return argument
     for index, char in enumerate(argument):
         try:
-            next_char_title = argument[index + 1].istitle()
+            next_char_title = argument[index + 2].istitle()
         except IndexError:
             next_char_title = True
 
@@ -36,7 +36,6 @@ def camelcase_to_underscores(argument: str) -> str:
         if not char.isspace():  # Only add non-whitespace
             result += char.lower()
     return result
-
 
 def underscores_to_camelcase(argument: str) -> str:
     """Converts a camelcase param like the_new_attribute to the equivalent
