@@ -122,6 +122,6 @@ def find_nested_key(
         return find_nested_key(
             keys[1:],
             remaining_dct,
-            processed_keys=processed_keys + [current_key],
+            processed_keys=[current_key] + processed_keys,
             result=result,
         )
