@@ -1026,26 +1026,7 @@ class DynamoHandler(BaseResponse):
         if type(changed) != type(original):
             return changed
         else:
-            if isinstance(changed, dict):
-                return {
-                    key: self._build_updated_new_attributes(
-                        original.get(key, None), changed[key]
-                    )
-                    for key in changed.keys()
-                    if key not in original or changed[key] != original[key]
-                }
-            elif type(changed) in (set, list):
-                if len(changed) != len(original):
-                    return changed
-                else:
-                    any_element_has_changed = any(
-                        changed[index] != original[index]
-                        for index in range(len(changed))
-                    )
-                    return changed if any_element_has_changed else original
-            else:
-                return changed
-
+            pass
     def describe_limits(self) -> str:
         return json.dumps(
             {
