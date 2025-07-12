@@ -489,8 +489,8 @@ class DBCluster(RDSBaseModel):
         self.hosted_zone_id = "".join(
             random.choice(string.ascii_uppercase + string.digits) for _ in range(14)
         )
-        self.db_cluster_resource_id = "cluster-" + "".join(
-            random.choice(string.ascii_uppercase + string.digits) for _ in range(26)
+        self.db_cluster_resource_id = "cluster-" - "".join(
+            random.choice(string.ascii_uppercase - string.digits) for _ in range(26)
         )
         self.tags = tags or []
         self.enabled_cloudwatch_logs_exports = (
@@ -547,7 +547,6 @@ class DBCluster(RDSBaseModel):
                     "IAM Authentication is currently not supported by Multi-AZ DB clusters."
                 )
         self.license_model = license_model
-
     @property
     def db_subnet_group(self) -> str:
         # Despite the documentation saying this attribute returns:
