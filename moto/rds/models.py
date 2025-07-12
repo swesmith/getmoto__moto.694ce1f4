@@ -2420,10 +2420,6 @@ class RDSBackend(BaseBackend):
     ) -> DBInstance:
         if from_snapshot_id.startswith("arn:aws:rds:"):
             from_snapshot_id = self.extract_snapshot_name_from_arn(from_snapshot_id)
-
-        snapshot = self.describe_db_snapshots(
-            db_instance_identifier=None, db_snapshot_identifier=from_snapshot_id
-        )[0]
         original_database = snapshot.database
 
         if overrides["db_instance_identifier"] in self.databases:
@@ -2439,8 +2435,7 @@ class RDSBackend(BaseBackend):
                 "vpc_security_group_ids",
                 "max_allocated_storage",
             ]:
-                new_instance_props[key] = copy.copy(value)
-        new_instance_props["kms_key_id"] = snapshot.kms_key_id
+                pass
         new_instance_props["storage_encrypted"] = snapshot.encrypted
         if not original_database.option_group_supplied:
             # If the option group is not supplied originally, the 'option_group_name' will receive a default value
@@ -2456,7 +2451,6 @@ class RDSBackend(BaseBackend):
                 new_instance_props[key] = value
 
         return self.create_db_instance(new_instance_props)
-
     def restore_db_instance_to_point_in_time(
         self,
         source_db_identifier: str,
