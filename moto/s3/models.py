@@ -2830,67 +2830,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
 
         response_meta = {}
         delete_key = bucket.keys.get(key_name)
-
-        try:
-            if not bucket.is_versioned:
-                bucket.keys.pop(key_name)
-                notifications.send_event(
-                    self.account_id,
-                    notifications.S3NotificationEvent.OBJECT_REMOVED_DELETE_EVENT,
-                    bucket,
-                    delete_key,
-                )
-            else:
-                if version_id is None:
-                    delete_marker = self._set_delete_marker(bucket_name, key_name)
-                    response_meta["version-id"] = delete_marker.version_id
-                    response_meta["delete-marker"] = "true"
-                else:
-                    if key_name not in bucket.keys:
-                        raise KeyError
-
-                    response_meta["version-id"] = version_id
-
-                    for key in bucket.keys.getlist(key_name):
-                        if str(key.version_id) == str(version_id):
-                            if isinstance(key, FakeKey) and key.is_locked(
-                                governance_bypass=bypass
-                            ):
-                                raise AccessDeniedByLock
-
-                            if type(key) is FakeDeleteMarker:
-                                if type(key.key) is FakeDeleteMarker:  # type: ignore
-                                    # Our key is a DeleteMarker, that usually contains a link to the actual FakeKey
-                                    # But: If we have deleted the FakeKey multiple times,
-                                    # We have a DeleteMarker linking to a DeleteMarker (etc..) linking to a FakeKey
-                                    response_meta["delete-marker"] = "true"
-                                # The alternative is that we're deleting the DeleteMarker that points directly to a FakeKey
-                                # In this scenario, AWS does not return the `delete-marker` header
-
-                            break
-
-                    bucket.keys.setlist(
-                        key_name,
-                        [
-                            key
-                            for key in bucket.keys.getlist(key_name)
-                            if str(key.version_id) != str(version_id)
-                        ],
-                    )
-
-                    if not bucket.keys.getlist(key_name):
-                        bucket.keys.pop(key_name)
-                        notifications.send_event(
-                            self.account_id,
-                            notifications.S3NotificationEvent.OBJECT_REMOVED_DELETE_EVENT,
-                            bucket,
-                            delete_key,
-                        )
-
-            return True, response_meta
-        except KeyError:
-            return False, response_meta
-
     def delete_objects(
         self,
         bucket_name: str,
