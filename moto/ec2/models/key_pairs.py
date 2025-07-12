@@ -97,26 +97,26 @@ class KeyPairBackend:
         else:
             return results
 
-    def import_key_pair(
-        self, key_name: str, public_key_material: str, tags: Dict[str, str]
-    ) -> KeyPair:
+    def import_key_pair(self, key_name: str, public_key_material: str, tags: 
+        Dict[str, str]) -> KeyPair:
+        """Import a key pair by providing the public key material."""
         if key_name in self.keypairs:
             raise InvalidKeyPairDuplicateError(key_name)
-
+    
         try:
             public_key = public_key_parse(public_key_material)
-        except ValueError:
+            fingerprint = public_key_fingerprint(public_key)
+        except Exception:
             raise InvalidKeyPairFormatError()
-
-        hash_constructor = select_hash_algorithm(public_key)
-        fingerprint = public_key_fingerprint(public_key, hash_constructor)
+    
         keypair = KeyPair(
-            key_name,
-            material_public=public_key_material,
-            material=None,
+            name=key_name,
             fingerprint=fingerprint,
+            material=None,  # No private key material for imported keys
+            material_public=public_key_material,
             tags=tags,
-            ec2_backend=self,
+            ec2_backend=self
         )
+    
         self.keypairs[key_name] = keypair
         return keypair
