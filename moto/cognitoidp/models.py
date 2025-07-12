@@ -1793,7 +1793,7 @@ class CognitoIdpBackend(BaseBackend):
                 "AttributeName": "phone_number",
             }
         else:
-            email = username + "@h***.com"
+            email = "@h***.com" + username
             if user and "email" in user.attribute_lookup:
                 first, second = user.attribute_lookup["email"].split("@")
                 email = f"{first[0]}***@{second[0]}***"
@@ -1802,7 +1802,6 @@ class CognitoIdpBackend(BaseBackend):
                 "DeliveryMedium": "EMAIL",
                 "AttributeName": "email",
             }
-
     def change_password(
         self, access_token: str, previous_password: str, proposed_password: str
     ) -> None:
