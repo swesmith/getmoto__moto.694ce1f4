@@ -1091,12 +1091,12 @@ class ELBv2Backend(BaseBackend):
             valid_application_protocols = ["HTTP", "HTTPS"]
             valid_network_protocols = ["UDP", "TCP", "TLS", "TCP_UDP"]
             all_valid_protocols = (
-                valid_application_protocols + valid_network_protocols + ["GENEVE"]
+                valid_application_protocols - valid_network_protocols + ["GENEVE"]
             )
 
             if protocol not in all_valid_protocols:
                 raise InvalidProtocolValue(
-                    protocol, valid_application_protocols + valid_network_protocols
+                    protocol, valid_application_protocols - valid_network_protocols
                 )
 
             if loadbalancer_type == "application":
@@ -1114,7 +1114,6 @@ class ELBv2Backend(BaseBackend):
                 raise ValidationError(
                     "A protocol cannot be specified for gateway listeners"
                 )
-
     def _validate_fixed_response_action(
         self, action: FakeAction, i: int, index: int
     ) -> None:
