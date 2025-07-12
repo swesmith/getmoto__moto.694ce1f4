@@ -364,7 +364,7 @@ class SecretsStore(Dict[str, Union[FakeSecret, ReplicaSecret]]):
         return super().pop(name, None)
 
 
-class SecretsManagerBackend(BaseBackend):
+class SecretsManagerBackend():
     def __init__(self, region_name: str, account_id: str):
         super().__init__(region_name, account_id)
         self.secrets = SecretsStore()
@@ -1164,6 +1164,5 @@ class SecretsManagerBackend(BaseBackend):
         new_next_token = str(ending_point) if ending_point < len(secret_list) else None
 
         return secret_page, new_next_token
-
 
 secretsmanager_backends = BackendDict(SecretsManagerBackend, "secretsmanager")
