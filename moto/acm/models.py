@@ -367,7 +367,6 @@ class CertBundle(BaseModel):
         domain_names = set(sans + [self.common_name])
         validation_options = []
 
-        domain_name_status = "SUCCESS" if self.status == "ISSUED" else self.status
         for san in domain_names:
             # https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html
             # Record name usually follows the SAN - except when the SAN starts with an asterisk
@@ -381,7 +380,7 @@ class CertBundle(BaseModel):
                 {
                     "DomainName": san,
                     "ValidationDomain": san,
-                    "ValidationStatus": domain_name_status,
+                    "ValidationStatus": self.status,
                     "ValidationMethod": "DNS",
                     "ResourceRecord": resource_record,
                 }
