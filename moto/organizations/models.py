@@ -1,3 +1,4 @@
+import datetime
 import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -140,6 +141,21 @@ class FakeAccount(BaseModel):
             }
         }
 
+
+    @property
+    def close_account_status(self):
+        return {
+            "CloseAccountStatus": {
+                "Id": self.create_account_status_id,
+                "AccountName": self.name,
+                "State": "SUCCEEDED",
+                "RequestedTimestamp": unix_time(datetime.datetime.utcnow()),
+                "CompletedTimestamp": unix_time(datetime.datetime.utcnow()),
+                "AccountId": self.id,
+            }
+        }
+
+
     def describe(self) -> Dict[str, Any]:
         return {
             "Id": self.id,
@@ -150,14 +166,6 @@ class FakeAccount(BaseModel):
             "JoinedMethod": self.joined_method,
             "JoinedTimestamp": unix_time(self.create_time),
         }
-
-    def close(self) -> None:
-        if self.status == "SUSPENDED":
-            raise AccountAlreadyClosedException
-        # TODO: The CloseAccount spec allows the account to pass through a
-        # "PENDING_CLOSURE" state before reaching the SUSPENDED state.
-        self.status = "SUSPENDED"
-
 
 class FakeOrganizationalUnit(BaseModel):
     def __init__(self, organization: FakeOrganization, **kwargs: Any):
@@ -561,10 +569,14 @@ class OrganizationsBackend(BaseBackend):
         if self.org is None:
             raise AWSOrganizationsNotInUseException
 
-        for account in self.accounts:
-            if account.id == kwargs["AccountId"]:
-                account.close()
-                return
+        for account_index in range(len(self.accounts)):
+            if kwargs["AccountId"] == self.accounts[account_index].id:
+                closed_account_status = self.accounts[
+                    account_index
+                ].close_account_status
+                del self.accounts[account_index]
+                return closed_account_status
+
         organizations_backends.master_accounts.pop(kwargs["AccountId"], None)
         raise AccountNotFoundException
 
