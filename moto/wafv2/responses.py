@@ -7,8 +7,6 @@ from .models import GLOBAL_REGION, WAFV2Backend, wafv2_backends
 
 
 class WAFV2Response(BaseResponse):
-    def __init__(self) -> None:
-        super().__init__(service_name="wafv2")
 
     @property
     def wafv2_backend(self) -> WAFV2Backend:
@@ -260,19 +258,6 @@ class WAFV2Response(BaseResponse):
 
         return json.dumps({"NextMarker": next_token, "IPSets": formatted_ip_sets})
 
-    def get_ip_set(self) -> TYPE_RESPONSE:
-        scope = self._get_param("Scope")
-        if scope == "CLOUDFRONT":
-            self.region = GLOBAL_REGION
-
-        ip_set = self.wafv2_backend.get_ip_set(
-            name=self._get_param("Name"), scope=scope, _id=self._get_param("Id")
-        )
-
-        dict_ip = ip_set.to_dict()
-        lock_token = dict_ip.pop("LockToken")
-        return 200, {}, json.dumps({"IPSet": dict_ip, "LockToken": lock_token})
-
     def update_ip_set(self) -> TYPE_RESPONSE:
         body = json.loads(self.body)
 
@@ -325,26 +310,6 @@ class WAFV2Response(BaseResponse):
             ),
         )
 
-    def get_logging_configuration(self) -> TYPE_RESPONSE:
-        body = json.loads(self.body)
-        resource_arn = body["ResourceArn"]
-        logging_configuration = self.wafv2_backend.get_logging_configuration(
-            resource_arn
-        )
-        return (
-            200,
-            {},
-            json.dumps(
-                {
-                    "LoggingConfiguration": {
-                        k: v
-                        for k, v in logging_configuration.to_dict().items()
-                        if v is not None
-                    }
-                }
-            ),
-        )
-
     def list_logging_configurations(self) -> str:
         body = json.loads(self.body)
         scope = body.get("Scope")
@@ -361,58 +326,6 @@ class WAFV2Response(BaseResponse):
         return json.dumps(
             {"LoggingConfigurations": formatted, "NextMarker": next_marker}
         )
-
-    def delete_logging_configuration(self) -> TYPE_RESPONSE:
-        body = json.loads(self.body)
-        resource_arn = body["ResourceArn"]
-        self.wafv2_backend.delete_logging_configuration(resource_arn)
-        return 200, {}, "{}"
-
-    def create_rule_group(self) -> TYPE_RESPONSE:
-        name = self._get_param("Name")
-        scope = self._get_param("Scope")
-        capacity = self._get_param("Capacity")
-        description = self._get_param("Description")
-        rules = self._get_param("Rules", [])
-        visibility_config = self._get_param("VisibilityConfig")
-        tags = self._get_param("Tags")
-        custom_response_bodies = self._get_param("CustomResponseBodies")
-        if scope == "CLOUDFRONT":
-            self.region = GLOBAL_REGION
-        group = self.wafv2_backend.create_rule_group(
-            name=name,
-            scope=scope,
-            capacity=capacity,
-            description=description,
-            rules=rules,
-            visibility_config=visibility_config,
-            tags=tags,
-            custom_response_bodies=custom_response_bodies,
-        )
-        return 200, {}, json.dumps(dict(Summary=group.to_short_dict()))
-
-    def update_rule_group(self) -> TYPE_RESPONSE:
-        name = self._get_param("Name")
-        scope = self._get_param("Scope")
-        id = self._get_param("Id")
-        description = self._get_param("Description")
-        rules = self._get_param("Rules")
-        visibility_config = self._get_param("VisibilityConfig")
-        lock_token = self._get_param("LockToken")
-        custom_response_bodies = self._get_param("CustomResponseBodies")
-        if scope == "CLOUDFRONT":
-            self.region = GLOBAL_REGION
-        updated_group = self.wafv2_backend.update_rule_group(
-            name=name,
-            scope=scope,
-            id=id,
-            description=description,
-            rules=rules,
-            visibility_config=visibility_config,
-            lock_token=lock_token,
-            custom_response_bodies=custom_response_bodies,
-        )
-        return 200, {}, json.dumps(dict(NextLockToken=updated_group.lock_token))
 
     def delete_rule_group(self) -> TYPE_RESPONSE:
         name = self._get_param("Name")
@@ -447,7 +360,6 @@ class WAFV2Response(BaseResponse):
         group_dict = rule_group.to_dict()
         lock_token = group_dict.pop("LockToken")
         return 200, {}, json.dumps(dict(RuleGroup=group_dict, LockToken=lock_token))
-
 
 # notes about region and scope
 # --scope = CLOUDFRONT is ALWAYS us-east-1 (but we use "global" instead to differentiate between REGIONAL us-east-1)
