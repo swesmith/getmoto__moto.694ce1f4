@@ -1,6 +1,5 @@
 import re
 from datetime import datetime
-from typing import Dict, List, Optional
 
 from moto.core.base_backend import BackendDict, BaseBackend
 from moto.core.utils import iso_8601_datetime_without_milliseconds
@@ -29,12 +28,12 @@ class DatasetGroup:
 
     def __init__(
         self,
-        account_id: str,
-        region_name: str,
-        dataset_arns: List[str],
-        dataset_group_name: str,
-        domain: str,
-        tags: Optional[List[Dict[str, str]]] = None,
+        account_id,
+        region_name,
+        dataset_arns,
+        dataset_group_name,
+        domain,
+        tags=None,
     ):
         self.creation_date = iso_8601_datetime_without_milliseconds(datetime.now())
         self.modified_date = self.creation_date
@@ -46,11 +45,11 @@ class DatasetGroup:
         self.tags = tags
         self._validate()
 
-    def update(self, dataset_arns: List[str]) -> None:
+    def update(self, dataset_arns):
         self.dataset_arns = dataset_arns
         self.last_modified_date = iso_8601_datetime_without_milliseconds(datetime.now())
 
-    def _validate(self) -> None:
+    def _validate(self):
         errors = []
 
         errors.extend(self._validate_dataset_group_name())
@@ -65,7 +64,7 @@ class DatasetGroup:
             message += "; ".join(errors)
             raise ValidationException(message)
 
-    def _validate_dataset_group_name(self) -> List[str]:
+    def _validate_dataset_group_name(self):
         errors = []
         if not re.match(
             self.accepted_dataset_group_name_format, self.dataset_group_name
@@ -78,7 +77,7 @@ class DatasetGroup:
             )
         return errors
 
-    def _validate_dataset_group_name_len(self) -> List[str]:
+    def _validate_dataset_group_name_len(self):
         errors = []
         if len(self.dataset_group_name) >= 64:
             errors.append(
@@ -88,7 +87,7 @@ class DatasetGroup:
             )
         return errors
 
-    def _validate_dataset_group_domain(self) -> List[str]:
+    def _validate_dataset_group_domain(self):
         errors = []
         if self.domain not in self.accepted_dataset_types:
             errors.append(
@@ -101,18 +100,12 @@ class DatasetGroup:
 
 
 class ForecastBackend(BaseBackend):
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.dataset_groups: Dict[str, DatasetGroup] = {}
-        self.datasets: Dict[str, str] = {}
+        self.dataset_groups = {}
+        self.datasets = {}
 
-    def create_dataset_group(
-        self,
-        dataset_group_name: str,
-        domain: str,
-        dataset_arns: List[str],
-        tags: List[Dict[str, str]],
-    ) -> DatasetGroup:
+    def create_dataset_group(self, dataset_group_name, domain, dataset_arns, tags):
         dataset_group = DatasetGroup(
             account_id=self.account_id,
             region_name=self.region_name,
@@ -137,21 +130,19 @@ class ForecastBackend(BaseBackend):
         self.dataset_groups[dataset_group.arn] = dataset_group
         return dataset_group
 
-    def describe_dataset_group(self, dataset_group_arn: str) -> DatasetGroup:
+    def describe_dataset_group(self, dataset_group_arn):
         try:
             return self.dataset_groups[dataset_group_arn]
         except KeyError:
             raise ResourceNotFoundException("No resource found " + dataset_group_arn)
 
-    def delete_dataset_group(self, dataset_group_arn: str) -> None:
+    def delete_dataset_group(self, dataset_group_arn):
         try:
             del self.dataset_groups[dataset_group_arn]
         except KeyError:
             raise ResourceNotFoundException("No resource found " + dataset_group_arn)
 
-    def update_dataset_group(
-        self, dataset_group_arn: str, dataset_arns: List[str]
-    ) -> None:
+    def update_dataset_group(self, dataset_group_arn, dataset_arns):
         try:
             dsg = self.dataset_groups[dataset_group_arn]
         except KeyError:
@@ -165,7 +156,7 @@ class ForecastBackend(BaseBackend):
 
         dsg.update(dataset_arns)
 
-    def list_dataset_groups(self) -> List[DatasetGroup]:
+    def list_dataset_groups(self):
         return [v for (_, v) in self.dataset_groups.items()]
 
 

@@ -87,7 +87,7 @@ class TaggingService:
                     # If both key and value are provided, match both before deletion
                     del current_tags[tag[self.key_name]]
 
-    def extract_tag_names(self, tags: List[Dict[str, str]]) -> List[str]:
+    def extract_tag_names(self, tags: Dict[str, str]) -> None:
         """Return list of key names in list of 'tags' key/value dicts."""
         results: List[str] = []
         if len(tags) == 0:
@@ -145,7 +145,6 @@ class TaggingService:
                             f"Value '{tag_value}' at 'tags.{idx}.member.value' "
                             f"failed to satisfy constraint: Member must have "
                             f"length less than or equal to 256"
-                            # Member must have length greater than or equal to 0, "
                         )
                     if not re.match(value_regex, tag_value):
                         errors.append(
