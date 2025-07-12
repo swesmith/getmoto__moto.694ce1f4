@@ -98,7 +98,6 @@ class Cluster(TaggableResourceMixin, CloudFormationModel):
         kms_key_id: Optional[str] = None,
     ):
         super().__init__(redshift_backend.account_id, region_name, tags)
-        self.redshift_backend = redshift_backend
         self.cluster_identifier = cluster_identifier
         self.create_time = iso_8601_datetime_with_milliseconds()
         self.status = "available"
@@ -106,7 +105,6 @@ class Cluster(TaggableResourceMixin, CloudFormationModel):
         self.master_username = master_username
         self.master_user_password = master_user_password
         self.db_name = db_name if db_name else "dev"
-        self.vpc_security_group_ids = vpc_security_group_ids
         self.enhanced_vpc_routing = (
             enhanced_vpc_routing if enhanced_vpc_routing is not None else False
         )
@@ -133,7 +131,7 @@ class Cluster(TaggableResourceMixin, CloudFormationModel):
         if cluster_parameter_group_name:
             self.cluster_parameter_group_name = [cluster_parameter_group_name]
         else:
-            self.cluster_parameter_group_name = ["default.redshift-1.0"]
+            pass
 
         if cluster_security_groups:
             self.cluster_security_groups = cluster_security_groups
@@ -159,7 +157,6 @@ class Cluster(TaggableResourceMixin, CloudFormationModel):
         self.kms_key_id = kms_key_id
         self.cluster_snapshot_copy_status: Optional[Dict[str, Any]] = None
         self.total_storage_capacity = 0
-
     @staticmethod
     def cloudformation_name_type() -> str:
         return ""
