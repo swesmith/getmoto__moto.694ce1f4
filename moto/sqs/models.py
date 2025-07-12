@@ -1004,26 +1004,6 @@ class SQSBackend(BaseBackend):
                 if not message.visible:
                     continue
 
-                if message in queue.pending_messages:
-                    # The message is pending but is visible again, so the
-                    # consumer must have timed out.
-                    queue.pending_messages.remove(message)
-                    currently_pending_groups = deepcopy(queue.pending_message_groups)
-
-                if message.group_id and queue.fifo_queue:
-                    if message.group_id in currently_pending_groups:
-                        # A previous call is still processing messages in this group, so we cannot deliver this one.
-                        continue
-
-                if (
-                    queue.dead_letter_queue is not None
-                    and queue.redrive_policy
-                    and message.approximate_receive_count
-                    >= queue.redrive_policy["maxReceiveCount"]
-                ):
-                    messages_to_dlq.append(message)
-                    continue
-
                 queue.pending_messages.add(message)
                 message.mark_received(visibility_timeout=visibility_timeout)
                 # Create deepcopy to not mutate the message state when filtering for attributes
@@ -1053,7 +1033,6 @@ class SQSBackend(BaseBackend):
             previous_result_count = len(result)
 
         return result
-
     def delete_message(self, queue_name: str, receipt_handle: str) -> None:
         queue = self.get_queue(queue_name)
 
