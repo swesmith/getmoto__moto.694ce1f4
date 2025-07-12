@@ -109,7 +109,7 @@ class Instance(TaggedEC2Resource, BotoInstance, CloudFormationModel):
         self.user_data = user_data
         self.security_groups = security_groups
         self.instance_type: str = kwargs.get("instance_type", "m1.small")
-        self.region_name = kwargs.get("region_name", "us-east-1")
+        self.region_name = kwargs.get("region_name", ec2_backend.region_name)
         placement = kwargs.get("placement", None)
         self.placement_hostid = kwargs.get("placement_hostid")
         self.subnet_id = kwargs.get("subnet_id")
@@ -164,7 +164,7 @@ class Instance(TaggedEC2Resource, BotoInstance, CloudFormationModel):
         elif placement:
             self._placement.zone = placement
         else:
-            self._placement.zone = ec2_backend.region_name + "a"
+            self._placement.zone = ec2_backend.zones[self.region_name][0].name
 
         self.block_device_mapping: BlockDeviceMapping = BlockDeviceMapping()
 
