@@ -799,29 +799,6 @@ class Stage(BaseModel):
 
 
 class ApiKey(BaseModel):
-    def __init__(
-        self,
-        api_key_id: str,
-        name: Optional[str] = None,
-        description: Optional[str] = None,
-        enabled: bool = False,
-        generateDistinctId: bool = False,  # pylint: disable=unused-argument
-        value: Optional[str] = None,
-        stageKeys: Optional[Any] = None,
-        tags: Optional[List[Dict[str, str]]] = None,
-        customerId: Optional[str] = None,
-    ):
-        self.id = api_key_id
-        self.value = value or "".join(
-            random.sample(string.ascii_letters + string.digits, 40)
-        )
-        self.name = name
-        self.customer_id = customerId
-        self.description = description
-        self.enabled = enabled
-        self.created_date = self.last_updated_date = int(time.time())
-        self.stage_keys = stageKeys or []
-        self.tags = tags
 
     def to_json(self) -> Dict[str, Any]:
         return {
@@ -837,24 +814,8 @@ class ApiKey(BaseModel):
             "tags": self.tags,
         }
 
-    def update_operations(self, patch_operations: List[Dict[str, Any]]) -> "ApiKey":
-        for op in patch_operations:
-            if op["op"] == "replace":
-                if "/name" in op["path"]:
-                    self.name = op["value"]
-                elif "/customerId" in op["path"]:
-                    self.customer_id = op["value"]
-                elif "/description" in op["path"]:
-                    self.description = op["value"]
-                elif "/enabled" in op["path"]:
-                    self.enabled = self._str2bool(op["value"])
-            else:
-                raise Exception(f'Patch operation "{op["op"]}" not implemented')
-        return self
-
     def _str2bool(self, v: str) -> bool:
         return v.lower() == "true"
-
 
 class UsagePlan(BaseModel):
     def __init__(
