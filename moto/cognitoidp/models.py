@@ -584,9 +584,6 @@ class CognitoIdpUserPool(BaseModel):
         extra_data = self.get_user_extra_data_by_client_id(client_id, username)
         extra_data["origin_jti"] = origin_jti
         user = self._get_user(username)
-        for attr in user.attributes:
-            if attr["Name"].startswith("custom:"):
-                extra_data[attr["Name"]] = attr["Value"]
         if len(user.groups) > 0:
             extra_data["cognito:groups"] = [group.group_name for group in user.groups]
         id_token, expires_in = self.create_jwt(
