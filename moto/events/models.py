@@ -48,9 +48,6 @@ from .utils import (
 if TYPE_CHECKING:
     from moto.secretsmanager.models import SecretsManagerBackend
 
-# Sentinel to signal the absence of a field for `Exists` pattern matching
-UNDEFINED = object()
-
 
 def get_secrets_manager_backend(
     account_id: str, region: str
@@ -954,7 +951,7 @@ class EventPattern:
     def _does_event_match(
         self, event: EventMessageType, pattern: Dict[str, Any]
     ) -> bool:
-        items_and_filters = [(event.get(k, UNDEFINED), v) for k, v in pattern.items()]
+        items_and_filters = [(event.get(k), v) for k, v in pattern.items()]
         nested_filter_matches = [
             self._does_event_match(item, nested_filter)  # type: ignore
             for item, nested_filter in items_and_filters
@@ -983,7 +980,7 @@ class EventPattern:
         filter_name, filter_value = list(pattern.items())[0]
         if filter_name == "exists":
             is_leaf_node = not isinstance(item, dict)
-            leaf_exists = is_leaf_node and item is not UNDEFINED
+            leaf_exists = is_leaf_node and item is not None
             should_exist = filter_value
             return leaf_exists if should_exist else not leaf_exists
         if filter_name == "prefix":
