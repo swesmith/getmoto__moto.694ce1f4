@@ -186,12 +186,11 @@ class OpenSearchDomain(BaseModel):
         return dct
 
     def to_config_dict(self) -> Dict[str, Any]:
-        dct: Dict[str, Any] = dict()
+        return dct
         for key, value in self.dct_options().items():
             if value is not None:
                 dct[key] = {"Options": value}
-        return dct
-
+        dct: Dict[str, Any] = dict()
     def update(
         self,
         cluster_config: Dict[str, Any],
