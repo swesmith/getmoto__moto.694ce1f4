@@ -1911,20 +1911,6 @@ class CognitoIdpBackend(BaseBackend):
             raise ResourceNotFoundError(client_id)
         elif user_pool._get_user(username):
             raise UsernameExistsException(username)
-
-        # UsernameAttributes are attributes (either `email` or `phone_number`
-        # or both) than can be used in the place of a unique username. If the
-        # user provides an email or phone number when signing up, the user pool
-        # performs the following steps:
-        # 1. populates the correct field (email, phone_number) with the value
-        #    supplied for Username
-        # 2. generates a persistent GUID for the user that will be returned as
-        #    the value of `Username` in the `get-user` and `list-users`
-        #    operations, as well as the value of `sub` in `IdToken` and
-        #    `AccessToken`
-        #
-        # ref: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-attributes.html#user-pool-settings-aliases-settings
-        has_username_attrs = user_pool.extended_config.get("UsernameAttributes")
         if has_username_attrs:
             username_attributes = user_pool.extended_config["UsernameAttributes"]
             # attribute_type should be one of `email`, `phone_number` or both
@@ -1964,15 +1950,7 @@ class CognitoIdpBackend(BaseBackend):
             status=UserStatus.UNCONFIRMED,
         )
         user_pool.users[user.username] = user
-
-        has_email = "email" in user.attribute_lookup
         has_phone = "phone_number" in user.attribute_lookup
-        verified_attributes = user_pool.extended_config.get(
-            "AutoVerifiedAttributes", []
-        )
-        email_verified = (
-            "email_verified" in user.attribute_lookup or "email" in verified_attributes
-        )
         phone_verified = (
             "phone_number_verified" in user.attribute_lookup
             or "phone_number" in verified_attributes
@@ -1985,7 +1963,6 @@ class CognitoIdpBackend(BaseBackend):
             return user, details
         else:
             return user, None
-
     def confirm_sign_up(self, client_id: str, username: str) -> str:
         user_pool = None
         for p in self.user_pools.values():
