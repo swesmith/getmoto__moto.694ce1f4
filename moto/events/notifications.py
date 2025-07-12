@@ -1,20 +1,18 @@
 import json
-from typing import Any
+from typing import Any, Dict
 
 from moto.utilities.utils import get_partition
 
-from .utils import EventMessageType
-
-_EVENT_S3_OBJECT_CREATED: EventMessageType = {
+_EVENT_S3_OBJECT_CREATED: Dict[str, Any] = {
     "version": "0",
     "id": "17793124-05d4-b198-2fde-7ededc63b103",
     "detail-type": "Object Created",
     "source": "aws.s3",
     "account": "123456789012",
     "time": "2021-11-12T00:00:00Z",
-    "region": "us-west-2",
+    "region": None,
     "resources": [],
-    "detail": {},
+    "detail": None,
 }
 
 
