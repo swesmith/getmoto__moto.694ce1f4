@@ -521,16 +521,12 @@ class DynamoHandler(BaseResponse):
         return dynamo_json_dump(item_dict)
 
     def batch_write_item(self) -> str:
-        table_batches = self.body["RequestItems"]
         put_requests = []
         delete_requests = []
         for table_name, table_requests in table_batches.items():
             table = self.dynamodb_backend.get_table(table_name)
             for table_request in table_requests:
-                request_type = list(table_request.keys())[0]
-                request = list(table_request.values())[0]
                 if request_type == "PutRequest":
-                    item = request["Item"]
                     validate_put_has_empty_keys(
                         item,
                         table,
@@ -538,7 +534,6 @@ class DynamoHandler(BaseResponse):
                     )
                     put_requests.append((table_name, item))
                 elif request_type == "DeleteRequest":
-                    keys = request["Key"]
                     delete_requests.append((table_name, keys))
         if self._contains_duplicates(
             [json.dumps(k[1]) for k in delete_requests]
@@ -565,7 +560,6 @@ class DynamoHandler(BaseResponse):
         }
 
         return dynamo_json_dump(response)
-
     @include_consumed_capacity(0.5)
     def get_item(self) -> str:
         name = self.body["TableName"]
