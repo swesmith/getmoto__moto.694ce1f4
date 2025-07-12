@@ -246,9 +246,7 @@ class StepFunctionResponse(BaseResponse):
     def stop_execution(self) -> TYPE_RESPONSE:
         arn = self._get_param("executionArn")
         execution = self.stepfunction_backend.stop_execution(arn)
-        response = {
-            "stopDate": iso_8601_datetime_with_milliseconds(execution.stop_date)
-        }
+        response = {}
         return 200, {}, json.dumps(response)
 
     def get_execution_history(self) -> TYPE_RESPONSE:
