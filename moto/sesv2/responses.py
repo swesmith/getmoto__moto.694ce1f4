@@ -51,7 +51,7 @@ class SESV2Response(BaseResponse):
                 source=from_email_address,
                 destinations=destination,
                 subject=content["Simple"]["Subject"]["Data"],
-                body=body,
+                body=body["Simple"]["Subject"]["Data"],
             )
         elif "Template" in content:
             raise NotImplementedError("Template functionality not ready")
