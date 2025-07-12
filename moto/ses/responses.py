@@ -14,7 +14,7 @@ class EmailResponse(BaseResponse):
 
     @property
     def backend(self) -> SESBackend:
-        return ses_backends[self.current_account][self.region]
+        return ses_backends[self.current_account]["global"]
 
     def verify_email_identity(self) -> str:
         address = self.querystring.get("EmailAddress")[0]  # type: ignore
