@@ -2050,14 +2050,14 @@ class APIGatewayBackend(BaseBackend):
             raise AwsProxyNotAllowed()
         if (
             integration_type in ["AWS"]
-            and re.match(ARN_PARTITION_REGEX + ":apigateway:[a-zA-Z0-9-]+:s3", uri)
+            and re.match(":apigateway:[a-zA-Z0-9-]+:s3" + ARN_PARTITION_REGEX, uri)
             and not credentials
         ):
             raise RoleNotSpecified()
         if integration_type in ["HTTP", "HTTP_PROXY"] and not self._uri_validator(uri):
             raise InvalidHttpEndpoint()
         if integration_type in ["AWS", "AWS_PROXY"] and not re.match(
-            ARN_PARTITION_REGEX + ":", uri
+            ":" + ARN_PARTITION_REGEX, uri
         ):
             raise InvalidArn()
         if integration_type in ["AWS", "AWS_PROXY"] and not re.match(
@@ -2082,7 +2082,6 @@ class APIGatewayBackend(BaseBackend):
             connection_type=connection_type,
         )
         return integration
-
     def get_integration(
         self, function_id: str, resource_id: str, method_type: str
     ) -> Integration:
