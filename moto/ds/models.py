@@ -13,7 +13,6 @@ from moto.ds.exceptions import (
     EntityDoesNotExistException,
     InvalidParameterException,
     TagLimitExceededException,
-    UnsupportedOperationException,
     ValidationException,
 )
 from moto.ds.utils import PAGINATION_MODEL, SETTINGS_ENTRIES_MODEL
@@ -23,61 +22,6 @@ from moto.ec2.exceptions import InvalidSubnetIdError
 from moto.moto_api._internal import mock_random
 from moto.utilities.paginator import paginate
 from moto.utilities.tagging_service import TaggingService
-
-
-class LdapsSettingInfo(BaseModel):
-    def __init__(self) -> None:
-        self.last_updated_date_time = unix_time()
-        self.ldaps_status = "Enabled"
-        self.ldaps_status_reason = ""
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "LastUpdatedDateTime": self.last_updated_date_time,
-            "LDAPSStatus": self.ldaps_status,
-            "LDAPSStatusReason": self.ldaps_status_reason,
-        }
-
-
-class Trust(BaseModel):
-    def __init__(
-        self,
-        directory_id: str,
-        remote_domain_name: str,
-        trust_password: str,
-        trust_direction: str,
-        trust_type: Optional[str],
-        conditional_forwarder_ip_addrs: Optional[List[str]],
-        selective_auth: Optional[str],
-    ) -> None:
-        self.trust_id = f"t-{mock_random.get_random_hex(10)}"
-        self.created_date_time = unix_time()
-        self.last_updated_date_time = self.created_date_time
-        self.state_last_updated_date_time = self.created_date_time
-        self.trust_state = "Creating"
-        self.trust_state_reason = ""
-        self.directory_id = directory_id
-        self.remote_domain_name = remote_domain_name
-        self.trust_password = trust_password
-        self.trust_direction = trust_direction
-        self.trust_type = trust_type
-        self.conditional_forwarder_ip_addrs = conditional_forwarder_ip_addrs
-        self.selective_auth = selective_auth
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "CreatedDateTime": self.created_date_time,
-            "DirectoryId": self.directory_id,
-            "LastUpdatedDateTime": self.last_updated_date_time,
-            "RemoteDomainName": self.remote_domain_name,
-            "SelectiveAuth": self.selective_auth,
-            "StateLastUpdatedDateTime": self.state_last_updated_date_time,
-            "TrustDirection": self.trust_direction,
-            "TrustId": self.trust_id,
-            "TrustState": self.trust_state,
-            "TrustStateReason": self.trust_state_reason,
-            "TrustType": self.trust_type,
-        }
 
 
 class Directory(BaseModel):  # pylint: disable=too-many-instance-attributes
@@ -139,13 +83,8 @@ class Directory(BaseModel):  # pylint: disable=too-many-instance-attributes
         self.stage = "Active"
         self.launch_time = unix_time()
         self.stage_last_updated_date_time = unix_time()
-        self.ldaps_settings_info: List[LdapsSettingInfo] = []
-        self.trusts: List[Trust] = []
-        self.settings = (
-            copy.deepcopy(SETTINGS_ENTRIES_MODEL)
-            if self.directory_type == "MicrosoftAD"
-            else []
-        )
+        self.ldaps_settings_info = []
+        self.trusts = []
 
         if self.directory_type == "ADConnector":
             self.security_group_id = self.create_security_group(
@@ -158,7 +97,6 @@ class Directory(BaseModel):  # pylint: disable=too-many-instance-attributes
             self.connect_settings["SecurityGroupId"] = self.security_group_id  # type: ignore[index]
             self.connect_settings["ConnectIps"] = self.subnet_ips  # type: ignore[index]
             self.dns_ip_addrs = self.connect_settings["CustomerDnsIps"]  # type: ignore[index]
-
         else:
             self.security_group_id = self.create_security_group(
                 self.vpc_settings["VpcId"]  # type: ignore[index]
@@ -541,14 +479,11 @@ class DirectoryServiceBackend(BaseBackend):
         """Enable single-sign on for a directory."""
         self._validate_directory_id(directory_id)
         validate_args([("ssoPassword", password), ("userName", username)])
-
         directory = self.directories[directory_id]
         if directory.alias == directory_id:
             raise ClientException(
                 f"An alias is required before enabling SSO. DomainId={directory_id}"
             )
-
-        directory = self.directories[directory_id]
         directory.enable_sso(True)
 
     @paginate(pagination_model=PAGINATION_MODEL)
@@ -612,97 +547,6 @@ class DirectoryServiceBackend(BaseBackend):
         """List all tags on a directory."""
         self._validate_directory_id(resource_id)
         return self.tagger.list_tags_for_resource(resource_id).get("Tags")  # type: ignore[return-value]
-
-    def create_trust(
-        self,
-        directory_id: str,
-        remote_domain_name: str,
-        trust_password: str,
-        trust_direction: str,
-        trust_type: Optional[str],
-        conditional_forwarder_ip_addrs: Optional[List[str]],
-        selective_auth: Optional[str],
-    ) -> str:
-        self._validate_directory_id(directory_id)
-        validate_args(
-            [
-                ("ssoPassword", trust_password),
-                ("trustDirection", trust_direction),
-                ("remoteDomainName", remote_domain_name),
-            ]
-        )
-        directory = self.directories[directory_id]
-        trust = Trust(
-            directory_id=directory_id,
-            remote_domain_name=remote_domain_name,
-            trust_password=trust_password,
-            trust_direction=trust_direction,
-            trust_type=trust_type,
-            conditional_forwarder_ip_addrs=conditional_forwarder_ip_addrs,
-            selective_auth=selective_auth,
-        )
-        directory.trusts.append(trust)
-        return trust.trust_id
-
-    @paginate(pagination_model=PAGINATION_MODEL)
-    def describe_trusts(
-        self, directory_id: Optional[str], trust_ids: Optional[List[str]]
-    ) -> List[Trust]:
-        if directory_id:
-            self._validate_directory_id(directory_id)
-            directory = self.directories[directory_id]
-            trusts = directory.trusts
-        else:
-            trusts = [
-                trust
-                for directory in self.directories.values()
-                for trust in directory.trusts
-            ]
-        if trust_ids:
-            queried_trusts = [t for t in trusts if t.trust_id in trust_ids]
-        else:
-            queried_trusts = trusts
-        return queried_trusts
-
-    def delete_trust(
-        self, trust_id: str, delete_associated_conditional_forwarder: Optional[bool]
-    ) -> str:
-        # TODO: Implement handle for delete_associated_conditional_forwarder once conditional forwarder is implemented
-        delete_associated_conditional_forwarder = (
-            delete_associated_conditional_forwarder or False
-        )
-        for directory in self.directories.values():
-            for trust in directory.trusts:
-                if trust.trust_id == trust_id:
-                    directory.trusts.remove(trust)
-                    return trust_id
-        raise EntityDoesNotExistException(f"Trust {trust_id} does not exist")
-
-    @paginate(pagination_model=PAGINATION_MODEL)
-    def describe_ldaps_settings(
-        self, directory_id: str, type: str
-    ) -> List[LdapsSettingInfo]:
-        """Describe LDAPS settings for a Directory"""
-        self._validate_directory_id(directory_id)
-        directory = self.directories[directory_id]
-        if directory.directory_type not in ("MicrosoftAD", "ADConnector"):
-            raise UnsupportedOperationException(
-                "LDAPS operations are not supported for this Directory Type."
-            )
-
-        return directory.ldaps_settings_info
-
-    def enable_ldaps(self, directory_id: str, type: str) -> None:
-        """Enable LDAPS for a Directory"""
-        self._validate_directory_id(directory_id)
-        directory = self.directories[directory_id]
-        directory.enable_ldaps(True)
-
-    def disable_ldaps(self, directory_id: str, type: str) -> None:
-        """Disable LDAPS for a Directory"""
-        self._validate_directory_id(directory_id)
-        directory = self.directories[directory_id]
-        directory.enable_ldaps(False)
 
     @paginate(pagination_model=PAGINATION_MODEL)
     def describe_settings(
