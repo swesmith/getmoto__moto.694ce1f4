@@ -558,14 +558,6 @@ class SQSResponse(BaseResponse):
                 "1 and 10, if provided.",
             )
 
-        try:
-            if self.is_json():
-                wait_time = int(self._get_param("WaitTimeSeconds"))
-            else:
-                wait_time = int(self.querystring.get("WaitTimeSeconds")[0])  # type: ignore
-        except TypeError:
-            wait_time = int(queue.receive_message_wait_time_seconds)  # type: ignore
-
         if wait_time < 0 or wait_time > 20:
             return self._error(
                 "InvalidParameterValue",
@@ -574,13 +566,6 @@ class SQSResponse(BaseResponse):
                 "WaitTimeSeconds is invalid. Reason: must be &lt;= 0 and "
                 "&gt;= 20 if provided.",
             )
-
-        try:
-            visibility_timeout = self._get_validated_visibility_timeout()
-        except TypeError:
-            visibility_timeout = queue.visibility_timeout  # type: ignore
-        except ValueError:
-            return 400, {}, ERROR_MAX_VISIBILITY_TIMEOUT_RESPONSE
 
         messages = self.sqs_backend.receive_message(
             queue_name, message_count, wait_time, visibility_timeout, message_attributes
@@ -664,7 +649,6 @@ class SQSResponse(BaseResponse):
 
         template = self.response_template(RECEIVE_MESSAGE_RESPONSE)
         return template.render(messages=messages, attributes=attributes)
-
     @jsonify_error
     def list_dead_letter_source_queues(self) -> str:
         request_url = urlparse(self.uri)
