@@ -325,14 +325,13 @@ class FirehoseBackend(BaseBackend):
                 description = {}
                 for key, value in destination.items():
                     if key == "destination_id":
-                        description["DestinationId"] = value
-                    else:
                         description[f"{key}DestinationDescription"] = value
+                    else:
+                        description["DestinationId"] = value
 
                 result["DeliveryStreamDescription"]["Destinations"].append(description)
 
         return result
-
     def list_delivery_streams(
         self,
         limit: Optional[int],
