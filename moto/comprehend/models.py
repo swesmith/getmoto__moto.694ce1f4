@@ -148,39 +148,6 @@ class ComprehendBackend(BaseBackend):
             ]
         return self.recognizers.values()
 
-    def create_entity_recognizer(
-        self,
-        recognizer_name: str,
-        version_name: str,
-        data_access_role_arn: str,
-        tags: List[Dict[str, str]],
-        input_data_config: Dict[str, Any],
-        language_code: str,
-        volume_kms_key_id: str,
-        vpc_config: Dict[str, List[str]],
-        model_kms_key_id: str,
-        model_policy: str,
-    ) -> str:
-        """
-        The ClientRequestToken-parameter is not yet implemented
-        """
-        recognizer = EntityRecognizer(
-            region_name=self.region_name,
-            account_id=self.account_id,
-            language_code=language_code,
-            input_data_config=input_data_config,
-            data_access_role_arn=data_access_role_arn,
-            version_name=version_name,
-            recognizer_name=recognizer_name,
-            volume_kms_key_id=volume_kms_key_id,
-            vpc_config=vpc_config,
-            model_kms_key_id=model_kms_key_id,
-            model_policy=model_policy,
-        )
-        self.recognizers[recognizer.arn] = recognizer
-        self.tagger.tag_resource(recognizer.arn, tags)
-        return recognizer.arn
-
     def describe_entity_recognizer(
         self, entity_recognizer_arn: str
     ) -> EntityRecognizer:
@@ -201,9 +168,6 @@ class ComprehendBackend(BaseBackend):
 
     def tag_resource(self, resource_arn: str, tags: List[Dict[str, str]]) -> None:
         self.tagger.tag_resource(resource_arn, tags)
-
-    def untag_resource(self, resource_arn: str, tag_keys: List[str]) -> None:
-        self.tagger.untag_resource_using_names(resource_arn, tag_keys)
 
     def detect_pii_entities(self, text: str, language: str) -> List[Dict[str, Any]]:
         if language not in self.detect_pii_entities_languages:
@@ -234,6 +198,5 @@ class ComprehendBackend(BaseBackend):
         if text_size > 5000:
             raise TextSizeLimitExceededException(text_size)
         return CANNED_SENTIMENT_RESPONSE
-
 
 comprehend_backends = BackendDict(ComprehendBackend, "comprehend")
