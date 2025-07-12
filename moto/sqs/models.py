@@ -106,7 +106,6 @@ class Message(BaseModel):
 
         for attrName in sorted(self.message_attributes.keys()):
             self.validate_attribute_name(attrName)
-            attrValue = self.message_attributes[attrName]
             # Encode name
             self.update_binary_length_and_value(md5, self.utf8(attrName))
             # Encode type
@@ -136,7 +135,6 @@ class Message(BaseModel):
                     self.update_binary_length_and_value(md5, decoded_binary_value)
 
         return md5.hexdigest()
-
     @staticmethod
     def update_binary_length_and_value(md5: Any, value: bytes) -> None:  # type: ignore[misc]
         length_bytes = struct.pack("!I".encode("ascii"), len(value))
