@@ -302,25 +302,11 @@ class Broker(BaseModel):
         if security_groups:
             self.security_groups = security_groups
 
-    def reboot(self) -> None:
-        pass
-
     def create_user(
         self, username: str, console_access: bool, groups: List[str]
     ) -> None:
         user = User(self.id, username, console_access, groups)
         self.users[username] = user
-
-    def update_user(
-        self, username: str, console_access: bool, groups: List[str]
-    ) -> None:
-        user = self.get_user(username)
-        user.update(console_access, groups)
-
-    def get_user(self, username: str) -> User:
-        if username not in self.users:
-            raise UnknownUser(username)
-        return self.users[username]
 
     def delete_user(self, username: str) -> None:
         self.users.pop(username, None)
@@ -365,7 +351,6 @@ class Broker(BaseModel):
             "subnetIds": self.subnet_ids,
             "users": [u.summary() for u in self.users.values()],
         }
-
 
 class MQBackend(BaseBackend):
     """
