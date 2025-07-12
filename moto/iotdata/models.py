@@ -69,13 +69,16 @@ class FakeShadow(BaseModel):
         return FakeShadow(desired, reported, payload, version)
 
     @classmethod
-    def parse_payload(cls, desired: Any, reported: Any) -> Any:  # type: ignore[misc]
+    def parse_payload(cls, desired: Optional[str], reported: Optional[str]) -> Any:  # type: ignore[misc]
         if not desired and not reported:
             delta = None
         elif reported is None and desired:
             delta = desired
         elif desired and reported:
-            delta = cls._compute_delta_dict(desired, reported)
+            delta = jsondiff.diff(reported, desired)
+            delta.pop(jsondiff.add, None)  # type: ignore
+            delta.pop(jsondiff.delete, None)  # type: ignore
+            delta.pop(jsondiff.replace, None)  # type: ignore
         else:
             delta = None
         return delta
