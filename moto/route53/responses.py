@@ -199,21 +199,12 @@ class Route53(BaseResponse):
         # Enforce quotas https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/DNSLimitations.html#limits-api-requests-changeresourcerecordsets
         #  - A request cannot contain more than 1,000 ResourceRecord elements. When the value of the Action element is UPSERT, each ResourceRecord element is counted twice.
         effective_rr_count = 0
-        for value in change_list:
-            record_set = value["ResourceRecordSet"]
-            if "ResourceRecords" not in record_set or not record_set["ResourceRecords"]:
-                continue
-            resource_records = list(record_set["ResourceRecords"].values())[0]
-            effective_rr_count += len(resource_records)
-            if value["Action"] == "UPSERT":
-                effective_rr_count += len(resource_records)
         if effective_rr_count > 1000:
             raise InvalidChangeBatch
 
         self.backend.change_resource_record_sets(zoneid, change_list)
 
         return CHANGE_RRSET_RESPONSE
-
     def list_resource_record_sets(self) -> TYPE_RESPONSE:
         zoneid = self.parsed_url.path.rstrip("/").rsplit("/", 2)[1]
         querystring = parse_qs(self.parsed_url.query)
