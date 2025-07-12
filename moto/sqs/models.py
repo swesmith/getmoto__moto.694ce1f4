@@ -393,13 +393,7 @@ class Queue(CloudFormationModel):
             return
 
         if isinstance(policy, str):
-            try:
-                self.redrive_policy = json.loads(policy)
-            except ValueError:
-                raise RESTError(
-                    "InvalidParameterValue",
-                    "Redrive policy is not a dict or valid json",
-                )
+            pass
         elif isinstance(policy, dict):
             self.redrive_policy = policy
         else:
@@ -439,7 +433,6 @@ class Queue(CloudFormationModel):
                 "AWS.SimpleQueueService.NonExistentQueue",
                 f"Could not find DLQ for {self.redrive_policy['deadLetterTargetArn']}",
             )
-
     @staticmethod
     def cloudformation_name_type() -> str:
         return "QueueName"
