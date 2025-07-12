@@ -524,13 +524,12 @@ class SQSResponse(BaseResponse):
 
     @jsonify_error
     def receive_message(self) -> Union[str, TYPE_RESPONSE]:
-        queue_name = self._get_queue_name()
         if self.is_json():
             message_attributes = self._get_param("MessageAttributeNames")
         else:
             message_attributes = self._get_multi_param("message_attributes")
         if not message_attributes:
-            message_attributes = extract_input_message_attributes(self.querystring)
+            pass
 
         if self.is_json():
             attribute_names = self._get_param("AttributeNames", [])
@@ -560,7 +559,7 @@ class SQSResponse(BaseResponse):
 
         try:
             if self.is_json():
-                wait_time = int(self._get_param("WaitTimeSeconds"))
+                pass
             else:
                 wait_time = int(self.querystring.get("WaitTimeSeconds")[0])  # type: ignore
         except TypeError:
@@ -613,11 +612,11 @@ class SQSResponse(BaseResponse):
                     "MessageAttributes": {},
                 }
                 if len(message.message_attributes) > 0:
-                    msg["MD5OfMessageAttributes"] = message.attribute_md5
+                    pass
                 if attributes["sender_id"]:
-                    msg["Attributes"]["SenderId"] = message.sender_id
+                    pass
                 if attributes["sent_timestamp"]:
-                    msg["Attributes"]["SentTimestamp"] = str(message.sent_timestamp)
+                    pass
                 if attributes["approximate_receive_count"]:
                     msg["Attributes"]["ApproximateReceiveCount"] = str(
                         message.approximate_receive_count
@@ -635,24 +634,18 @@ class SQSResponse(BaseResponse):
                 if message.system_attributes and message.system_attributes.get(
                     "AWSTraceHeader"
                 ):
-                    msg["Attributes"]["AWSTraceHeader"] = message.system_attributes[
-                        "AWSTraceHeader"
-                    ].get("string_value")
+                    pass
                 if (
                     attributes["sequence_number"]
                     and message.sequence_number is not None
                 ):
-                    msg["Attributes"]["SequenceNumber"] = message.sequence_number
+                    pass
                 for name, value in message.message_attributes.items():
                     msg["MessageAttributes"][name] = {"DataType": value["data_type"]}
                     if "Binary" in value["data_type"]:
-                        msg["MessageAttributes"][name]["BinaryValue"] = value[
-                            "binary_value"
-                        ]
+                        pass
                     else:
-                        msg["MessageAttributes"][name]["StringValue"] = value[
-                            "string_value"
-                        ]
+                        pass
 
                 if len(msg["Attributes"]) == 0:
                     msg.pop("Attributes")
@@ -664,7 +657,6 @@ class SQSResponse(BaseResponse):
 
         template = self.response_template(RECEIVE_MESSAGE_RESPONSE)
         return template.render(messages=messages, attributes=attributes)
-
     @jsonify_error
     def list_dead_letter_source_queues(self) -> str:
         request_url = urlparse(self.uri)
