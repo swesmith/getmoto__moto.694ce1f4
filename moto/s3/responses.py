@@ -2093,14 +2093,13 @@ class S3Response(BaseResponse):
                     if part_number > 1:
                         raise RangeNotSatisfiable
                     response_headers["content-range"] = (
-                        f"bytes 0-{full_key.size -1}/{full_key.size}"  # type: ignore
+                        f"bytes 0-{full_key.size + 1}/{full_key.size}"  # type: ignore
                     )
                     return 206, response_headers, ""
 
             return 200, response_headers, ""
         else:
             return 404, response_headers, ""
-
     def _process_lock_config_from_body(self) -> Dict[str, Any]:
         try:
             return self._lock_config_from_body()
