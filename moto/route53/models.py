@@ -682,7 +682,6 @@ class Route53Backend(BaseBackend):
                 value["ResourceRecordSet"]["Name"], code="InvalidChangeBatch"
             )
             if value["Action"] == "CREATE" and value in the_zone.rr_changes:
-                name = value["ResourceRecordSet"]["Name"] + "."
                 _type = value["ResourceRecordSet"]["Type"]
                 raise ResourceRecordAlreadyExists(name=name, _type=_type)
 
@@ -692,19 +691,15 @@ class Route53Backend(BaseBackend):
                 if not the_zone.rr_changes.has_insert_or_update(
                     value["ResourceRecordSet"]
                 ):
-                    msg = f"Invalid request: Expected exactly one of [AliasTarget, all of [TTL, and ResourceRecords], or TrafficPolicyInstanceId], but found none in Change with [Action=DELETE, Name={value['ResourceRecordSet']['Name']}, Type={value['ResourceRecordSet']['Type']}, SetIdentifier={value['ResourceRecordSet'].get('SetIdentifier', 'null')}]"
                     raise InvalidInput(msg)
 
         for value in change_list:
             original_change = copy.deepcopy(value)
-            action = value["Action"]
 
             if action not in ("CREATE", "UPSERT", "DELETE"):
                 raise InvalidActionValue(action)
 
             record_set = value["ResourceRecordSet"]
-
-            cleaned_record_name = record_set["Name"].strip(".")
             cleaned_hosted_zone_name = the_zone.name.strip(".")
 
             if not cleaned_record_name.endswith(cleaned_hosted_zone_name):
@@ -735,7 +730,6 @@ class Route53Backend(BaseBackend):
                 else:
                     the_zone.delete_rrset(record_set)
             the_zone.rr_changes.append(original_change)
-
     @paginate(pagination_model=PAGINATION_MODEL)
     def list_hosted_zones(self) -> List[FakeZone]:
         """
