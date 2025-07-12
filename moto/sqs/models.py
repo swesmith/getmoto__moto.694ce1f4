@@ -571,21 +571,6 @@ class Queue(CloudFormationModel):
         ]
 
     def add_message(self, message: Message) -> None:
-        if self.fifo_queue:
-            # the cases in which we dedupe fifo messages
-            # from https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagededuplicationid-property.html
-            # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SendMessage.html
-            if (
-                self.attributes.get("ContentBasedDeduplication") == "true"
-                or message.deduplication_id
-            ):
-                for m in self._messages:
-                    if m.deduplication_id == message.deduplication_id:
-                        diff = message.sent_timestamp - m.sent_timestamp  # type: ignore
-                        # if a duplicate message is received within the deduplication time then it should
-                        # not be added to the queue
-                        if diff / 1000 < DEDUPLICATION_TIME_IN_SECONDS:
-                            return
 
         with self._messages_lock:
             self._messages.append(message)
@@ -624,7 +609,6 @@ class Queue(CloudFormationModel):
                         m.receipt_handle,  # type: ignore[arg-type]
                         visibility_timeout=0,
                     )
-
     def delete_message(self, receipt_handle: str) -> None:
         if receipt_handle in self.deleted_messages:
             # Already deleted - gracefully handle deleting it again
