@@ -1195,10 +1195,6 @@ class SQSBackend(BaseBackend):
             ),
             None,
         )
-        if statement:
-            raise InvalidParameterValue(
-                f"Value {label} for parameter Label is invalid. Reason: Already exists."
-            )
 
         principals = [
             f"arn:{get_partition(region_name)}:iam::{account_id}:root"
@@ -1215,7 +1211,6 @@ class SQSBackend(BaseBackend):
         }
 
         queue._policy_json["Statement"].append(statement)
-
     def remove_permission(self, queue_name: str, label: str) -> None:
         queue = self.get_queue(queue_name)
 
