@@ -19,25 +19,27 @@ class ElasticTranscoderResponse(BaseResponse):
 
     def create_pipeline(self) -> TYPE_RESPONSE:
         name = self._get_param("Name")
-        input_bucket = self._get_param("InputBucket")
-        output_bucket = self._get_param("OutputBucket")
         role = self._get_param("Role")
-        content_config = self._get_param("ContentConfig")
-        thumbnail_config = self._get_param("ThumbnailConfig")
         if not role:
             return self.err("Role cannot be blank")
-        if not re.match(f"{ARN_PARTITION_REGEX}:iam::[0-9]+:role/.+", role):
-            return self.err(f"Role ARN is invalid: {role}")
         if not output_bucket and not content_config:
             return self.err(
                 "[OutputBucket and ContentConfig:Bucket are not allowed to both be null.]"
             )
         if output_bucket and content_config:
             return self.err("[OutputBucket and ContentConfig are mutually exclusive.]")
+        return (
+            201,
+            {"status": 201},
+            json.dumps({"Pipeline": pipeline.to_dict(), "Warnings": warnings}),
+        )
+        thumbnail_config = self._get_param("ThumbnailConfig")
+        input_bucket = self._get_param("InputBucket")
         if content_config and not thumbnail_config:
             return self.err(
                 "[ThumbnailConfig:Bucket is not allowed to be null if ContentConfig is specified.]"
             )
+        content_config = self._get_param("ContentConfig")
         pipeline, warnings = self.elastictranscoder_backend.create_pipeline(
             name=name,
             input_bucket=input_bucket,
@@ -46,12 +48,9 @@ class ElasticTranscoderResponse(BaseResponse):
             content_config=content_config,
             thumbnail_config=thumbnail_config,
         )
-        return (
-            201,
-            {"status": 201},
-            json.dumps({"Pipeline": pipeline.to_dict(), "Warnings": warnings}),
-        )
-
+        if not re.match(f"{ARN_PARTITION_REGEX}:iam::[0-9]+:role/.+", role):
+            return self.err(f"Role ARN is invalid: {role}")
+        output_bucket = self._get_param("OutputBucket")
     def list_pipelines(self) -> TYPE_RESPONSE:
         return (
             200,
