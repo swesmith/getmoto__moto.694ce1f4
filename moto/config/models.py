@@ -931,110 +931,6 @@ class ConfigBackend(BaseBackend):
                 bad_list, self.config_schema.shapes["ResourceType"]["enum"]
             )
 
-    def _validate_delivery_snapshot_properties(
-        self, properties: Dict[str, Any]
-    ) -> None:
-        if not self.config_schema:
-            self.config_schema = AWSServiceSpec(
-                path="data/config/2014-11-12/service-2.json"
-            )
-
-        # Verify that the deliveryFrequency is set to an acceptable value:
-        if (
-            properties.get("deliveryFrequency", None)
-            not in self.config_schema.shapes["MaximumExecutionFrequency"]["enum"]
-        ):
-            raise InvalidDeliveryFrequency(
-                properties.get("deliveryFrequency", None),
-                self.config_schema.shapes["MaximumExecutionFrequency"]["enum"],
-            )
-
-    def put_configuration_aggregator(
-        self, config_aggregator: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        # Validate the name:
-        config_aggr_name = config_aggregator["ConfigurationAggregatorName"]
-        if len(config_aggr_name) > 256:
-            raise NameTooLongException(config_aggr_name, "configurationAggregatorName")
-
-        account_sources: Optional[List[AccountAggregatorSource]] = None
-        org_source: Optional[OrganizationAggregationSource] = None
-
-        # Tag validation:
-        tags = validate_tags(config_aggregator.get("Tags", []))
-
-        # Exception if both AccountAggregationSources and
-        # OrganizationAggregationSource are supplied:
-        if config_aggregator.get("AccountAggregationSources") and config_aggregator.get(
-            "OrganizationAggregationSource"
-        ):
-            raise InvalidParameterValueException(
-                "The configuration aggregator cannot be created because your "
-                "request contains both the AccountAggregationSource and the "
-                "OrganizationAggregationSource. Include only one aggregation "
-                "source and try again."
-            )
-
-        # If neither are supplied:
-        if not config_aggregator.get(
-            "AccountAggregationSources"
-        ) and not config_aggregator.get("OrganizationAggregationSource"):
-            raise InvalidParameterValueException(
-                "The configuration aggregator cannot be created because your "
-                "request is missing either the AccountAggregationSource or "
-                "the OrganizationAggregationSource. Include the "
-                "appropriate aggregation source and try again."
-            )
-
-        if config_aggregator.get("AccountAggregationSources"):
-            # Currently, only 1 account aggregation source can be set:
-            if len(config_aggregator["AccountAggregationSources"]) > 1:
-                raise TooManyAccountSources(
-                    len(config_aggregator["AccountAggregationSources"])
-                )
-
-            account_sources = []
-            for source in config_aggregator["AccountAggregationSources"]:
-                account_sources.append(
-                    AccountAggregatorSource(
-                        source["AccountIds"],
-                        aws_regions=source.get("AwsRegions"),
-                        all_aws_regions=source.get("AllAwsRegions"),
-                    )
-                )
-
-        else:
-            org_source = OrganizationAggregationSource(
-                config_aggregator["OrganizationAggregationSource"]["RoleArn"],
-                aws_regions=config_aggregator["OrganizationAggregationSource"].get(
-                    "AwsRegions"
-                ),
-                all_aws_regions=config_aggregator["OrganizationAggregationSource"].get(
-                    "AllAwsRegions"
-                ),
-            )
-
-        # Grab the existing one if it exists and update it:
-        if not self.config_aggregators.get(config_aggr_name):
-            aggregator = ConfigAggregator(
-                config_aggr_name,
-                account_id=self.account_id,
-                region=self.region_name,
-                account_sources=account_sources,
-                org_source=org_source,
-                tags=tags,
-            )
-            self.config_aggregators[config_aggr_name] = aggregator
-
-        else:
-            aggregator = self.config_aggregators[config_aggr_name]
-            aggregator.tags = tags
-            aggregator.account_aggregation_sources = account_sources
-            aggregator.organization_aggregation_source = org_source
-            aggregator.last_updated_time = datetime2int(utcnow())
-
-        return aggregator.to_dict()
-
     def describe_configuration_aggregators(
         self, names: List[str], token: str, limit: Optional[int]
     ) -> Dict[str, Any]:
@@ -1426,12 +1322,6 @@ class ConfigBackend(BaseBackend):
         # Stop recording:
         self.recorders[recorder_name].status.stop()
 
-    def delete_configuration_recorder(self, recorder_name: str) -> None:
-        if not self.recorders.get(recorder_name):
-            raise NoSuchConfigurationRecorderException(recorder_name)
-
-        del self.recorders[recorder_name]
-
     def delete_delivery_channel(self, channel_name: str) -> None:
         if not self.delivery_channels.get(channel_name):
             raise NoSuchDeliveryChannelException(channel_name)
@@ -1606,53 +1496,6 @@ class ConfigBackend(BaseBackend):
 
         return result
 
-    def get_resource_config_history(
-        self, resource_type: str, resource_id: str, backend_region: str
-    ) -> Dict[str, Any]:
-        """Returns configuration of resource for the current regional backend.
-
-        Item returned in AWS Config format.
-
-        NOTE: This is --NOT-- returning history as it is not supported in
-        moto at this time. (PR's welcome!)
-
-        As such, the later_time, earlier_time, limit, and next_token are
-        ignored as this will only return 1 item. (If no items, it raises an
-        exception).
-        """
-        # If the type isn't implemented then we won't find the item:
-        if resource_type not in RESOURCE_MAP:
-            raise ResourceNotDiscoveredException(resource_type, resource_id)
-
-        # Always provide the backend this request arrived from.
-        backend_query_region = backend_region
-        # Is the resource type global?
-        partition = get_partition(backend_region)
-        if RESOURCE_MAP[resource_type].backends[self.account_id].get(partition):
-            backend_region = partition
-
-        # If the backend region isn't implemented then we won't find the item:
-        if (
-            not RESOURCE_MAP[resource_type]
-            .backends[self.account_id]
-            .get(backend_region)
-        ):
-            raise ResourceNotDiscoveredException(resource_type, resource_id)
-
-        # Get the item:
-        item = RESOURCE_MAP[resource_type].get_config_resource(
-            account_id=self.account_id,
-            partition=self.partition,
-            resource_id=resource_id,
-            backend_region=backend_query_region,
-        )
-        if not item:
-            raise ResourceNotDiscoveredException(resource_type, resource_id)
-
-        item["accountId"] = self.account_id
-
-        return {"configurationItems": [item]}
-
     def batch_get_resource_config(
         self, resource_keys: List[Dict[str, str]], backend_region: str
     ) -> Dict[str, Any]:
@@ -1714,67 +1557,6 @@ class ConfigBackend(BaseBackend):
             "baseConfigurationItems": results,
             "unprocessedResourceKeys": [],
         }  # At this time, moto is not adding unprocessed items.
-
-    def batch_get_aggregate_resource_config(
-        self, aggregator_name: str, resource_identifiers: List[Dict[str, str]]
-    ) -> Dict[str, Any]:
-        """Returns configuration of resource for current regional backend.
-
-        Item is returned in AWS Config format.
-
-        As far a moto goes -- the only real difference between this function
-        and the `batch_get_resource_config` function is that this will require
-        a Config Aggregator be set up a priori and can search based on resource
-        regions.
-
-        Note: moto will IGNORE the resource account ID in the search query.
-        """
-        if not self.config_aggregators.get(aggregator_name):
-            raise NoSuchConfigurationAggregatorException()
-
-        # Can't have more than 100 items
-        if len(resource_identifiers) > 100:
-            raise TooManyResourceKeys(
-                ["com.amazonaws.starling.dove.AggregateResourceIdentifier@12345"]
-                * len(resource_identifiers)
-            )
-
-        found = []
-        not_found = []
-        for identifier in resource_identifiers:
-            resource_type = identifier["ResourceType"]
-            resource_region = identifier["SourceRegion"]
-            resource_id = identifier["ResourceId"]
-            resource_name = identifier.get("ResourceName", None)
-
-            # Does the resource type exist?
-            if not RESOURCE_MAP.get(resource_type):
-                not_found.append(identifier)
-                continue
-
-            # Get the item:
-            item = RESOURCE_MAP[resource_type].get_config_resource(
-                self.account_id,
-                partition=self.partition,
-                resource_id=resource_id,
-                resource_name=resource_name,
-                resource_region=resource_region,
-            )
-            if not item:
-                not_found.append(identifier)
-                continue
-
-            item["accountId"] = self.account_id
-
-            # The 'tags' field is not included in aggregate results for some reason...
-            item.pop("tags", None)
-
-            found.append(item)
-
-        return {
-            "BaseConfigurationItems": found,
-            "UnprocessedResourceIdentifiers": not_found,
-        }
 
     def put_evaluations(
         self,
@@ -1934,31 +1716,6 @@ class ConfigBackend(BaseBackend):
             )
 
         self.organization_conformance_packs.pop(name)
-
-    def _match_arn(
-        self, resource_arn: str
-    ) -> Union[ConfigRule, ConfigAggregator, ConfigAggregationAuthorization]:
-        """Return config instance that has a matching ARN."""
-        # The allowed resources are ConfigRule, ConfigurationAggregator,
-        # and AggregatorAuthorization.
-        allowed_resources = {
-            "configuration_aggregator_arn": self.config_aggregators,
-            "aggregation_authorization_arn": self.aggregation_authorizations,
-            "config_rule_arn": self.config_rules,
-        }
-
-        # Find matching config for given resource_arn among all the
-        # allowed config resources.
-        matched_config = None
-        for arn_attribute, configs in allowed_resources.items():
-            for config in configs.values():  # type: ignore[attr-defined]
-                if resource_arn == getattr(config, arn_attribute):
-                    matched_config = config
-                    break
-
-        if not matched_config:
-            raise ResourceNotFoundException(resource_arn)
-        return matched_config
 
     def tag_resource(self, resource_arn: str, tags: List[Dict[str, str]]) -> None:
         """Add tags in config with a matching ARN."""
@@ -2166,16 +1923,5 @@ class ConfigBackend(BaseBackend):
             return [self.retention_configuration.to_dict()]
 
         return []
-
-    def delete_retention_configuration(self, retention_configuration_name: str) -> None:
-        """This will delete the retention configuration if one is present with the provided name."""
-        if (
-            not self.retention_configuration
-            or not self.retention_configuration.name == retention_configuration_name
-        ):
-            raise NoSuchRetentionConfigurationException(retention_configuration_name)
-
-        self.retention_configuration = None
-
 
 config_backends = BackendDict(ConfigBackend, "config")
