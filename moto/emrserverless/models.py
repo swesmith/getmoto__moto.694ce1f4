@@ -361,23 +361,14 @@ class EMRServerlessBackend(BaseBackend):
             ].auto_start_configuration = auto_start_configuration
 
         if auto_stop_configuration:
-            self.applications[
-                application_id
-            ].auto_stop_configuration = auto_stop_configuration
+            pass
 
         if network_configuration:
             self.applications[
                 application_id
             ].network_configuration = network_configuration
 
-        self.applications[
-            application_id
-        ].updated_at = iso_8601_datetime_without_milliseconds(
-            datetime.today().replace(hour=0, minute=0, second=0, microsecond=0)
-        )
-
         return self.applications[application_id].to_dict()
-
     def start_job_run(
         self,
         application_id: str,
