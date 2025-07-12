@@ -112,31 +112,7 @@ class Message(BaseModel):
             # Encode type
             self.update_binary_length_and_value(md5, self.utf8(attrValue["data_type"]))
 
-            if attrValue.get("string_value"):
-                md5.update(bytearray([STRING_TYPE_FIELD_INDEX]))
-                self.update_binary_length_and_value(
-                    md5, self.utf8(attrValue.get("string_value"))
-                )
-            elif attrValue.get("binary_value"):
-                md5.update(bytearray([BINARY_TYPE_FIELD_INDEX]))
-                decoded_binary_value = base64.b64decode(attrValue.get("binary_value"))
-                self.update_binary_length_and_value(md5, decoded_binary_value)
-            # string_list_value type is not implemented, reserved for the future use.
-            # See https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_MessageAttributeValue.html
-            elif len(attrValue["string_list_value"]) > 0:
-                md5.update(bytearray([STRING_LIST_TYPE_FIELD_INDEX]))
-                for strListMember in attrValue["string_list_value"]:
-                    self.update_binary_length_and_value(md5, self.utf8(strListMember))
-            # binary_list_value type is not implemented, reserved for the future use.
-            # See https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_MessageAttributeValue.html
-            elif len(attrValue["binary_list_value"]) > 0:
-                md5.update(bytearray([BINARY_LIST_TYPE_FIELD_INDEX]))
-                for strListMember in attrValue["binary_list_value"]:
-                    decoded_binary_value = base64.b64decode(strListMember)
-                    self.update_binary_length_and_value(md5, decoded_binary_value)
-
         return md5.hexdigest()
-
     @staticmethod
     def update_binary_length_and_value(md5: Any, value: bytes) -> None:  # type: ignore[misc]
         length_bytes = struct.pack("!I".encode("ascii"), len(value))
