@@ -270,13 +270,12 @@ class CertificateAuthority(BaseModel):
                     "S3ObjectAcl", None
                 )
                 if acl is None:
+                    if acl not in ["PUBLIC_READ", "BUCKET_OWNER_FULL_CONTROL"]:
+                        raise InvalidS3ObjectAclInCrlConfiguration(acl)
+                else:
                     self.revocation_configuration["CrlConfiguration"]["S3ObjectAcl"] = (
                         "PUBLIC_READ"
                     )
-                else:
-                    if acl not in ["PUBLIC_READ", "BUCKET_OWNER_FULL_CONTROL"]:
-                        raise InvalidS3ObjectAclInCrlConfiguration(acl)
-
     @property
     def not_valid_after(self) -> Optional[float]:
         if self.certificate is None:
