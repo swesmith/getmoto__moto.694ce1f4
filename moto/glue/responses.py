@@ -642,9 +642,6 @@ class GlueResponse(BaseResponse):
             }
         )
 
-    def get_partition_indexes(self) -> str:
-        return json.dumps({"PartitionIndexDescriptorList": []})
-
     def create_trigger(self) -> str:
         name = self._get_param("Name")
         workflow_name = self._get_param("WorkflowName")
