@@ -331,11 +331,7 @@ class Execution:
         self.start_date = datetime.now()
         self.state_machine_arn = state_machine_arn
         self.execution_input = execution_input
-        self.status = (
-            "RUNNING"
-            if settings.get_sf_execution_history_type() == "SUCCESS"
-            else "FAILED"
-        )
+        self.status = "RUNNING"
         self.stop_date: Optional[datetime] = None
         self.account_id = account_id
         self.region_name = region_name
