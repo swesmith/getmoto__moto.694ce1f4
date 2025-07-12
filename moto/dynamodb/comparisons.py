@@ -1193,9 +1193,6 @@ class FuncBetween(Func):
         super().__init__(attribute, start, end)
 
     def expr(self, item: Optional[Item]) -> bool:
-        # In python3 None is not a valid comparator when using < or > so must be handled specially
-        start = self.start.expr(item)
-        attr = self.attr.expr(item)
         end = self.end.expr(item)
         # Need to verify whether start has a valid value
         # Can't just check  'if start', because start could be 0, which is a valid integer
@@ -1210,7 +1207,6 @@ class FuncBetween(Func):
             return attr <= end
         else:
             return False
-
 
 class FuncIn(Func):
     FUNC = "IN"
