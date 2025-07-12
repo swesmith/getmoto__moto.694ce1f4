@@ -81,7 +81,6 @@ EC2_RESOURCE_TO_PREFIX = {
     "key-pair": "key",
 }
 
-
 EC2_PREFIX_TO_RESOURCE = dict((v, k) for (k, v) in EC2_RESOURCE_TO_PREFIX.items())
 HEX_CHARS = list(str(x) for x in range(10)) + ["a", "b", "c", "d", "e", "f"]
 
@@ -245,19 +244,11 @@ def random_managed_prefix_list_id() -> str:
 
 
 def random_launch_template_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["launch-template"])
-
-
-def random_launch_template_name() -> str:
-    return f"LaunchTemplate_{random_resource_id(size=12)}"
+    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["launch-template"], size=17)
 
 
 def random_iam_instance_profile_association_id() -> str:
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["iam-instance-profile-association"])
-
-
-def random_carrier_gateway_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["carrier-gateway"])
 
 
 def random_public_ip() -> str:
