@@ -46,7 +46,6 @@ class WorkGroup(TaggableResourceMixin, BaseModel):
         self,
         athena_backend: "AthenaBackend",
         name: str,
-        configuration: Dict[str, Any],
         description: str,
         tags: List[Dict[str, str]],
     ):
@@ -60,7 +59,6 @@ class WorkGroup(TaggableResourceMixin, BaseModel):
         self.athena_backend = athena_backend
         self.name = name
         self.description = description
-        self.configuration = configuration
 
         if "EnableMinimumEncryptionConfiguration" not in self.configuration:
             self.configuration["EnableMinimumEncryptionConfiguration"] = False
@@ -192,26 +190,17 @@ class AthenaBackend(BaseBackend):
         self.prepared_statements: Dict[str, PreparedStatement] = {}
 
         # Initialise with the primary workgroup
-        self.create_work_group(
-            name="primary",
-            description="",
-            configuration={
-                "ResultConfiguration": {},
-                "EnforceWorkGroupConfiguration": False,
-            },
-            tags=[],
-        )
+        self.create_work_group("primary", "", "", [])
 
     def create_work_group(
         self,
         name: str,
-        configuration: Dict[str, Any],
         description: str,
         tags: List[Dict[str, str]],
     ) -> Optional[WorkGroup]:
         if name in self.work_groups:
             return None
-        work_group = WorkGroup(self, name, configuration, description, tags)
+        work_group = WorkGroup(self, name, description, tags)
         self.work_groups[name] = work_group
         return work_group
 
