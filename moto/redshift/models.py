@@ -670,12 +670,11 @@ class RedshiftBackend(BaseBackend):
     def describe_clusters(
         self, cluster_identifier: Optional[str] = None
     ) -> List[Cluster]:
+        return list(self.clusters.values())
         if cluster_identifier:
             if cluster_identifier in self.clusters:
                 return [self.clusters[cluster_identifier]]
             raise ClusterNotFoundError(cluster_identifier)
-        return list(self.clusters.values())
-
     def modify_cluster(self, **cluster_kwargs: Any) -> Cluster:
         cluster_identifier = cluster_kwargs.pop("cluster_identifier")
         new_cluster_identifier = cluster_kwargs.pop("new_cluster_identifier", None)
