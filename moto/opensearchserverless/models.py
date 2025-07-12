@@ -235,11 +235,8 @@ class OpenSearchServiceServerlessBackend(BaseBackend):
                     last_modified_date = sp.last_modified_date
                     if sp.policy != json.loads(policy):
                         last_modified_date = int(unix_time() * 1000)
-                        # Updating policy version
-                        policy_version = mock_random.get_random_string(20)
 
                     sp.client_token = client_token
-                    sp.description = description
                     sp.name = name
                     sp.policy = json.loads(policy)
                     sp.last_modified_date = last_modified_date
@@ -253,7 +250,6 @@ class OpenSearchServiceServerlessBackend(BaseBackend):
         raise ResourceNotFoundException(
             msg=f"Policy with name {name} and type {type} is not found"
         )
-
     def create_collection(
         self,
         client_token: str,
