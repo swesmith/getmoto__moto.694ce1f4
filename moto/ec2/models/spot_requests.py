@@ -146,18 +146,18 @@ class SpotInstanceRequest(TaggedEC2Resource):
 class SpotFleetLaunchSpec:
     def __init__(
         self,
-        ebs_optimized: Any,
-        group_set: List[str],
-        iam_instance_profile: Any,
-        image_id: str,
-        instance_type: str,
-        key_name: Any,
-        monitoring: Any,
-        spot_price: Any,
-        subnet_id: Any,
-        tag_specifications: Dict[str, Dict[str, str]],
-        user_data: Any,
-        weighted_capacity: float,
+        ebs_optimized,
+        group_set,
+        iam_instance_profile,
+        image_id,
+        instance_type,
+        key_name,
+        monitoring,
+        spot_price,
+        subnet_id,
+        tag_specifications,
+        user_data,
+        weighted_capacity,
     ):
         self.ebs_optimized = ebs_optimized
         self.group_set = group_set

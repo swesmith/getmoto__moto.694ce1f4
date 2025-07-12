@@ -12,7 +12,6 @@ from typing import (
     Optional,
     Set,
     Tuple,
-    TypeVar,
     Union,
 )
 
@@ -81,7 +80,6 @@ EC2_RESOURCE_TO_PREFIX = {
     "key-pair": "key",
 }
 
-
 EC2_PREFIX_TO_RESOURCE = dict((v, k) for (k, v) in EC2_RESOURCE_TO_PREFIX.items())
 HEX_CHARS = list(str(x) for x in range(10)) + ["a", "b", "c", "d", "e", "f"]
 
@@ -111,14 +109,14 @@ def random_security_group_id() -> str:
 
 
 def random_security_group_rule_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["security-group-rule"])
+    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["security-group-rule"], size=17)
 
 
-def random_fleet_id() -> str:
+def random_fleet_id():
     return f"fleet-{random_resource_id(size=8)}-{random_resource_id(size=4)}-{random_resource_id(size=4)}-{random_resource_id(size=4)}-{random_resource_id(size=12)}"
 
 
-def random_flow_log_id() -> str:
+def random_flow_log_id():
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["flow-logs"])
 
 
@@ -264,8 +262,8 @@ def random_public_ip() -> str:
     return f"54.214.{random.choice(range(255))}.{random.choice(range(255))}"
 
 
-def random_dedicated_host_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["dedicated_host"])
+def random_dedicated_host_id():
+    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["dedicated_host"], size=17)
 
 
 def random_private_ip(cidr: Optional[str] = None, ipv6: bool = False) -> str:
@@ -555,17 +553,14 @@ def is_filter_matching(obj: Any, _filter: str, filter_value: Any) -> bool:
         return value in filter_value
 
 
-def generic_filter(
-    filters: Dict[str, Any], objects: List[FILTER_TYPE]
-) -> List[FILTER_TYPE]:
+def generic_filter(filters: Dict[str, Any], objects: List[Any]) -> List[Any]:
     if filters:
-        for _filter, _filter_value in filters.items():
+        for (_filter, _filter_value) in filters.items():
             objects = [
                 obj
                 for obj in objects
                 if is_filter_matching(obj, _filter, _filter_value)
             ]
-
     return objects
 
 
@@ -922,13 +917,11 @@ def gen_moto_amis(
     return result
 
 
-def convert_tag_spec(
-    tag_spec_set: List[Dict[str, Any]], tag_key: str = "Tag"
-) -> Dict[str, Dict[str, str]]:
+def convert_tag_spec(tag_spec_set, tag_key="Tag"):
     # IN:   [{"ResourceType": _type, "Tag": [{"Key": k, "Value": v}, ..]}]
     #  (or) [{"ResourceType": _type, "Tags": [{"Key": k, "Value": v}, ..]}] <-- special cfn case
     # OUT:  {_type: {k: v, ..}}
-    tags: Dict[str, Dict[str, str]] = {}
+    tags = {}
     for tag_spec in tag_spec_set:
         if tag_spec["ResourceType"] not in tags:
             tags[tag_spec["ResourceType"]] = {}

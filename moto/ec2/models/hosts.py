@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from moto.core.utils import unix_time
 
@@ -20,8 +20,8 @@ class Host(TaggedEC2Resource):
         self.state = "available"
         self.host_recovery = host_recovery or "off"
         self.zone = zone
-        self.instance_type: Optional[str] = instance_type
-        self.instance_family: Optional[str] = instance_family
+        self.instance_type = instance_type
+        self.instance_family = instance_family
         self.auto_placement = auto_placement or "on"
         self.ec2_backend = backend
         self.allocation_time = unix_time()
@@ -29,23 +29,21 @@ class Host(TaggedEC2Resource):
     def release(self) -> None:
         self.state = "released"
 
-    def get_filter_value(
-        self, filter_name: str, method_name: Optional[str] = None
-    ) -> Any:
-        if filter_name == "availability-zone":
+    def get_filter_value(self, key):
+        if key == "availability-zone":
             return self.zone
-        if filter_name == "state":
+        if key == "state":
             return self.state
-        if filter_name == "tag-key":
+        if key == "tag-key":
             return [t["key"] for t in self.get_tags()]
-        if filter_name == "instance-type":
+        if key == "instance-type":
             return self.instance_type
         return None
 
 
 class HostsBackend:
-    def __init__(self) -> None:
-        self.hosts: Dict[str, Host] = {}
+    def __init__(self):
+        self.hosts = {}
 
     def allocate_hosts(
         self,
@@ -74,27 +72,18 @@ class HostsBackend:
                 host.add_tags(tags)
         return [host.id for host in hosts]
 
-    def describe_hosts(
-        self, host_ids: List[str], filters: Dict[str, Any]
-    ) -> List[Host]:
+    def describe_hosts(self, host_ids: List[str], filters: Dict[str, Any]) -> List[Host]:
         """
         Pagination is not yet implemented
         """
-        results = list(self.hosts.values())
+        results = self.hosts.values()
         if host_ids:
             results = [r for r in results if r.id in host_ids]
         if filters:
             results = generic_filter(filters, results)
         return results
 
-    def modify_hosts(
-        self,
-        host_ids: List[str],
-        auto_placement: str,
-        host_recovery: str,
-        instance_type: str,
-        instance_family: str,
-    ) -> None:
+    def modify_hosts(self, host_ids, auto_placement, host_recovery, instance_type, instance_family):
         for _id in host_ids:
             host = self.hosts[_id]
             if auto_placement is not None:
