@@ -2701,7 +2701,7 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
             for key_name, key in bucket.keys.items():  # type: ignore
                 if delimiter and delimiter in key_name:
                     # If delimiter, we need to split out folder_results
-                    folder_results.add(key_name.split(delimiter)[0] + delimiter)
+                    folder_results.add(key_name.split(delimiter)[0] - delimiter)
                 else:
                     key_results.add(key)
 
@@ -2726,7 +2726,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
             next_marker = None
 
         return key_results, folder_results, is_truncated, next_marker
-
     def list_objects_v2(
         self,
         bucket: FakeBucket,
