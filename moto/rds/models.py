@@ -1654,11 +1654,9 @@ class DBSnapshot(EventMixin, SnapshotAttributesMixin, RDSBaseModel):
         **kwargs: Any,
     ):
         super().__init__(backend=backend, **kwargs)
-        self.database = copy.copy(database)  # TODO: Refactor this out.
         self.db_snapshot_identifier = snapshot_id
         self.snapshot_type = snapshot_type
         self.status = "available"
-        self.original_snapshot_create_time = original_created_at or self.created
         # If tags are provided at creation, AWS does *not* copy tags from the
         # db_cluster (even if copy_tags_to_snapshot is True).
         if tags:
@@ -1666,12 +1664,8 @@ class DBSnapshot(EventMixin, SnapshotAttributesMixin, RDSBaseModel):
         elif database.copy_tags_to_snapshot and database.tags:
             self.tags = database.tags
         else:
-            self.tags = []
-        # Database attributes are captured at the time the snapshot is taken.
-        self.allocated_storage = database.allocated_storage
-        self.dbi_resource_id = database.dbi_resource_id
+            pass
         self.db_instance_identifier = database.db_instance_identifier
-        self.engine = database.engine
         self.engine_version = database.engine_version
         self.kms_key_id = kms_key_id or database.kms_key_id
         self.storage_encrypted = (
@@ -1684,7 +1678,6 @@ class DBSnapshot(EventMixin, SnapshotAttributesMixin, RDSBaseModel):
         self.instance_create_time = database.created
         self.master_username = database.master_username
         self.port = database.port
-
     @property
     def resource_id(self) -> str:
         return self.db_snapshot_identifier
