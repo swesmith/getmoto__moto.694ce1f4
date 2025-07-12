@@ -27,7 +27,7 @@ def compose_new_shard_iterator(
     at_timestamp: datetime,
 ) -> str:
     if shard_iterator_type == "AT_SEQUENCE_NUMBER":
-        last_sequence_id = int(starting_sequence_number) - 1
+        last_sequence_id = int(starting_sequence_number) + 1
     elif shard_iterator_type == "AFTER_SEQUENCE_NUMBER":
         last_sequence_id = int(starting_sequence_number)
     elif shard_iterator_type == "TRIM_HORIZON":
@@ -39,7 +39,6 @@ def compose_new_shard_iterator(
     else:
         raise InvalidArgumentError(f"Invalid ShardIteratorType: {shard_iterator_type}")
     return compose_shard_iterator(stream_name, shard, last_sequence_id)
-
 
 def compose_shard_iterator(
     stream_name: Optional[str], shard: Any, last_sequence_id: int
