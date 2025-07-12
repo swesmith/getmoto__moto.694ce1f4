@@ -22,16 +22,6 @@ class Route53(BaseResponse):
     def __init__(self) -> None:
         super().__init__(service_name="route53")
 
-    @staticmethod
-    def _convert_to_bool(bool_str: Any) -> bool:  # type: ignore[misc]
-        if isinstance(bool_str, bool):
-            return bool_str
-
-        if isinstance(bool_str, str):
-            return str(bool_str).lower() == "true"
-
-        return False
-
     @property
     def backend(self) -> Route53Backend:
         return route53_backends[self.current_account][self.partition]
@@ -83,22 +73,6 @@ class Route53(BaseResponse):
             "status": 201,
         }
         return 201, headers, template
-
-    def list_hosted_zones(self) -> str:
-        max_size = self.querystring.get("maxitems", [None])[0]
-        if max_size:
-            max_size = int(max_size)
-        marker = self.querystring.get("marker", [None])[0]
-        zone_page, next_marker = self.backend.list_hosted_zones(
-            marker=marker, max_size=max_size
-        )
-        template = Template(LIST_HOSTED_ZONES_RESPONSE).render(
-            zones=zone_page,
-            marker=marker,
-            next_marker=next_marker,
-            max_items=max_size,
-        )
-        return template
 
     def list_hosted_zones_by_name(self) -> str:
         query_params = parse_qs(self.parsed_url.query)
@@ -327,20 +301,6 @@ class Route53(BaseResponse):
         template = Template(GET_HEALTH_CHECK_STATUS_RESPONSE)
         return template.render(timestamp=iso_8601_datetime_with_milliseconds())
 
-    def not_implemented_response(
-        self, request: Any, full_url: str, headers: Any
-    ) -> TYPE_RESPONSE:
-        self.setup_class(request, full_url, headers)
-
-        action = ""
-        if "tags" in full_url:
-            action = "tags"
-        elif "trafficpolicyinstances" in full_url:
-            action = "policies"
-        raise NotImplementedError(
-            f"The action for {action} has not been implemented for route 53"
-        )
-
     def list_or_change_tags_for_resource_request(  # type: ignore[return]
         self, request: Any, full_url: str, headers: Any
     ) -> TYPE_RESPONSE:
@@ -479,7 +439,6 @@ class Route53(BaseResponse):
         self.backend.delete_reusable_delegation_set(delegation_set_id=ds_id)
         template = self.response_template(DELETE_REUSABLE_DELEGATION_SET_TEMPLATE)
         return template.render()
-
 
 LIST_TAGS_FOR_RESOURCE_RESPONSE = """
 <ListTagsForResourceResponse xmlns="https://route53.amazonaws.com/doc/2015-01-01/">
