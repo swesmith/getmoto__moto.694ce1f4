@@ -679,8 +679,6 @@ class RedshiftBackend(BaseBackend):
     def modify_cluster(self, **cluster_kwargs: Any) -> Cluster:
         cluster_identifier = cluster_kwargs.pop("cluster_identifier")
         new_cluster_identifier = cluster_kwargs.pop("new_cluster_identifier", None)
-
-        cluster_type = cluster_kwargs.get("cluster_type")
         if cluster_type and cluster_type not in ["multi-node", "single-node"]:
             raise InvalidParameterValueError(
                 "Invalid cluster type. Cluster type can be one of multi-node or single-node"
@@ -700,17 +698,11 @@ class RedshiftBackend(BaseBackend):
             setattr(cluster, key, value)
 
         if new_cluster_identifier:
-            dic = {
-                "cluster_identifier": cluster_identifier,
-                "skip_final_snapshot": True,
-                "final_cluster_snapshot_identifier": None,
-            }
             self.delete_cluster(**dic)
             cluster.cluster_identifier = new_cluster_identifier
             self.clusters[new_cluster_identifier] = cluster
 
         return cluster
-
     def delete_automated_snapshots(self, cluster_identifier: str) -> None:
         snapshots = self.describe_cluster_snapshots(
             cluster_identifier=cluster_identifier
