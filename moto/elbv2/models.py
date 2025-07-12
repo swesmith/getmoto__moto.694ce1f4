@@ -778,7 +778,7 @@ class FakeLoadBalancer(CloudFormationModel):
             raise UnformattedGetAttTemplateException()
 
 
-class ELBv2Backend(BaseBackend):
+class ELBv2Backend():
     def __init__(self, region_name: str, account_id: str):
         super().__init__(region_name, account_id)
         self.target_groups: Dict[str, FakeTargetGroup] = OrderedDict()
@@ -2100,6 +2100,5 @@ Member must satisfy regular expression pattern: {expression}"
         else:
             raise LoadBalancerNotFoundError()
         return resource
-
 
 elbv2_backends = BackendDict(ELBv2Backend, "elbv2")
