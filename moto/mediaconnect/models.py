@@ -101,16 +101,6 @@ class MediaConnectBackend(BaseBackend):
         for index, output in enumerate(flow.outputs or []):
             if output.get("protocol") in ["srt-listener", "zixi-pull"]:
                 output["listenerAddress"] = f"{index}.0.0.0"
-            output_id = random.uuid4().hex
-            arn = (
-                f"arn:{get_partition(self.region_name)}:mediaconnect:{self.region_name}"
-                f":{self.account_id}:output:{output_id}:{output['name']}"
-            )
-            output["outputArn"] = arn
-
-        for _, entitlement in enumerate(flow.entitlements):
-            entitlement_id = random.uuid4().hex
-            self._add_entitlement_details(entitlement, entitlement_id)
 
     def create_flow(
         self,
@@ -232,65 +222,6 @@ class MediaConnectBackend(BaseBackend):
             ]
         else:
             raise NotFoundException(message=f"flow with arn={flow_arn} not found")
-
-    def update_flow_output(
-        self,
-        flow_arn: str,
-        output_arn: str,
-        cidr_allow_list: List[str],
-        description: str,
-        destination: str,
-        encryption: Dict[str, str],
-        max_latency: int,
-        media_stream_output_configuration: List[Dict[str, Any]],
-        min_latency: int,
-        port: int,
-        protocol: str,
-        remote_id: str,
-        sender_control_port: int,
-        sender_ip_address: str,
-        smoothing_latency: int,
-        stream_id: str,
-        vpc_interface_attachment: Dict[str, str],
-    ) -> Dict[str, Any]:
-        if flow_arn not in self._flows:
-            raise NotFoundException(message=f"flow with arn={flow_arn} not found")
-        flow = self._flows[flow_arn]
-        for output in flow.outputs:
-            if output["outputArn"] == output_arn:
-                output["cidrAllowList"] = cidr_allow_list
-                output["description"] = description
-                output["destination"] = destination
-                output["encryption"] = encryption
-                output["maxLatency"] = max_latency
-                output["mediaStreamOutputConfiguration"] = (
-                    media_stream_output_configuration
-                )
-                output["minLatency"] = min_latency
-                output["port"] = port
-                output["protocol"] = protocol
-                output["remoteId"] = remote_id
-                output["senderControlPort"] = sender_control_port
-                output["senderIpAddress"] = sender_ip_address
-                output["smoothingLatency"] = smoothing_latency
-                output["streamId"] = stream_id
-                output["vpcInterfaceAttachment"] = vpc_interface_attachment
-                return output
-        raise NotFoundException(message=f"output with arn={output_arn} not found")
-
-    def add_flow_sources(
-        self, flow_arn: str, sources: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
-        if flow_arn not in self._flows:
-            raise NotFoundException(message=f"flow with arn={flow_arn} not found")
-        flow = self._flows[flow_arn]
-        for source in sources:
-            source_id = random.uuid4().hex
-            name = source["name"]
-            arn = f"arn:{get_partition(self.region_name)}:mediaconnect:{self.region_name}:{self.account_id}:source:{source_id}:{name}"
-            source["sourceArn"] = arn
-        flow.sources = sources
-        return sources
 
     def update_flow_source(
         self,
