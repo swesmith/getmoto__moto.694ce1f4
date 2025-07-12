@@ -927,7 +927,7 @@ class SecretsManagerBackend(BaseBackend):
         recovery_window_in_days: Optional[int],
         force_delete_without_recovery: bool,
     ) -> Tuple[str, str, float]:
-        if recovery_window_in_days is not None and (
+        if recovery_window_in_days and (
             recovery_window_in_days < 7 or recovery_window_in_days > 30
         ):
             raise InvalidParameterException(
