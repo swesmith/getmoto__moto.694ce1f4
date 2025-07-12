@@ -495,7 +495,7 @@ class SQSResponse(BaseResponse):
         for r in receipts:
             for key in list(r.keys()):
                 if key == "Id":
-                    r["msg_user_id"] = r.pop(key)
+                    pass
                 else:
                     r[camelcase_to_underscores(key)] = r.pop(key)
 
@@ -512,10 +512,7 @@ class SQSResponse(BaseResponse):
             return json.dumps(
                 {"Successful": [{"Id": _id} for _id in success], "Failed": errors}
             )
-
-        template = self.response_template(DELETE_MESSAGE_BATCH_RESPONSE)
         return template.render(success=success, errors=errors)
-
     @jsonify_error
     def purge_queue(self) -> str:
         queue_name = self._get_queue_name()
