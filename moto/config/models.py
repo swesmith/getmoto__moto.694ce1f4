@@ -1163,18 +1163,8 @@ class ConfigBackend(BaseBackend):
                 config_recorder["name"], "configurationRecorder.name"
             )
 
-        # We're going to assume that the passed in Role ARN is correct.
-
-        # Config currently only allows 1 configuration recorder for an account:
-        if len(self.recorders) == 1 and not self.recorders.get(config_recorder["name"]):
-            raise MaxNumberOfConfigurationRecordersExceededException(
-                config_recorder["name"]
-            )
-
         # Is this updating an existing one?
         recorder_status = None
-        if self.recorders.get(config_recorder["name"]):
-            recorder_status = self.recorders[config_recorder["name"]].status
 
         # Validate the Recording Group:
         if config_recorder.get("recordingGroup") is None:
@@ -1187,10 +1177,6 @@ class ConfigBackend(BaseBackend):
             )
         else:
             rgroup = config_recorder["recordingGroup"]
-
-            # If an empty dict is passed in, then bad:
-            if not rgroup:
-                raise InvalidRecordingGroupException()
 
             # Recording strategy must be one of the allowed enums:
             recording_strategy = rgroup.get("recordingStrategy", {}).get(
@@ -1209,15 +1195,6 @@ class ConfigBackend(BaseBackend):
 
             # Validate the allSupported:
             if rgroup.get("allSupported", False):
-                if (
-                    rgroup.get("resourceTypes", [])
-                    or (
-                        rgroup.get("exclusionByResourceTypes", {"resourceTypes": []})
-                        != {"resourceTypes": []}
-                    )
-                    or recording_strategy not in {None, "ALL_SUPPORTED_RESOURCE_TYPES"}
-                ):
-                    raise InvalidRecordingGroupException()
 
                 recording_group = RecordingGroup(
                     all_supported=True,
@@ -1287,7 +1264,6 @@ class ConfigBackend(BaseBackend):
             name=config_recorder["name"],
             status=recorder_status,
         )
-
     def describe_configuration_recorders(
         self, recorder_names: Optional[List[str]]
     ) -> List[Dict[str, Any]]:
