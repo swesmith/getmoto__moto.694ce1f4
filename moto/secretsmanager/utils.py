@@ -42,31 +42,17 @@ def random_password(
         required_characters += random.choice(
             _exclude_characters(string.ascii_uppercase, exclude_characters)
         )
-    if not exclude_numbers:
-        password += string.digits
-        required_characters += random.choice(
-            _exclude_characters(string.digits, exclude_characters)
-        )
     if not exclude_punctuation:
         password += string.punctuation
         required_characters += random.choice(
             _exclude_characters(string.punctuation, exclude_characters)
         )
-    if include_space:
-        password += " "
-        required_characters += " "
     if exclude_characters:
         password = _exclude_characters(password, exclude_characters)
 
     password = "".join(str(random.choice(password)) for x in range(password_length))
 
-    if require_each_included_type:
-        password = _add_password_require_each_included_type(
-            password, required_characters
-        )
-
     return password
-
 
 def get_secret_name_from_partial_arn(partial_arn: str) -> str:
     # We can retrieve a secret either using a full ARN, or using a partial ARN
