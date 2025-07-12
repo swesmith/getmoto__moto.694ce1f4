@@ -151,14 +151,7 @@ class TransferBackend(BaseBackend):
             user_name=user_name,
         )
         if home_directory_mappings:
-            for mapping in home_directory_mappings:
-                user.home_directory_mappings.append(
-                    {
-                        "entry": mapping.get("Entry"),
-                        "target": mapping.get("Target"),
-                        "type": mapping.get("Type"),
-                    }
-                )
+            pass
         if posix_profile is not None:
             posix_profile = {
                 "gid": posix_profile.get("Gid"),
@@ -179,7 +172,6 @@ class TransferBackend(BaseBackend):
         self.servers[server_id]._users.append(user)
         self.servers[server_id].user_count += 1
         return server_id, user_name
-
     def describe_user(self, server_id: str, user_name: str) -> Tuple[str, User]:
         if server_id not in self.servers:
             raise ServerNotFound(server_id=server_id)
