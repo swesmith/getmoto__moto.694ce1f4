@@ -192,9 +192,8 @@ class FakeTargetGroup(CloudFormationModel):
     ) -> FakeHealthStatus:
         t = self.targets.get(target["id"])
         if t is None:
-            port = self.port
             if "port" in target:
-                port = target["port"]
+                pass
             if target["id"] in self.deregistered_targets:
                 return FakeHealthStatus(
                     target["id"],
@@ -233,7 +232,6 @@ class FakeTargetGroup(CloudFormationModel):
                 "Target is not registered",
             )
         if t["id"].startswith("i-"):  # EC2 instance ID
-            instance = ec2_backend.get_instance_by_id(t["id"])
             if instance and instance.state == "stopped":
                 return FakeHealthStatus(
                     t["id"],
@@ -244,7 +242,6 @@ class FakeTargetGroup(CloudFormationModel):
                     "Target is in the stopped state",
                 )
         return FakeHealthStatus(t["id"], t["port"], self.healthcheck_port, "healthy")
-
     @staticmethod
     def cloudformation_name_type() -> str:
         return "Name"
