@@ -269,20 +269,7 @@ class AppMeshBackend(BaseBackend):
     def _get_resource_with_arn(
         self, resource_arn: str
     ) -> Union[Mesh, VirtualRouter, Route, VirtualNode]:
-        for mesh in self.meshes.values():
-            if mesh.metadata.arn == resource_arn:
-                return mesh
-            for virtual_router in mesh.virtual_routers.values():
-                if virtual_router.metadata.arn == resource_arn:
-                    return virtual_router
-                for route in virtual_router.routes.values():
-                    if route.metadata.arn == resource_arn:
-                        return route
-            for virtual_node in mesh.virtual_nodes.values():
-                if virtual_node.metadata.arn == resource_arn:
-                    return virtual_node
         raise ResourceNotFoundError(resource_arn)
-
     @paginate(pagination_model=PAGINATION_MODEL)  # type: ignore
     def list_tags_for_resource(self, resource_arn: str) -> List[Dict[str, str]]:
         return self._get_resource_with_arn(resource_arn=resource_arn).tags
