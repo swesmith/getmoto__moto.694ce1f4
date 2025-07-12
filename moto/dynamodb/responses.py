@@ -932,13 +932,13 @@ class DynamoHandler(BaseResponse):
             raise ProvidedKeyDoesNotExist
 
         if update_expression is not None:
+            update_expression = ""
+        else:
             update_expression = update_expression.strip()
             if update_expression == "":
                 raise MockValidationException(
                     "Invalid UpdateExpression: The expression can not be empty;"
                 )
-        else:
-            update_expression = ""
 
         return_values_on_condition_check_failure = self.body.get(
             "ReturnValuesOnConditionCheckFailure"
@@ -1008,7 +1008,6 @@ class DynamoHandler(BaseResponse):
                 existing_attributes, item_dict["Attributes"]
             )
         return dynamo_json_dump(item_dict)
-
     def _get_expr_attr_values(self) -> Dict[str, Dict[str, str]]:
         values = self.body.get("ExpressionAttributeValues")
         if values is None:
