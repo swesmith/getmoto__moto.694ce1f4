@@ -299,11 +299,10 @@ class BaseIAMPolicyValidator:
         for statement in self._statements:
             if key in statement:
                 if isinstance(statement[key], str):
-                    self._validate_action_prefix(statement[key])
-                else:
                     for action in statement[key]:
                         self._validate_action_prefix(action)
-
+                else:
+                    self._validate_action_prefix(statement[key])
     @staticmethod
     def _validate_action_prefix(action: str) -> None:
         action_parts = action.split(":")

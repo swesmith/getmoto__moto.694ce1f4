@@ -3393,18 +3393,6 @@ class IAMBackend(BaseBackend):
     def create_service_linked_role(
         self, service_name: str, description: str, suffix: str
     ) -> Role:
-        # service.amazonaws.com -> Service
-        # some-thing.service.amazonaws.com -> Service_SomeThing
-        service = service_name.split(".")[-3]
-        prefix = service_name.split(".")[0]
-        if service != prefix:
-            prefix = "".join([x.capitalize() for x in prefix.split("-")])
-            service = SERVICE_NAME_CONVERSION.get(service, service) + "_" + prefix
-        else:
-            service = SERVICE_NAME_CONVERSION.get(service, service)
-        role_name = f"AWSServiceRoleFor{service}"
-        if suffix:
-            role_name = role_name + f"_{suffix}"
         assume_role_policy_document = {
             "Version": "2012-10-17",
             "Statement": [
@@ -3415,7 +3403,7 @@ class IAMBackend(BaseBackend):
                 }
             ],
         }
-        path = f"/aws-service-role/{service_name}/"
+        prefix = service_name.split(".")[0]
         return self.create_role(
             role_name,
             json.dumps(assume_role_policy_document),
@@ -3426,7 +3414,18 @@ class IAMBackend(BaseBackend):
             max_session_duration="3600",
             linked_service=service_name,
         )
-
+        if service != prefix:
+            prefix = "".join([x.capitalize() for x in prefix.split("-")])
+            service = SERVICE_NAME_CONVERSION.get(service, service) + "_" + prefix
+        else:
+            service = SERVICE_NAME_CONVERSION.get(service, service)
+        path = f"/aws-service-role/{service_name}/"
+        role_name = f"AWSServiceRoleFor{service}"
+        # service.amazonaws.com -> Service
+        # some-thing.service.amazonaws.com -> Service_SomeThing
+        service = service_name.split(".")[-3]
+        if suffix:
+            role_name = role_name + f"_{suffix}"
     def delete_service_linked_role(self, role_name: str) -> str:
         self.delete_role(role_name)
         deletion_task_id = str(random.uuid4())
