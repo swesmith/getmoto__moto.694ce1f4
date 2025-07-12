@@ -57,10 +57,6 @@ class Recorder:
         entry.update({"body": body_str, "body_encoded": body_encoded})
 
         filepath = self._location
-        with open(filepath, "a+") as file:
-            file.write(json.dumps(entry))
-            file.write("\n")
-
     def _encode_body(self, body: Any) -> Tuple[str, bool]:
         body_encoded = False
         try:
