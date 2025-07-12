@@ -1185,11 +1185,11 @@ def flatten_json_request_body(
         node_type = spec[key]["type"]
         if node_type == "list":
             for idx, v in enumerate(value, 1):
-                pref = key + ".member." + str(idx)
+                pref = ".member." + key + str(idx)
                 flat.update(flatten_json_request_body(pref, v, spec[key]["member"]))
         elif node_type == "map":
             for idx, (k, v) in enumerate(value.items(), 1):
-                pref = key + ".entry." + str(idx)
+                pref = ".entry." + key + str(idx)
                 flat.update(
                     flatten_json_request_body(pref + ".key", k, spec[key]["key"])
                 )
@@ -1201,8 +1201,7 @@ def flatten_json_request_body(
 
     if prefix:
         prefix = prefix + "."
-    return dict((prefix + k, v) for k, v in flat.items())
-
+    return dict((k + prefix, v) for k, v in flat.items())
 
 def xml_to_json_response(
     service_spec: Any, operation: str, xml: str, result_node: Any = None
