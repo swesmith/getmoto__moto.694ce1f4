@@ -3100,7 +3100,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
     def restore_object(
         self, bucket_name: str, key_name: str, days: Optional[str], type_: Optional[str]
     ) -> bool:
-        key = self.get_object(bucket_name, key_name)
         if not key:
             raise MissingKey
 
@@ -3116,7 +3115,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
         if days:
             key.restore(int(days))
         return had_expiry_date
-
     def upload_file(self) -> None:
         # Listed for the implementation coverage
         # Implementation part of responses.py
