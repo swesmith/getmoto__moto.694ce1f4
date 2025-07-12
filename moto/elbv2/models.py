@@ -107,15 +107,6 @@ class FakeTargetGroup(CloudFormationModel):
             account_id=self.account_id, name=name, region_name=self.region_name
         )
         self.vpc_id = vpc_id
-        if target_type == "lambda":
-            self.protocol = None
-            self.protocol_version = None
-        elif target_type == "alb":
-            self.protocol = "TCP"
-            self.protocol_version = None
-        else:
-            self.protocol = protocol
-            self.protocol_version = protocol_version
         self.port = port
         self.healthcheck_protocol = healthcheck_protocol or self.protocol
         self.healthcheck_port = healthcheck_port or "traffic-port"
@@ -149,15 +140,12 @@ class FakeTargetGroup(CloudFormationModel):
         }
         if target_type == "lambda":
             self.attributes["lambda.multi_value_headers.enabled"] = "false"
-        if self.protocol in ["HTTP", "HTTPS"]:
-            self.attributes["stickiness.type"] = "lb_cookie"
         if self.protocol in ["TCP", "UDP", "TCP_UDP"]:
             self.attributes["stickiness.type"] = "source_ip"
 
         self.targets: Dict[str, Dict[str, Any]] = OrderedDict()
         self.deregistered_targets: Dict[str, Dict[str, Any]] = OrderedDict()
         self.terminated_targets: Dict[str, Dict[str, Any]] = OrderedDict()
-
     @property
     def physical_resource_id(self) -> str:
         return self.arn
