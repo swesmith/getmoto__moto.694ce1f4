@@ -252,61 +252,7 @@ class ShieldBackend(BaseBackend):
         resource_protections = []
         name_protections = []
         type_protections = []
-
-        if inclusion_filters:
-            resource_arns = inclusion_filters.get("ResourceArns")
-            if resource_arns:
-                if len(resource_arns) > 1:
-                    raise ValidationException(
-                        "Error validating the following inputs: inclusionFilters.resourceArns"
-                    )
-                resource_protections = [
-                    protection
-                    for protection in self.protections.values()
-                    if protection.resource_arn == resource_arns[0]
-                ]
-            protection_names = inclusion_filters.get("ProtectionNames")
-            if protection_names:
-                if len(protection_names) > 1:
-                    raise ValidationException(
-                        "Error validating the following inputs: inclusionFilters.protectionNames"
-                    )
-                name_protections = [
-                    protection
-                    for protection in self.protections.values()
-                    if protection.name == protection_names[0]
-                ]
-            resource_types = inclusion_filters.get("ResourceTypes")
-            if resource_types:
-                if len(resource_types) > 1:
-                    raise ValidationException(
-                        "Error validating the following inputs: inclusionFilters.resourceTypes"
-                    )
-                type_protections = [
-                    protection
-                    for protection in self.protections.values()
-                    if protection.resource_type == resource_types[0]
-                ]
-            try:
-                protections = list(
-                    set.intersection(
-                        *(
-                            set(x)
-                            for x in [
-                                resource_protections,
-                                name_protections,
-                                type_protections,
-                            ]
-                            if x
-                        )
-                    )
-                )
-            except TypeError:
-                protections = []
-        else:
-            protections = list(self.protections.values())
         return protections
-
     def delete_protection(self, protection_id: str) -> None:
         if protection_id in self.protections:
             del self.protections[protection_id]
