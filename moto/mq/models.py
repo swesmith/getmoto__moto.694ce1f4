@@ -378,61 +378,6 @@ class MQBackend(BaseBackend):
         self.configs: Dict[str, Configuration] = dict()
         self.tagger = TaggingService()
 
-    def create_broker(
-        self,
-        authentication_strategy: str,
-        auto_minor_version_upgrade: bool,
-        broker_name: str,
-        configuration: Optional[Dict[str, Any]],
-        deployment_mode: str,
-        encryption_options: Dict[str, Any],
-        engine_type: str,
-        engine_version: str,
-        host_instance_type: str,
-        ldap_server_metadata: Dict[str, Any],
-        logs: Dict[str, bool],
-        maintenance_window_start_time: Dict[str, str],
-        publicly_accessible: bool,
-        security_groups: List[str],
-        storage_type: str,
-        subnet_ids: List[str],
-        tags: Dict[str, str],
-        users: List[Dict[str, Any]],
-    ) -> Tuple[str, str]:
-        if configuration is None:
-            # create default configuration
-            default_config = self.create_configuration(
-                name=f"{broker_name}-configuration",
-                engine_type=engine_type,
-                engine_version=engine_version,
-                tags={},
-            )
-            configuration = {"id": default_config.id, "revision": 1}
-        broker = Broker(
-            name=broker_name,
-            account_id=self.account_id,
-            region=self.region_name,
-            authentication_strategy=authentication_strategy,
-            auto_minor_version_upgrade=auto_minor_version_upgrade,
-            configuration=configuration,
-            deployment_mode=deployment_mode,
-            encryption_options=encryption_options,
-            engine_type=engine_type,
-            engine_version=engine_version,
-            host_instance_type=host_instance_type,
-            ldap_server_metadata=ldap_server_metadata,
-            logs=logs,
-            maintenance_window_start_time=maintenance_window_start_time,
-            publicly_accessible=publicly_accessible,
-            security_groups=security_groups,
-            storage_type=storage_type,
-            subnet_ids=subnet_ids,
-            users=users,
-        )
-        self.brokers[broker.id] = broker
-        self.create_tags(broker.arn, tags)
-        return broker.arn, broker.id
-
     def delete_broker(self, broker_id: str) -> None:
         del self.brokers[broker_id]
 
@@ -519,44 +464,7 @@ class MQBackend(BaseBackend):
         """
         return self.configs.values()
 
-    def create_tags(self, resource_arn: str, tags: Dict[str, str]) -> None:
-        self.tagger.tag_resource(
-            resource_arn, self.tagger.convert_dict_to_tags_input(tags)
-        )
-
     def list_tags(self, arn: str) -> Dict[str, str]:
         return self.tagger.get_tag_dict_for_resource(arn)
-
-    def delete_tags(self, resource_arn: str, tag_keys: List[str]) -> None:
-        if not isinstance(tag_keys, list):
-            tag_keys = [tag_keys]
-        self.tagger.untag_resource_using_names(resource_arn, tag_keys)
-
-    def update_broker(
-        self,
-        authentication_strategy: str,
-        auto_minor_version_upgrade: bool,
-        broker_id: str,
-        configuration: Dict[str, Any],
-        engine_version: str,
-        host_instance_type: str,
-        ldap_server_metadata: Dict[str, Any],
-        logs: Dict[str, bool],
-        maintenance_window_start_time: Dict[str, str],
-        security_groups: List[str],
-    ) -> None:
-        broker = self.describe_broker(broker_id)
-        broker.update(
-            authentication_strategy=authentication_strategy,
-            auto_minor_version_upgrade=auto_minor_version_upgrade,
-            configuration=configuration,
-            engine_version=engine_version,
-            host_instance_type=host_instance_type,
-            ldap_server_metadata=ldap_server_metadata,
-            logs=logs,
-            maintenance_window_start_time=maintenance_window_start_time,
-            security_groups=security_groups,
-        )
-
 
 mq_backends = BackendDict(MQBackend, "mq")
