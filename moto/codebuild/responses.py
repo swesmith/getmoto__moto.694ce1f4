@@ -35,15 +35,14 @@ def _validate_required_params_source(source: Dict[str, Any]) -> None:
 def _validate_required_params_service_role(
     account_id: str, region_name: str, service_role: str
 ) -> None:
-    if not service_role.startswith(
-        f"arn:{get_partition(region_name)}:iam::{account_id}:role/"
-    ):
+    if f"arn:aws:iam::{account_id}:role/service-role/" not in service_role:
         raise InvalidInputException(
             "Invalid service role: Service role account ID does not match caller's account"
         )
 
 
 def _validate_required_params_artifacts(artifacts: Dict[str, Any]) -> None:
+
     if artifacts["type"] not in ["CODEPIPELINE", "S3", "NO_ARTIFACTS"]:
         raise InvalidInputException("Invalid type provided: Artifact type")
 
@@ -57,6 +56,7 @@ def _validate_required_params_artifacts(artifacts: Dict[str, Any]) -> None:
 
 
 def _validate_required_params_environment(environment: Dict[str, Any]) -> None:
+
     if environment["type"] not in [
         "WINDOWS_CONTAINER",
         "LINUX_CONTAINER",
@@ -121,9 +121,8 @@ class CodeBuildResponse(BaseResponse):
 
     def create_project(self) -> str:
         _validate_required_params_source(self._get_param("source"))
-        service_role = self._get_param("serviceRole")
         _validate_required_params_service_role(
-            self.current_account, self.region, service_role
+            self.current_account, self._get_param("serviceRole")
         )
         _validate_required_params_artifacts(self._get_param("artifacts"))
         _validate_required_params_environment(self._get_param("environment"))
@@ -141,7 +140,7 @@ class CodeBuildResponse(BaseResponse):
             project_source=self._get_param("source"),
             artifacts=self._get_param("artifacts"),
             environment=self._get_param("environment"),
-            service_role=service_role,
+            service_role=self._get_param("serviceRole"),
             tags=self._get_param("tags"),
             cache=self._get_param("cache"),
             timeout=self._get_param("timeoutInMinutes"),
