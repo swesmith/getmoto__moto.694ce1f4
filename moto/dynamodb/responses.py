@@ -700,17 +700,6 @@ class DynamoHandler(BaseResponse):
         filter_kwargs = {}
 
         if key_condition_expression:
-            index_name = self.body.get("IndexName")
-            schema = self.dynamodb_backend.get_schema(
-                table_name=name, index_name=index_name
-            )
-            hash_key, range_comparison, range_values = parse_expression(
-                key_condition_expression=key_condition_expression,
-                expression_attribute_names=expression_attribute_names,
-                expression_attribute_values=expression_attribute_values,
-                schema=schema,
-            )
-        else:
             # 'KeyConditions': {u'forum_name': {u'ComparisonOperator': u'EQ', u'AttributeValueList': [{u'S': u'the-key'}]}}
             key_conditions = self.body.get("KeyConditions")
             query_filters = self.body.get("QueryFilter")
@@ -734,9 +723,6 @@ class DynamoHandler(BaseResponse):
                     raise ResourceNotFoundException
                 hash_key = key_conditions[hash_key_name]["AttributeValueList"][0]
                 if len(key_conditions) == 1:
-                    range_comparison = None
-                    range_values = []
-                else:
                     if range_key_name is None and not filter_kwargs:
                         raise MockValidationException("Validation Exception")
                     else:
@@ -747,8 +733,22 @@ class DynamoHandler(BaseResponse):
                         else:
                             range_comparison = None
                             range_values = []
+                else:
+                    range_comparison = None
+                    range_values = []
             if query_filters:
                 filter_kwargs.update(query_filters)
+        else:
+            index_name = self.body.get("IndexName")
+            schema = self.dynamodb_backend.get_schema(
+                table_name=name, index_name=index_name
+            )
+            hash_key, range_comparison, range_values = parse_expression(
+                key_condition_expression=key_condition_expression,
+                expression_attribute_names=expression_attribute_names,
+                expression_attribute_values=expression_attribute_values,
+                schema=schema,
+            )
         index_name = self.body.get("IndexName")
         exclusive_start_key = self.body.get("ExclusiveStartKey")
         limit = self.body.get("Limit")
@@ -784,7 +784,6 @@ class DynamoHandler(BaseResponse):
             result["LastEvaluatedKey"] = last_evaluated_key
 
         return dynamo_json_dump(result)
-
     def _adjust_projection_expression(
         self, projection_expression: Optional[str], expr_attr_names: Dict[str, str]
     ) -> List[List[str]]:
