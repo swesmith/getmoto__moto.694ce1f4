@@ -74,20 +74,45 @@ class ActivityTask(BaseModel):
         self.last_heartbeat_timestamp = unix_time()
 
     def first_timeout(self) -> Optional[Timeout]:
-        if not self.open or not self.workflow_execution.open:
-            return None
-
-        if self.timeouts["heartbeatTimeout"] == "NONE":
-            return None
-
-        heartbeat_timeout_at = self.last_heartbeat_timestamp + int(
-            self.timeouts["heartbeatTimeout"]
-        )
-        _timeout = Timeout(self, heartbeat_timeout_at, "HEARTBEAT")
-        if _timeout.reached:
-            return _timeout
+        """
+        Check if any timeout has occurred for this activity task and return the first one.
+    
+        Returns:
+            Optional[Timeout]: The first timeout that occurred, or None if no timeout occurred.
+        """
+        now = utcnow()
+    
+        # Check schedule-to-start timeout (only applies when in SCHEDULED state)
+        if self.state == "SCHEDULED" and "scheduleToStart" in self.timeouts:
+            schedule_to_start = self.timeouts["scheduleToStart"]
+            schedule_duration = (now - self.scheduled_at).total_seconds()
+            if schedule_duration > schedule_to_start:
+                return Timeout("SCHEDULE_TO_START", schedule_to_start, schedule_duration)
+    
+        # Check schedule-to-close timeout (applies in any state)
+        if "scheduleToClose" in self.timeouts:
+            schedule_duration = (now - self.scheduled_at).total_seconds()
+            schedule_to_close = self.timeouts["scheduleToClose"]
+            if schedule_duration > schedule_to_close:
+                return Timeout("SCHEDULE_TO_CLOSE", schedule_to_close, schedule_duration)
+    
+        # Check start-to-close and heartbeat timeouts (only apply when in STARTED state)
+        if self.state == "STARTED":
+            # Check start-to-close timeout
+            if "startToClose" in self.timeouts:
+                start_to_close = self.timeouts["startToClose"]
+                start_duration = (now - self.scheduled_at).total_seconds()
+                if self.started_event_id is not None and start_duration > start_to_close:
+                    return Timeout("START_TO_CLOSE", start_to_close, start_duration)
+        
+            # Check heartbeat timeout
+            if "heartbeat" in self.timeouts:
+                heartbeat = self.timeouts["heartbeat"]
+                time_since_heartbeat = unix_time() - self.last_heartbeat_timestamp
+                if time_since_heartbeat > heartbeat:
+                    return Timeout("HEARTBEAT", heartbeat, time_since_heartbeat)
+    
         return None
-
     def process_timeouts(self) -> None:
         _timeout = self.first_timeout()
         if _timeout:
