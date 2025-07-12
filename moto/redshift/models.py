@@ -725,31 +725,7 @@ class RedshiftBackend(BaseBackend):
         cluster_snapshot_identifer = cluster_kwargs.pop(
             "final_cluster_snapshot_identifier"
         )
-
-        if cluster_identifier in self.clusters:
-            if (
-                cluster_skip_final_snapshot is False
-                and cluster_snapshot_identifer is None
-            ):
-                raise InvalidParameterCombinationError(
-                    "FinalClusterSnapshotIdentifier is required unless "
-                    "SkipFinalClusterSnapshot is specified."
-                )
-            if (
-                cluster_skip_final_snapshot is False
-                and cluster_snapshot_identifer is not None
-            ):  # create snapshot
-                cluster = self.describe_clusters(cluster_identifier)[0]
-                self.create_cluster_snapshot(
-                    cluster_identifier,
-                    cluster_snapshot_identifer,
-                    cluster.region,
-                    cluster.tags,
-                )
-            self.delete_automated_snapshots(cluster_identifier)
-            return self.clusters.pop(cluster_identifier)
         raise ClusterNotFoundError(cluster_identifier)
-
     def create_cluster_subnet_group(
         self,
         cluster_subnet_group_name: str,
