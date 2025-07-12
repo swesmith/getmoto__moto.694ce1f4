@@ -149,7 +149,7 @@ class ActionTargetGroupNotFoundError(ELBClientError):
 
 
 class ListenerOrBalancerMissingError(ELBClientError):
-    def __init__(self) -> None:
+    def __init__(self, arn):
         super().__init__(
             "ValidationError",
             "You must specify either listener ARNs or a load balancer ARN",
