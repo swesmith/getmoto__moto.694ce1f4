@@ -92,21 +92,18 @@ class CacheCluster(BaseModel):
         self.az_mode = az_mode
         self.preferred_availability_zone = preferred_availability_zone
         self.preferred_availability_zones = preferred_availability_zones or []
-        self.engine = engine or "redis"
         self.engine_version = engine_version
         if engine == "redis":
             self.num_cache_nodes = 1
             self.replication_group_id = replication_group_id
             self.snapshot_arns = snapshot_arns or []
             self.snapshot_name = snapshot_name
-            self.snapshot_window = snapshot_window
         if engine == "memcached":
             if num_cache_nodes is None:
                 self.num_cache_nodes = 1
             elif 1 <= num_cache_nodes <= 40:
                 self.num_cache_nodes = num_cache_nodes
         self.cache_node_type = cache_node_type
-        self.cache_parameter_group_name = cache_parameter_group_name
         self.cache_subnet_group_name = cache_subnet_group_name
         self.cache_security_group_names = cache_security_group_names or []
         self.security_group_ids = security_group_ids or []
@@ -115,24 +112,18 @@ class CacheCluster(BaseModel):
         self.port = port or 6379
         self.notification_topic_arn = notification_topic_arn
         self.auto_minor_version_upgrade = auto_minor_version_upgrade
-        self.snapshot_retention_limit = snapshot_retention_limit or 0
         self.auth_token = auth_token
         self.outpost_mode = outpost_mode
         self.preferred_outpost_arn = preferred_outpost_arn
         self.preferred_outpost_arns = preferred_outpost_arns or []
-        self.log_delivery_configurations = log_delivery_configurations or []
         self.transit_encryption_enabled = transit_encryption_enabled
-        self.network_type = network_type
-        self.ip_discovery = ip_discovery
         self.cache_node_ids_to_remove = cache_node_ids_to_remove
         self.cache_node_ids_to_reboot = cache_node_ids_to_reboot
 
         self.cache_cluster_create_time = utcnow()
         self.auth_token_last_modified_date = utcnow()
-        self.cache_cluster_status = "available"
         self.arn = f"arn:{get_partition(region_name)}:elasticache:{region_name}:{account_id}:cluster:{cache_cluster_id}"
         self.cache_node_id = str(mock_random.uuid4())
-
     def get_tags(self) -> List[Dict[str, str]]:
         return self.tags
 
