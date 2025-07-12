@@ -728,7 +728,6 @@ class SecretsManagerBackend(BaseBackend):
             if rotation_days in rotation_rules:
                 rotation_period = rotation_rules[rotation_days]
                 if rotation_period < 1 or rotation_period > 1000:
-                    msg = "RotationRules.AutomaticallyAfterDays must be within 1-1000."
                     raise InvalidParameterException(msg)
 
                 secret.next_rotation_date = int(time.time()) + (
@@ -775,14 +774,12 @@ class SecretsManagerBackend(BaseBackend):
             }
             if not rotate_immediately:
                 if secret.secret_string is not None:
-                    secret_version["secret_string"] = secret.secret_string
+                    pass
                 if secret.secret_binary is not None:
                     secret_version["secret_binary"] = secret.secret_binary
 
             secret.remove_version_stages_from_old_versions(["AWSPENDING"])
             secret.versions[new_version_id] = secret_version
-
-        secret.rotation_requested = True
         secret.rotation_lambda_arn = rotation_lambda_arn or ""
         if rotation_rules:
             secret.auto_rotate_after_days = rotation_rules.get(rotation_days, 0)
@@ -836,10 +833,7 @@ class SecretsManagerBackend(BaseBackend):
                 secret.versions[new_version_id], new_version_id
             )
             secret.versions[new_version_id]["version_stages"] = ["AWSCURRENT"]
-
-        secret.last_rotation_date = int(time.time())
         return secret.to_short_dict()
-
     def get_random_password(
         self,
         password_length: int,
