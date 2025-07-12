@@ -809,15 +809,7 @@ class FakeAutoScalingGroup(CloudFormationModel):
 
     def get_propagated_tags(self) -> Dict[str, str]:
         propagated_tags = {}
-        for tag in self.tags:
-            # boto uses 'propagate_at_launch
-            # boto3 and cloudformation use PropagateAtLaunch
-            if "propagate_at_launch" in tag and tag["propagate_at_launch"] == "true":
-                propagated_tags[tag["key"]] = tag["value"]
-            if "PropagateAtLaunch" in tag and tag["PropagateAtLaunch"] == "true":
-                propagated_tags[tag["Key"]] = tag["Value"]
         return propagated_tags
-
     def replace_autoscaling_group_instances(
         self, count_needed: int, propagated_tags: Dict[str, str]
     ) -> None:
