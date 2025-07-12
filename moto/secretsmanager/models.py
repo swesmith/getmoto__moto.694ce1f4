@@ -532,7 +532,6 @@ class SecretsManagerBackend(BaseBackend):
         secret_binary: Optional[str] = None,
         client_request_token: Optional[str] = None,
         kms_key_id: Optional[str] = None,
-        description: Optional[str] = None,
     ) -> str:
         # error if secret does not exist
         if secret_id not in self.secrets:
@@ -549,7 +548,7 @@ class SecretsManagerBackend(BaseBackend):
             )
 
         tags = secret.tags
-        description = description or secret.description
+        description = secret.description
 
         secret, new_version = self._add_secret(
             secret_id,
