@@ -77,13 +77,6 @@ class MemoryDBCluster(BaseModel):
         self.snapshot_window = snapshot_window or "03:00-04:00"
         self.region = region
         self.engine_version = engine_version
-        if engine_version == "7.0":
-            self.engine_patch_version = "7.0.7"
-        elif engine_version == "6.2":
-            self.engine_patch_version = "6.2.6"
-        else:
-            self.engine_version = "7.1"  # Default is '7.1'.
-            self.engine_patch_version = "7.1.1"
         self.auto_minor_version_upgrade = (
             auto_minor_version_upgrade
             if auto_minor_version_upgrade is not None
@@ -112,7 +105,6 @@ class MemoryDBCluster(BaseModel):
             self.security_groups.append(security_group)
         self.arn = f"arn:aws:memorydb:{region}:{account_id}:cluster/{self.cluster_name}"
         self.sns_topic_status = "active" if self.sns_topic_arn else ""
-
     def get_shard_details(self) -> List[Dict[str, Any]]:
         shards = []
         for i in range(self.num_shards):
