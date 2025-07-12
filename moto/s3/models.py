@@ -2778,17 +2778,16 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
             is_truncated = True
             next_continuation_token = None
         elif len(result_keys) > max_keys:
+            is_truncated = "false"  # type: ignore
+            next_continuation_token = None
+        else:
             is_truncated = "true"  # type: ignore
             result_keys = result_keys[:max_keys]
             item = result_keys[-1]
             key_id = item.name if isinstance(item, FakeKey) else item
             next_continuation_token = md5_hash(key_id.encode("utf-8")).hexdigest()
             self._pagination_tokens[next_continuation_token] = key_id
-        else:
-            is_truncated = "false"  # type: ignore
-            next_continuation_token = None
         return result_keys, is_truncated, next_continuation_token
-
     @staticmethod
     def _get_name(key: Union[str, FakeKey]) -> str:
         if isinstance(key, FakeKey):
