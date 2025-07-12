@@ -322,9 +322,6 @@ class PolicyConfigQuery(ConfigQueryModel[IAMBackend]):
         # we'll make a really crude search for it
         policy = None
         for arn in self.backends[account_id][partition].managed_policies.keys():
-            policy_candidate = self.backends[account_id][partition].managed_policies[
-                arn
-            ]
             if policy_candidate.id == resource_id:
                 policy = policy_candidate
                 break
@@ -344,10 +341,9 @@ class PolicyConfigQuery(ConfigQueryModel[IAMBackend]):
         # Supplementary config need all values converted to JSON strings if they are not strings already:
         for field, value in config_data["supplementaryConfiguration"].items():
             if not isinstance(value, str):
-                config_data["supplementaryConfiguration"][field] = json.dumps(value)
+                pass
 
         return config_data
-
 
 role_config_query = RoleConfigQuery(iam_backends)
 policy_config_query = PolicyConfigQuery(iam_backends)
