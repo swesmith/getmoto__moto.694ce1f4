@@ -293,12 +293,6 @@ class OpenSearchIngestionBackend(BaseBackend):
         self.tagger = TaggingService()
 
     @property
-    def ec2_backend(self) -> "EC2Backend":  # type: ignore[misc]
-        from moto.ec2 import ec2_backends
-
-        return ec2_backends[self.account_id][self.region_name]
-
-    @property
     def pipelines(self) -> Dict[str, Pipeline]:
         self._pipelines = {
             name: pipeline
@@ -340,85 +334,6 @@ class OpenSearchIngestionBackend(BaseBackend):
         self, pipeline_name: str, endpoint_random_string: str
     ) -> str:
         return f"com.amazonaws.osis.{self.region_name}.{pipeline_name}-{endpoint_random_string}"
-
-    def _validate_and_get_vpc(self, vpc_options: Dict[str, Any]) -> str:
-        from moto.ec2.exceptions import InvalidSubnetIdError
-
-        vpc_id = ""
-        for subnet_id in vpc_options["SubnetIds"]:
-            try:
-                subnet = self.ec2_backend.get_subnet(subnet_id)
-            except InvalidSubnetIdError:
-                # re-raising for more accurate error message
-                raise SubnetNotFoundException(subnet_id)
-            if vpc_id == "":
-                vpc_id = subnet.vpc_id
-            else:
-                if subnet.vpc_id != vpc_id:
-                    raise InvalidVPCOptionsException(
-                        "All specified subnets must belong to the same VPC."
-                    )
-
-        for sg_id in vpc_options["SecurityGroupIds"]:
-            sg = self.ec2_backend.get_security_group_from_id(sg_id)
-            if sg is None:
-                raise SecurityGroupNotFoundException(sg_id)
-
-        return vpc_id
-
-    def create_pipeline(
-        self,
-        pipeline_name: str,
-        min_units: int,
-        max_units: int,
-        pipeline_configuration_body: str,
-        log_publishing_options: Optional[Dict[str, Any]],
-        vpc_options: Optional[Dict[str, Any]],
-        buffer_options: Optional[Dict[str, bool]],
-        encryption_at_rest_options: Optional[Dict[str, Any]],
-        tags: List[Dict[str, str]],
-    ) -> Pipeline:
-        if pipeline_name in self.pipelines:
-            raise PipelineAlreadyExistsException(pipeline_name)
-
-        serverless = Pipeline.is_serverless(yaml.safe_load(pipeline_configuration_body))
-
-        endpoint_random_string = self._get_random_endpoint_string()
-        endpoint_service = self._get_vpc_endpoint_service(
-            pipeline_name, endpoint_random_string
-        )
-
-        ingestion_endpoint_urls = self._get_ingest_endpoint_urls(
-            pipeline_name, endpoint_random_string
-        )
-
-        vpc_endpoint = None
-        vpc_id = None
-        if vpc_options is not None:
-            vpc_id = self._validate_and_get_vpc(vpc_options)
-            vpc_endpoint = self._get_vpc_endpoint(vpc_id, vpc_options, endpoint_service)
-
-        pipeline = Pipeline(
-            pipeline_name,
-            self.account_id,
-            self.region_name,
-            min_units,
-            max_units,
-            pipeline_configuration_body,
-            log_publishing_options,
-            vpc_options,
-            buffer_options,
-            encryption_at_rest_options,
-            ingestion_endpoint_urls,
-            serverless,
-            endpoint_service,
-            vpc_endpoint,
-            vpc_id,
-            backend=self,
-        )
-        self.pipelines[pipeline_name] = pipeline
-        self.tag_resource(pipeline.arn, tags)
-        return pipeline
 
     def delete_pipeline(self, pipeline_name: str) -> None:
         if pipeline_name not in self.pipelines:
@@ -500,6 +415,5 @@ class OpenSearchIngestionBackend(BaseBackend):
 
     def untag_resource(self, arn: str, tag_keys: List[str]) -> None:
         self.tagger.untag_resource_using_names(arn, tag_keys)
-
 
 osis_backends = BackendDict(OpenSearchIngestionBackend, "osis")
