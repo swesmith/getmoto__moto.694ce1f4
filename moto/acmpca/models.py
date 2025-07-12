@@ -17,7 +17,6 @@ from moto.utilities.tagging_service import TaggingService
 from moto.utilities.utils import get_partition
 
 from .exceptions import (
-    InvalidS3ObjectAclInCrlConfiguration,
     InvalidStateException,
     MalformedCertificateAuthorityException,
     ResourceNotFoundException,
@@ -266,16 +265,13 @@ class CertificateAuthority(BaseModel):
         if revocation_configuration is not None:
             self.revocation_configuration = revocation_configuration
             if "CrlConfiguration" in self.revocation_configuration:
-                acl = self.revocation_configuration["CrlConfiguration"].get(
-                    "S3ObjectAcl", None
-                )
-                if acl is None:
+                if (
+                    "S3ObjectAcl"
+                    not in self.revocation_configuration["CrlConfiguration"]
+                ):
                     self.revocation_configuration["CrlConfiguration"]["S3ObjectAcl"] = (
                         "PUBLIC_READ"
                     )
-                else:
-                    if acl not in ["PUBLIC_READ", "BUCKET_OWNER_FULL_CONTROL"]:
-                        raise InvalidS3ObjectAclInCrlConfiguration(acl)
 
     @property
     def not_valid_after(self) -> Optional[float]:
