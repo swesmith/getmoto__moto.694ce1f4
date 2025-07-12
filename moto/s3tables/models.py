@@ -323,19 +323,18 @@ class S3TablesBackend(BaseBackend):
         if namespace:
             all_tables = list(
                 table
-                for table in bucket.namespaces[namespace].tables.values()
+                for ns in bucket.namespaces.values()
+                for table in ns.tables.values()
                 if (prefix is None or table.name.startswith(prefix))
             )
         else:
             all_tables = list(
                 table
-                for ns in bucket.namespaces.values()
-                for table in ns.tables.values()
+                for table in bucket.namespaces[namespace].tables.values()
                 if (prefix is None or table.name.startswith(prefix))
             )
 
         return all_tables
-
     def delete_table(
         self,
         table_bucket_arn: str,
