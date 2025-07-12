@@ -225,14 +225,7 @@ class ListPermissionsResource:
         lf_tag: Optional[ListPermissionsResourceLFTag],
         lf_tag_policy: Optional[ListPermissionsResourceLFTagPolicy],
     ):
-        if (
-            catalog is None
-            and database is None
-            and table is None
-            and data_location is None
-        ):
-            # Error message is the exact string returned by the AWS-CLI eventhough it is valid
-            # to not populate the respective fields as long as data_location is given.
+        if catalog is None and database is None and table is None:
             raise InvalidInput(
                 "Resource must have either the catalog, table or database field populated."
             )
@@ -370,15 +363,15 @@ class LakeFormationBackend(BaseBackend):
         def filter_for_resource_type(permission: Permission) -> bool:
             if resource_type is None:  # Check for mypy
                 return False
-            resource = permission.resource
+            permission_resource = permission.resource
             if resource_type == RessourceType.catalog:
-                return "Catalog" in resource
+                return "Catalog" in permission_resource
             elif resource_type == RessourceType.database:
-                return "Database" in resource
+                return "Database" in permission_resource
             elif resource_type == RessourceType.data_location:
-                return "DataLocation" in resource
+                return "DataLocation" in permission_resource
             elif resource_type == RessourceType.table:
-                return "Table" in resource or "TableWithColumns" in resource
+                return "Table" in permission_resource or "TableWithColumns" in permission_resource
             return False
 
         if resource_type is not None:
@@ -392,8 +385,6 @@ class LakeFormationBackend(BaseBackend):
                 only matching permissions with resource-type "Database" are returned;
             if catalog and database are not provided and table is provided:
                 only matching permissions with resource-type "Table" are returned;
-            if catalog and database and table are not provided and data location is provided:
-                only matching permissions with resource-type "DataLocation" are returned;
             """
             if resource is None:  # Check for linter
                 return False
@@ -407,20 +398,16 @@ class LakeFormationBackend(BaseBackend):
                 equals = database.name == permission_resource["Database"]["Name"]
                 if database.catalog_id is not None:
                     equals = equals and (
-                        database.catalog_id
-                        == permission_resource["Database"].get("CatalogId")
+                        database.catalog_id == permission_resource["Database"]["CatalogId"]
                     )
                 return equals
 
             table = resource.table
             if table is not None and "Table" in permission_resource:
-                equals = (
-                    table.database_name == permission_resource["Table"]["DatabaseName"]
-                )
+                equals = table.database_name == permission_resource["Table"]["DatabaseName"]
                 if table.catalog_id is not None:
                     equals = equals and (
-                        table.catalog_id
-                        == permission_resource["Table"].get("CatalogId")
+                        table.catalog_id == permission_resource["Table"]["CatalogId"]
                     )
                 if table.name is not None and table.table_wildcard is None:
                     equals = equals and (
@@ -428,21 +415,7 @@ class LakeFormationBackend(BaseBackend):
                     )
                 if table.name is None and table.table_wildcard is not None:
                     equals = equals and (
-                        table.table_wildcard
-                        == permission_resource["Table"]["TableWildcard"]
-                    )
-                return equals
-
-            data_location = resource.data_location
-            if data_location is not None and "DataLocation" in permission_resource:
-                equals = (
-                    data_location.resource_arn
-                    == permission_resource["DataLocation"]["ResourceArn"]
-                )
-                if data_location.catalog_id is not None:
-                    equals = equals and (
-                        data_location.catalog_id
-                        == permission_resource["DataLocation"].get("CatalogId")
+                        table.table_wildcard == permission_resource["Table"]["TableWildcard"]
                     )
                 return equals
 
