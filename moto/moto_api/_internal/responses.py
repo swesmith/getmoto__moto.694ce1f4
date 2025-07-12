@@ -70,7 +70,7 @@ class MotoAPIResponse(BaseResponse):
                         if not attr.startswith("_"):
                             try:
                                 json.dumps(getattr(instance, attr))
-                            except (TypeError, AttributeError, ValueError):
+                            except (TypeError, AttributeError):
                                 pass
                             else:
                                 inst_result[attr] = getattr(instance, attr)
