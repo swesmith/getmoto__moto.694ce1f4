@@ -3,14 +3,9 @@
 from moto.core.exceptions import JsonRESTError
 
 
-class ResourceNotFoundException(JsonRESTError):
-    code = 400
-
-    def __init__(self, message: str = "") -> None:
-        super().__init__(
-            error_type="ResourceNotFoundException",
-            message=message,
-        )
+class ResourceNotFound(JsonRESTError):
+    def __init__(self) -> None:
+        super().__init__("ResourceNotFound", "Account not found")
 
 
 class ConflictException(JsonRESTError):

@@ -11,7 +11,7 @@ from moto.utilities.utils import get_partition
 
 from .exceptions import (
     ConflictException,
-    ResourceNotFoundException,
+    ResourceNotFound,
     ServiceQuotaExceededException,
 )
 from .utils import PAGINATION_MODEL
@@ -74,7 +74,6 @@ class PermissionSet(BaseModel):
         self.relay_state = relay_state
         self.tags = tags
         self.created_date = unix_time()
-        self.inline_policy = ""
         self.managed_policies: List[ManagedPolicy] = list()
         self.customer_managed_policies: List[CustomerManagedPolicy] = list()
         self.total_managed_policies_attached = (
@@ -223,7 +222,7 @@ class SSOAdminBackend(BaseBackend):
                 and principal_id_match
             ):
                 return account
-        raise ResourceNotFoundException
+        raise ResourceNotFound
 
     def _find_managed_policy(self, managed_policy_arn: str) -> ManagedPolicy:
         """
@@ -242,7 +241,7 @@ class SSOAdminBackend(BaseBackend):
 
             if managed_policy_arn == expected_arn:
                 return ManagedPolicy(managed_policy_arn, policy_name)
-        raise ResourceNotFoundException(
+        raise ResourceNotFound(
             f"Policy does not exist with ARN: {managed_policy_arn}"
         )
 
@@ -369,10 +368,7 @@ class SSOAdminBackend(BaseBackend):
             )
             if instance_arn_match and permission_set_match:
                 return permission_set
-        ps_id = permission_set_arn.split("/")[-1]
-        raise ResourceNotFoundException(
-            message=f"Could not find PermissionSet with id {ps_id}"
-        )
+        raise ResourceNotFound
 
     @paginate(pagination_model=PAGINATION_MODEL)
     def list_permission_sets(self, instance_arn: str) -> List[PermissionSet]:
@@ -381,33 +377,6 @@ class SSOAdminBackend(BaseBackend):
             if permission_set.instance_arn == instance_arn:
                 permission_sets.append(permission_set)
         return permission_sets
-
-    def put_inline_policy_to_permission_set(
-        self, instance_arn: str, permission_set_arn: str, inline_policy: str
-    ) -> None:
-        permission_set = self._find_permission_set(
-            instance_arn,
-            permission_set_arn,
-        )
-        permission_set.inline_policy = inline_policy
-
-    def get_inline_policy_for_permission_set(
-        self, instance_arn: str, permission_set_arn: str
-    ) -> str:
-        permission_set = self._find_permission_set(
-            instance_arn,
-            permission_set_arn,
-        )
-        return permission_set.inline_policy
-
-    def delete_inline_policy_from_permission_set(
-        self, instance_arn: str, permission_set_arn: str
-    ) -> None:
-        permission_set = self._find_permission_set(
-            instance_arn,
-            permission_set_arn,
-        )
-        permission_set.inline_policy = ""
 
     def attach_managed_policy_to_permission_set(
         self, instance_arn: str, permission_set_arn: str, managed_policy_arn: str
@@ -463,7 +432,7 @@ class SSOAdminBackend(BaseBackend):
                 permissionset.total_managed_policies_attached -= 1
                 return
 
-        raise ResourceNotFoundException(
+        raise ResourceNotFound(
             f"Could not find ManagedPolicy with arn {managed_policy_arn}"
         )
 
@@ -534,7 +503,7 @@ class SSOAdminBackend(BaseBackend):
                 permissionset.total_managed_policies_attached -= 1
                 return
 
-        raise ResourceNotFoundException(
+        raise ResourceNotFound(
             f"Given managed policy with name: {name}  and path {path} does not exist on PermissionSet"
         )
 
@@ -559,7 +528,7 @@ class SSOAdminBackend(BaseBackend):
                     include_creation_date=True, include_request_id=True
                 )
 
-        raise ResourceNotFoundException
+        raise ResourceNotFound
 
     def describe_account_assignment_deletion_status(
         self, account_assignment_deletion_request_id: str, instance_arn: str
@@ -570,7 +539,7 @@ class SSOAdminBackend(BaseBackend):
                     include_creation_date=True, include_request_id=True
                 )
 
-        raise ResourceNotFoundException
+        raise ResourceNotFound
 
     def list_instances(self) -> List[Instance]:
         return self.instances
