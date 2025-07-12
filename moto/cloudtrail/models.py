@@ -302,20 +302,18 @@ class CloudTrailBackend(BaseBackend):
     def get_trail_status(self, name: str) -> TrailStatus:
         if len(name) < 3:
             raise TrailNameTooShort(actual_length=len(name))
-
-        all_trails = self.describe_trails(include_shadow_trails=True)
-        trail = next(
+        trail_name = next(
             (
-                trail
-                for trail in all_trails
+                trail.trail_name
+                for trail in self.trails.values()
                 if trail.trail_name == name or trail.arn == name
-            ),
-            None,
+            )
         )
-        if not trail:
+        if not trail_name:
             # This particular method returns the ARN as part of the error message
-            arn = f"arn:{get_partition(self.region_name)}:cloudtrail:{self.region_name}:{self.account_id}:trail/{name}"
+            arn = f"arn:aws:cloudtrail:{self.region_name}:{self.account_id}:trail/{name}"
             raise TrailNotFoundException(account_id=self.account_id, name=arn)
+        trail = self.trails[trail_name]
         return trail.status
 
     def describe_trails(self, include_shadow_trails: bool) -> Iterable[Trail]:
