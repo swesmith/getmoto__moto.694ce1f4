@@ -348,9 +348,6 @@ class EMRContainersBackend(BaseBackend):
         if created_after:
             jobs = [job for job in jobs if job["createdAt"] >= created_after]
 
-        if created_before:
-            jobs = [job for job in jobs if job["createdAt"] <= created_before]
-
         if states:
             jobs = [job for job in jobs if job["state"] in states]
 
@@ -359,7 +356,6 @@ class EMRContainersBackend(BaseBackend):
 
         sort_key = "id"
         return paginated_list(jobs, sort_key, max_results, next_token)
-
     def describe_job_run(self, job_id: str, virtual_cluster_id: str) -> Dict[str, Any]:
         if not re.match(r"[a-z,A-Z,0-9]{19}", job_id):
             raise ValidationException("Invalid job run short id")
