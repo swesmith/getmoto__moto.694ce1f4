@@ -38,8 +38,6 @@ def validate_param(
 
 
 class LogsResponse(BaseResponse):
-    def __init__(self) -> None:
-        super().__init__(service_name="logs")
 
     @property
     def logs_backend(self) -> LogsBackend:
@@ -163,41 +161,6 @@ class LogsResponse(BaseResponse):
         self.logs_backend.delete_log_group(log_group_name)
         return ""
 
-    def describe_log_groups(self) -> str:
-        log_group_name_prefix = self._get_param("logGroupNamePrefix")
-        next_token = self._get_param("nextToken")
-        limit = self._get_param("limit", 50)
-        if limit > 50:
-            raise InvalidParameterException(
-                constraint="Member must have value less than or equal to 50",
-                parameter="limit",
-                value=limit,
-            )
-        groups, next_token = self.logs_backend.describe_log_groups(
-            limit=limit,
-            log_group_name_prefix=log_group_name_prefix,
-            next_token=next_token,
-        )
-        result = {"logGroups": [g.to_describe_dict() for g in groups]}
-        if next_token:
-            result["nextToken"] = next_token
-        return json.dumps(result)
-
-    def put_destination(self) -> str:
-        destination_name = self._get_param("destinationName")
-        role_arn = self._get_param("roleArn")
-        target_arn = self._get_param("targetArn")
-        tags = self._get_param("tags")
-
-        destination = self.logs_backend.put_destination(
-            destination_name,
-            role_arn,
-            target_arn,
-            tags,
-        )
-        result = {"destination": destination.to_dict()}
-        return json.dumps(result)
-
     def delete_destination(self) -> str:
         destination_name = self._get_param("destinationName")
         self.logs_backend.delete_destination(destination_name)
@@ -220,12 +183,6 @@ class LogsResponse(BaseResponse):
         destination_name = self._get_param("destinationName")
 
         self.logs_backend.put_destination_policy(destination_name, access_policy)
-        return ""
-
-    def create_log_stream(self) -> str:
-        log_group_name = self._get_param("logGroupName")
-        log_stream_name = self._get_param("logStreamName")
-        self.logs_backend.create_log_stream(log_group_name, log_stream_name)
         return ""
 
     def delete_log_stream(self) -> str:
@@ -354,11 +311,6 @@ class LogsResponse(BaseResponse):
         policy = self.logs_backend.put_resource_policy(policy_name, policy_doc)
         return json.dumps({"resourcePolicy": policy.describe()})
 
-    def delete_resource_policy(self) -> str:
-        policy_name = self._get_param("policyName")
-        self.logs_backend.delete_resource_policy(policy_name)
-        return ""
-
     def list_tags_log_group(self) -> str:
         log_group_name = self._get_param("logGroupName")
         tags = self.logs_backend.list_tags_log_group(log_group_name)
@@ -382,19 +334,6 @@ class LogsResponse(BaseResponse):
         _filters = self.logs_backend.describe_subscription_filters(log_group_name)
 
         return json.dumps({"subscriptionFilters": [f.to_json() for f in _filters]})
-
-    def put_subscription_filter(self) -> str:
-        log_group_name = self._get_param("logGroupName")
-        filter_name = self._get_param("filterName")
-        filter_pattern = self._get_param("filterPattern")
-        destination_arn = self._get_param("destinationArn")
-        role_arn = self._get_param("roleArn")
-
-        self.logs_backend.put_subscription_filter(
-            log_group_name, filter_name, filter_pattern, destination_arn, role_arn
-        )
-
-        return ""
 
     def delete_subscription_filter(self) -> str:
         log_group_name = self._get_param("logGroupName")
@@ -503,22 +442,6 @@ class LogsResponse(BaseResponse):
             dict(deliveryDestinations=[dd.to_dict() for dd in delivery_destinations])
         )
 
-    def put_delivery_destination_policy(self) -> str:
-        delivery_destination_name = self._get_param("deliveryDestinationName")
-        delivery_destination_policy = self._get_param("deliveryDestinationPolicy")
-        policy = self.logs_backend.put_delivery_destination_policy(
-            delivery_destination_name=delivery_destination_name,
-            delivery_destination_policy=delivery_destination_policy,
-        )
-        return json.dumps(dict(policy=policy))
-
-    def get_delivery_destination_policy(self) -> str:
-        delivery_destination_name = self._get_param("deliveryDestinationName")
-        policy = self.logs_backend.get_delivery_destination_policy(
-            delivery_destination_name=delivery_destination_name,
-        )
-        return json.dumps(dict(policy=policy))
-
     def put_delivery_source(self) -> str:
         name = self._get_param("name")
         resource_arn = self._get_param("resourceArn")
@@ -544,23 +467,6 @@ class LogsResponse(BaseResponse):
             name=name,
         )
         return json.dumps(dict(deliverySource=delivery_source.to_dict()))
-
-    def create_delivery(self) -> str:
-        delivery_source_name = self._get_param("deliverySourceName")
-        delivery_destination_arn = self._get_param("deliveryDestinationArn")
-        record_fields = self._get_param("recordFields")
-        field_delimiter = self._get_param("fieldDelimiter")
-        s3_delivery_configuration = self._get_param("s3DeliveryConfiguration")
-        tags = self._get_param("tags")
-        delivery = self.logs_backend.create_delivery(
-            delivery_source_name=delivery_source_name,
-            delivery_destination_arn=delivery_destination_arn,
-            record_fields=record_fields,
-            field_delimiter=field_delimiter,
-            s3_delivery_configuration=s3_delivery_configuration,
-            tags=tags,
-        )
-        return json.dumps(dict(delivery=delivery.to_dict()))
 
     def describe_deliveries(self) -> str:
         deliveries = self.logs_backend.describe_deliveries()
