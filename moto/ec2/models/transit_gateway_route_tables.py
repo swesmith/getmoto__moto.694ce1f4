@@ -167,20 +167,13 @@ class TransitGatewayRouteTableBackend:
         filters: Any,
         max_results: Optional[int] = None,
     ) -> Dict[str, Dict[str, Optional[str]]]:
-        """
-        The following filters are currently supported: type, state, route-search.exact-match
-        """
         transit_gateway_route_table = self.transit_gateways_route_tables.get(
             transit_gateway_route_table_id
         )
         if not transit_gateway_route_table:
             return {}
 
-        attr_pairs = (
-            ("type", "type"),
-            ("state", "state"),
-            ("route-search.exact-match", "destinationCidrBlock"),
-        )
+        attr_pairs = (("type", "type"), ("state", "state"))
 
         routes = transit_gateway_route_table.routes.copy()
         for key in transit_gateway_route_table.routes:
