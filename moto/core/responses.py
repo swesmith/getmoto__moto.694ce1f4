@@ -1099,7 +1099,6 @@ class AWSServiceSpec(object):
                 shape = dic["member"]["shape"]
                 if shape in seen_till_here:
                     return seen_till_here[shape]
-                seen_till_here[shape] = _RecursiveDictRef()
                 expanded = expand(self.shapes[shape], seen_till_here)
                 seen_till_here[shape].set_reference(shape, expanded)
                 return {"type": "list", "member": expanded}
@@ -1111,14 +1110,12 @@ class AWSServiceSpec(object):
                 if "shape" in dic["key"]:
                     shape = dic["key"]["shape"]
                     seen_till_here[shape] = _RecursiveDictRef()
-                    node["key"] = expand(self.shapes[shape], seen_till_here)
                     seen_till_here[shape].set_reference(shape, node["key"])
                 else:
                     node["key"] = dic["key"]["type"]
 
                 if "shape" in dic["value"]:
                     shape = dic["value"]["shape"]
-                    seen_till_here[shape] = _RecursiveDictRef()
                     node["value"] = expand(self.shapes[shape], seen_till_here)
                     seen_till_here[shape].set_reference(shape, node["value"])
                 else:
@@ -1128,7 +1125,6 @@ class AWSServiceSpec(object):
 
             else:
                 return {"type": dic["type"]}
-
         return expand(shape)
 
 
