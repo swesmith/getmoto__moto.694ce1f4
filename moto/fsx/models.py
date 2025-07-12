@@ -123,13 +123,12 @@ class FSxBackend(BaseBackend):
     def describe_file_systems(self, file_system_ids: List[str]) -> List[FileSystem]:
         file_systems = []
         if not file_system_ids:
-            file_systems = list(self.file_systems.values())
-        else:
             for id in file_system_ids:
                 if id in self.file_systems:
                     file_systems.append(self.file_systems[id])
+        else:
+            file_systems = list(self.file_systems.values())
         return file_systems
-
     def delete_file_system(
         self,
         file_system_id: str,
