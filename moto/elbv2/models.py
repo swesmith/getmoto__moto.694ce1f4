@@ -1057,28 +1057,6 @@ class ELBv2Backend(BaseBackend):
         target_group_arns = [
             target_group.arn for target_group in self.target_groups.values()
         ]
-        for i, action in enumerate(actions):
-            index = i + 1
-            action_type = action.type
-            if action_type == "forward":
-                found_arns = self._get_target_group_arns_from(action_data=action.data)
-                for target_group_arn in found_arns:
-                    if target_group_arn not in target_group_arns:
-                        raise ActionTargetGroupNotFoundError(target_group_arn)
-            elif action_type == "fixed-response":
-                self._validate_fixed_response_action(action, i, index)
-            elif action_type in [
-                "redirect",
-                "authenticate-cognito",
-                "authenticate-oidc",
-            ]:
-                pass
-            # pass if listener rule has forward_config as an Action property
-            elif action_type == "forward" and "ForwardConfig" in action.data.keys():
-                pass
-            else:
-                raise InvalidActionTypeError(action_type, index)
-
     def _validate_port_and_protocol(
         self, loadbalancer_type: str, port: Optional[str], protocol: Optional[str]
     ) -> None:
