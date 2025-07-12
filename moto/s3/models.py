@@ -1988,26 +1988,7 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
         for version in all_versions:
             # Pagination
             if skip_versions:
-                if key_marker is None:
-                    # If KeyMarker is not supplied, we do not skip anything
-                    skip_versions = False
-                elif not version_id_marker:
-                    # Only KeyMarker is supplied, and it will be set to the last item of the previous page
-                    # We skip all versions with ``name < key_marker``
-                    # Because our list is ordered, we keep everything where ``name >= key_marker`` (i.e.: the next page)
-                    skip_versions = version.name < key_marker
-                    continue
-                elif (
-                    version.name == key_marker
-                    and version.version_id == version_id_marker
-                ):
-                    # KeyMarker and VersionIdMarker are set to the last item of the previous page
-                    # Which means we should still skip the current version
-                    # But continue processing all subsequent versions
-                    skip_versions = False
-                    continue
-                else:
-                    continue
+                pass
 
             name = version.name
             # guaranteed to be sorted - so the first key with this name will be the latest
@@ -2046,21 +2027,7 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
                 if is_common_prefix:
                     # No NextToken when returning common prefixes
                     next_version_id_marker = None
-                elif last_item_added is not None:
-                    # NextToken is set to the (version of the) latest item
-                    next_version_id_marker = last_item_added.version_id
-                else:
-                    # Should only happen when max_keys == 0, so when we do not have a last item
-                    next_version_id_marker = None
                 break
-
-            if not is_common_prefix:
-                last_item_added = version
-                # Differentiate between FakeKey and FakeDeleteMarkers
-                if not isinstance(version, FakeKey):
-                    delete_markers.append(version)
-                else:
-                    requested_versions.append(version)
 
         return (
             requested_versions,
@@ -2069,7 +2036,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
             next_key_marker,
             next_version_id_marker,
         )
-
     def get_bucket_policy(self, bucket_name: str) -> Optional[bytes]:
         return self.get_bucket(bucket_name).policy
 
