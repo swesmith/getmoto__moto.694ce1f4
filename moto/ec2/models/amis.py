@@ -166,32 +166,43 @@ class AmiBackend:
         self._load_amis()
 
     def _load_amis(self) -> None:
-        if "MOTO_AMIS_PATH" not in os.environ and not settings.ec2_load_default_amis():
-            return
-        for ami in AMIS:
-            ami_id = ami["ami_id"]
-            # we are assuming the default loaded amis are owned by amazon
-            # owner_alias is required for terraform owner filters
-            ami["owner_alias"] = "amazon"
-            self.amis[ami_id] = Ami(self, **ami)
-        if "MOTO_AMIS_PATH" not in environ:
-            for path in ["latest_amis", "ecs/optimized_amis"]:
-                try:
-                    latest_amis = cast(
-                        List[Dict[str, Any]],
-                        load_resource(
-                            __name__,
-                            f"../resources/{path}/{self.region_name}.json",  # type: ignore[attr-defined]
-                        ),
-                    )
-                    for ami in latest_amis:
-                        ami_id = ami["ami_id"]
-                        ami["owner_alias"] = "amazon"
-                        self.amis[ami_id] = Ami(self, **ami)
-                except FileNotFoundError:
-                    # Will error on unknown (new) regions - just return an empty list here
-                    pass
-
+        """Load predefined AMIs into the backend."""
+        for ami_data in AMIS:
+            ami_id = ami_data.get("ami_id", random_ami_id())
+            ami = Ami(
+                self,
+                ami_id=ami_id,
+                name=ami_data.get("name"),
+                description=ami_data.get("description"),
+                owner_id=ami_data.get("owner_id"),
+                owner_alias=ami_data.get("owner_alias"),
+                public=ami_data.get("public", False),
+                virtualization_type=ami_data.get("virtualization_type"),
+                architecture=ami_data.get("architecture"),
+                state=ami_data.get("state", "available"),
+                creation_date=ami_data.get("creation_date"),
+                platform=ami_data.get("platform"),
+                image_type=ami_data.get("image_type", "machine"),
+                image_location=ami_data.get("image_location"),
+                hypervisor=ami_data.get("hypervisor"),
+                root_device_type=ami_data.get("root_device_type", "standard"),
+                root_device_name=ami_data.get("root_device_name", "/dev/sda1"),
+                sriov=ami_data.get("sriov", "simple"),
+                region_name=ami_data.get("region_name", "us-east-1a"),
+                boot_mode=ami_data.get("boot_mode", "uefi"),
+                tags=ami_data.get("tags"),
+            )
+        
+            # Add launch permissions if specified
+            if "launch_permissions" in ami_data:
+                for permission in ami_data["launch_permissions"]:
+                    ami.launch_permissions.append(permission)
+                
+            # Add product codes if specified
+            if "product_codes" in ami_data:
+                ami.product_codes = set(ami_data["product_codes"])
+            
+            self.amis[ami_id] = ami
     def create_image(
         self,
         instance_id: str,
