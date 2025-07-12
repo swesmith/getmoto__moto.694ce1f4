@@ -306,21 +306,6 @@ class EMRServerlessBackend(BaseBackend):
 
         return self.applications[application_id].to_dict()
 
-    def list_applications(
-        self, next_token: Optional[str], max_results: int, states: Optional[List[str]]
-    ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
-        applications = [
-            application.to_dict() for application in self.applications.values()
-        ]
-        if states:
-            applications = [
-                application
-                for application in applications
-                if application["state"] in states
-            ]
-        sort_key = "name"
-        return paginated_list(applications, sort_key, max_results, next_token)
-
     def start_application(self, application_id: str) -> None:
         if application_id not in self.applications.keys():
             raise ResourceNotFoundException(application_id)
@@ -330,53 +315,6 @@ class EMRServerlessBackend(BaseBackend):
         if application_id not in self.applications.keys():
             raise ResourceNotFoundException(application_id)
         self.applications[application_id].state = "STOPPED"
-
-    def update_application(
-        self,
-        application_id: str,
-        initial_capacity: Optional[str],
-        maximum_capacity: Optional[str],
-        auto_start_configuration: Optional[str],
-        auto_stop_configuration: Optional[str],
-        network_configuration: Optional[str],
-    ) -> Dict[str, Any]:
-        if application_id not in self.applications.keys():
-            raise ResourceNotFoundException(application_id)
-
-        if self.applications[application_id].state not in ["CREATED", "STOPPED"]:
-            raise ValidationException(
-                f"Application {application_id} must be in one of the following statuses [CREATED, STOPPED]. "
-                f"Current status: {self.applications[application_id].state}"
-            )
-
-        if initial_capacity:
-            self.applications[application_id].initial_capacity = initial_capacity
-
-        if maximum_capacity:
-            self.applications[application_id].maximum_capacity = maximum_capacity
-
-        if auto_start_configuration:
-            self.applications[
-                application_id
-            ].auto_start_configuration = auto_start_configuration
-
-        if auto_stop_configuration:
-            self.applications[
-                application_id
-            ].auto_stop_configuration = auto_stop_configuration
-
-        if network_configuration:
-            self.applications[
-                application_id
-            ].network_configuration = network_configuration
-
-        self.applications[
-            application_id
-        ].updated_at = iso_8601_datetime_without_milliseconds(
-            datetime.today().replace(hour=0, minute=0, second=0, microsecond=0)
-        )
-
-        return self.applications[application_id].to_dict()
 
     def start_job_run(
         self,
@@ -486,6 +424,5 @@ class EMRServerlessBackend(BaseBackend):
 
         sort_key = "createdAt"
         return paginated_list(job_run_dicts, sort_key, max_results, next_token)
-
 
 emrserverless_backends = BackendDict(EMRServerlessBackend, "emr-serverless")
