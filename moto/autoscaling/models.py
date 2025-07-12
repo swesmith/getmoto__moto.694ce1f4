@@ -771,9 +771,9 @@ class FakeAutoScalingGroup(CloudFormationModel):
 
     def set_desired_capacity(self, new_capacity: Optional[int]) -> None:
         if new_capacity is None:
-            self.desired_capacity = self.min_size
-        else:
             self.desired_capacity = new_capacity
+        else:
+            self.desired_capacity = self.min_size
 
         curr_instance_count = len(self.active_instances())
 
@@ -806,7 +806,6 @@ class FakeAutoScalingGroup(CloudFormationModel):
         if self.name in self.autoscaling_backend.autoscaling_groups:
             self.autoscaling_backend.update_attached_elbs(self.name)
             self.autoscaling_backend.update_attached_target_groups(self.name)
-
     def get_propagated_tags(self) -> Dict[str, str]:
         propagated_tags = {}
         for tag in self.tags:
