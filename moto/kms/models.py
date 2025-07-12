@@ -6,10 +6,8 @@ from copy import copy
 from datetime import datetime, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
-from moto.core.base_backend import BackendDict, BaseBackend
-from moto.core.common_models import BaseModel, CloudFormationModel
-from moto.core.exceptions import JsonRESTError
-from moto.core.utils import unix_time
+from moto.core import get_account_id, BaseBackend, CloudFormationModel
+from moto.core.utils import unix_time, BackendDict
 from moto.moto_api._internal import mock_random
 from moto.utilities.paginator import paginate
 from moto.utilities.tagging_service import TaggingService
@@ -391,14 +389,11 @@ class KmsBackend(BaseBackend):
 
             self.keys.pop(key_id)
 
-    def describe_key(self, key_id: str) -> Key:
-        key = self.keys[self.any_id_to_key_id(key_id)]
-
-        if key.multi_region:
-            if key.arn != key.multi_region_configuration["PrimaryKey"]["Arn"]:
-                key.multi_region_configuration["MultiRegionKeyType"] = "REPLICA"
-
-        return key
+    def describe_key(self, key_id: str):
+        # allow the different methods (alias, ARN :key/, keyId, ARN alias) to
+        # describe key not just KeyId
+        key_id = self.get_key_id(key_id)
+        return self.keys[key_id]
 
     def list_keys(self) -> Iterable[Key]:
         return self.keys.values()
@@ -615,197 +610,5 @@ class KmsBackend(BaseBackend):
             "NotFoundException",
             "The request was rejected because the specified entity or resource could not be found.",
         )
-
-    def create_grant(
-        self,
-        key_id: str,
-        grantee_principal: str,
-        operations: List[str],
-        name: str,
-        constraints: Dict[str, Any],
-        retiring_principal: str,
-    ) -> Tuple[str, str]:
-        key = self.describe_key(key_id)
-        grant = key.add_grant(
-            name,
-            grantee_principal,
-            operations,
-            constraints=constraints,
-            retiring_principal=retiring_principal,
-        )
-        return grant.id, grant.token
-
-    def list_grants(self, key_id: str, grant_id: str) -> List[Grant]:
-        key = self.describe_key(key_id)
-        return key.list_grants(grant_id)
-
-    def list_retirable_grants(self, retiring_principal: str) -> List[Grant]:
-        grants = []
-        for key in self.keys.values():
-            grants.extend(key.list_retirable_grants(retiring_principal))
-        return grants
-
-    def revoke_grant(self, key_id: str, grant_id: str) -> None:
-        key = self.describe_key(key_id)
-        key.revoke_grant(grant_id)
-
-    def retire_grant(self, key_id: str, grant_id: str, grant_token: str) -> None:
-        if grant_token:
-            for key in self.keys.values():
-                key.retire_grant_by_token(grant_token)
-        else:
-            key = self.describe_key(key_id)
-            key.retire_grant(grant_id)
-
-    def __ensure_valid_sign_and_verify_key(self, key: Key) -> None:
-        if key.key_usage != "SIGN_VERIFY":
-            raise ValidationException(
-                (
-                    "1 validation error detected: Value '{key_id}' at 'KeyId' failed "
-                    "to satisfy constraint: Member must point to a key with usage: 'SIGN_VERIFY'"
-                ).format(key_id=key.id)
-            )
-
-    def __ensure_valid_signing_algorithm(
-        self, key: Key, signing_algorithm: str
-    ) -> None:
-        if signing_algorithm not in key.signing_algorithms:
-            raise ValidationException(
-                (
-                    "1 validation error detected: Value '{signing_algorithm}' at 'SigningAlgorithm' failed "
-                    "to satisfy constraint: Member must satisfy enum value set: "
-                    "{valid_sign_algorithms}"
-                ).format(
-                    signing_algorithm=signing_algorithm,
-                    valid_sign_algorithms=key.signing_algorithms,
-                )
-            )
-
-    def __ensure_valid_key_spec(self, key_spec: str) -> None:
-        if key_spec not in KeySpec.key_specs():
-            raise ValidationException(
-                (
-                    "1 validation error detected: Value '{key_spec}' at 'KeySpec' failed "
-                    "to satisfy constraint: Member must satisfy enum value set: "
-                    "{valid_key_specs}"
-                ).format(key_spec=key_spec, valid_key_specs=KeySpec.key_specs())
-            )
-
-    def sign(
-        self, key_id: str, message: bytes, signing_algorithm: str
-    ) -> Tuple[str, bytes, str]:
-        """
-        Sign message using generated private key.
-
-        - grant_tokens are not implemented
-        """
-        key = self.describe_key(key_id)
-
-        self.__ensure_valid_sign_and_verify_key(key)
-        self.__ensure_valid_signing_algorithm(key, signing_algorithm)
-
-        signature = key.private_key.sign(message, signing_algorithm)
-
-        return key.arn, signature, signing_algorithm
-
-    def verify(
-        self, key_id: str, message: bytes, signature: bytes, signing_algorithm: str
-    ) -> Tuple[str, bool, str]:
-        """
-        Verify message using public key from generated private key.
-
-        - grant_tokens are not implemented
-        - The MessageType-parameter DIGEST is not yet implemented
-        """
-        key = self.describe_key(key_id)
-
-        self.__ensure_valid_sign_and_verify_key(key)
-        self.__ensure_valid_signing_algorithm(key, signing_algorithm)
-
-        if signing_algorithm not in key.signing_algorithms:
-            raise ValidationException(
-                (
-                    "1 validation error detected: Value '{signing_algorithm}' at 'SigningAlgorithm' failed "
-                    "to satisfy constraint: Member must satisfy enum value set: "
-                    "{valid_sign_algorithms}"
-                ).format(
-                    signing_algorithm=signing_algorithm,
-                    valid_sign_algorithms=key.signing_algorithms,
-                )
-            )
-
-        return (
-            key.arn,
-            key.private_key.verify(message, signature, signing_algorithm),
-            signing_algorithm,
-        )
-
-    def get_public_key(self, key_id: str) -> Tuple[Key, bytes]:
-        key = self.describe_key(key_id)
-        return key, key.private_key.public_key()
-
-    def rotate_key_on_demand(self, key_id: str) -> str:
-        key: Key = self.keys[self.get_key_id(key_id)]
-
-        rotation = {
-            "KeyId": key_id,
-            "RotationDate": datetime.now().timestamp(),
-            "RotationType": "ON_DEMAND",
-        }
-
-        # Add to key rotations
-        key.rotations.append(rotation)
-
-        return key_id
-
-    @paginate(PAGINATION_MODEL)
-    def list_key_rotations(
-        self, key_id: str, limit: int, next_marker: str
-    ) -> List[Dict[str, Union[str, float]]]:
-        key: Key = self.keys[self.get_key_id(key_id)]
-
-        return key.rotations
-
-    def generate_mac(
-        self,
-        message: bytes,
-        key_id: str,
-        mac_algorithm: str,
-        grant_tokens: List[str],
-        dry_run: bool,
-    ) -> Tuple[str, str, str]:
-        key = self.keys[key_id]
-
-        if (
-            key.key_usage != "GENERATE_VERIFY_MAC"
-            or key.key_spec not in KeySpec.hmac_key_specs()
-        ):
-            raise InvalidKeyUsageException()
-
-        mac = generate_hmac(
-            key=key.key_material, message=message, mac_algorithm=mac_algorithm
-        )
-        return mac, mac_algorithm, key_id
-
-    def verify_mac(
-        self,
-        message: bytes,
-        key_id: str,
-        mac_algorithm: str,
-        mac: str,
-        grant_tokens: List[str],
-        dry_run: bool,
-    ) -> None:
-        regenerated_mac, _, _ = self.generate_mac(
-            message=message,
-            key_id=key_id,
-            mac_algorithm=mac_algorithm,
-            grant_tokens=grant_tokens,
-            dry_run=dry_run,
-        )
-
-        if mac != regenerated_mac:
-            raise KMSInvalidMacException()
-
 
 kms_backends = BackendDict(KmsBackend, "kms")
