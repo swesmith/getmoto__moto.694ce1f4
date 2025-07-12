@@ -1042,16 +1042,6 @@ class ConfigBackend(BaseBackend):
         agg_list = []
         result: Dict[str, Any] = {"ConfigurationAggregators": []}
 
-        if names:
-            for name in names:
-                if not self.config_aggregators.get(name):
-                    raise NoSuchConfigurationAggregatorException(number=len(names))
-
-                agg_list.append(name)
-
-        else:
-            agg_list = list(self.config_aggregators.keys())
-
         # Empty?
         if not agg_list:
             return result
@@ -1079,7 +1069,6 @@ class ConfigBackend(BaseBackend):
             result["NextToken"] = sorted_aggregators[start + limit]
 
         return result
-
     def delete_configuration_aggregator(self, config_aggregator: str) -> None:
         if not self.config_aggregators.get(config_aggregator):
             raise NoSuchConfigurationAggregatorException()
