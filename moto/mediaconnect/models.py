@@ -123,6 +123,12 @@ class MediaConnectBackend(BaseBackend):
         sources: List[Dict[str, Any]],
         vpc_interfaces: List[Dict[str, Any]],
     ) -> Flow:
+        flow_id = uuid4().hex
+        source_name = source.get("name")
+        if isinstance(source, dict) and source_name:
+            source[
+                "sourceArn"
+            ] = f"arn:aws:mediaconnect:{self.region_name}:{ACCOUNT_ID}:source:{flow_id}:{source_name}"
         flow = Flow(
             account_id=self.account_id,
             region_name=self.region_name,
@@ -135,7 +141,9 @@ class MediaConnectBackend(BaseBackend):
             sources=sources,
             vpc_interfaces=vpc_interfaces,
         )
-        self._create_flow_add_details(flow)
+        flow.description = "A Moto test flow"
+        flow.egress_ip = "127.0.0.1"
+        flow.flow_arn = f"arn:aws:mediaconnect:{self.region_name}:{ACCOUNT_ID}:flow:{flow_id}:{name}"
         self._flows[flow.flow_arn] = flow
         return flow
 
