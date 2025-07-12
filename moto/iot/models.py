@@ -1343,50 +1343,6 @@ class IoTBackend(BaseBackend):
 
         return cert.public_bytes(serialization.Encoding.PEM).decode("utf-8")
 
-    def create_thing(
-        self,
-        thing_name: str,
-        thing_type_name: str,
-        attribute_payload: Optional[Dict[str, Any]],
-    ) -> FakeThing:
-        thing_types = self.list_thing_types()
-        thing_type = None
-        if thing_type_name:
-            filtered_thing_types = [
-                _ for _ in thing_types if _.thing_type_name == thing_type_name
-            ]
-            if len(filtered_thing_types) == 0:
-                raise ResourceNotFoundException()
-            thing_type = filtered_thing_types[0]
-
-            if thing_type.metadata["deprecated"]:
-                # note - typo (depreated) exists also in the original exception.
-                raise InvalidRequestException(
-                    msg=f"Can not create new thing with depreated thing type:{thing_type_name}"
-                )
-        if attribute_payload is None:
-            attributes: Dict[str, Any] = {}
-        elif "attributes" not in attribute_payload:
-            attributes = {}
-        else:
-            attributes = attribute_payload["attributes"]
-        thing = FakeThing(
-            thing_name, thing_type, attributes, self.account_id, self.region_name
-        )
-        self.things[thing.arn] = thing
-        return thing
-
-    def create_thing_type(
-        self, thing_type_name: str, thing_type_properties: Dict[str, Any]
-    ) -> Tuple[str, str]:
-        if thing_type_properties is None:
-            thing_type_properties = {}
-        thing_type = FakeThingType(
-            thing_type_name, thing_type_properties, self.account_id, self.region_name
-        )
-        self.thing_types[thing_type.arn] = thing_type
-        return thing_type.thing_type_name, thing_type.arn
-
     def list_thing_types(
         self, thing_type_name: Optional[str] = None
     ) -> Iterable[FakeThingType]:
@@ -1459,14 +1415,6 @@ class IoTBackend(BaseBackend):
             raise ResourceNotFoundException()
         return things[0]
 
-    def describe_thing_type(self, thing_type_name: str) -> FakeThingType:
-        thing_types = [
-            _ for _ in self.thing_types.values() if _.thing_type_name == thing_type_name
-        ]
-        if len(thing_types) == 0:
-            raise ResourceNotFoundException()
-        return thing_types[0]
-
     def describe_endpoint(self, endpoint_type: str) -> FakeEndpoint:
         self.endpoint = FakeEndpoint(endpoint_type, self.region_name)
         return self.endpoint
@@ -1489,63 +1437,6 @@ class IoTBackend(BaseBackend):
         # can raise ResourceNotFoundError
         thing_type = self.describe_thing_type(thing_type_name)
         del self.thing_types[thing_type.arn]
-
-    def deprecate_thing_type(
-        self, thing_type_name: str, undo_deprecate: bool
-    ) -> FakeThingType:
-        thing_types = [
-            _ for _ in self.thing_types.values() if _.thing_type_name == thing_type_name
-        ]
-        if len(thing_types) == 0:
-            raise ResourceNotFoundException()
-        thing_types[0].metadata["deprecated"] = not undo_deprecate
-        return thing_types[0]
-
-    def update_thing(
-        self,
-        thing_name: str,
-        thing_type_name: str,
-        attribute_payload: Optional[Dict[str, Any]],
-        remove_thing_type: bool,
-    ) -> None:
-        """
-        The ExpectedVersion-parameter is not yet implemented
-        """
-        # if attributes payload = {}, nothing
-        thing = self.describe_thing(thing_name)
-
-        if remove_thing_type and thing_type_name:
-            raise InvalidRequestException()
-
-        # thing_type
-        if thing_type_name:
-            thing_types = self.list_thing_types()
-            filtered_thing_types = [
-                _ for _ in thing_types if _.thing_type_name == thing_type_name
-            ]
-            if len(filtered_thing_types) == 0:
-                raise ResourceNotFoundException()
-            thing_type = filtered_thing_types[0]
-
-            if thing_type.metadata["deprecated"]:
-                raise InvalidRequestException(
-                    msg=f"Can not update a thing to use deprecated thing type: {thing_type_name}"
-                )
-
-            thing.thing_type = thing_type
-
-        if remove_thing_type:
-            thing.thing_type = None
-
-        # attribute
-        if attribute_payload is not None and "attributes" in attribute_payload:
-            do_merge = attribute_payload.get("merge", False)
-            attributes = attribute_payload["attributes"]
-            if not do_merge:
-                thing.attributes = attributes
-            else:
-                thing.attributes.update(attributes)
-            thing.attributes = {k: v for k, v in thing.attributes.items() if v}
 
     def create_keys_and_certificate(
         self, set_as_active: bool
@@ -1590,36 +1481,6 @@ class IoTBackend(BaseBackend):
         cert = self.describe_certificate(certificate_id)
         self._validation_delete(cert, force_delete)
         del self.certificates[certificate_id]
-
-    def _validation_delete(
-        self, cert: FakeCertificate, force_delete: bool = False
-    ) -> None:
-        if cert.status == "ACTIVE":
-            raise CertificateStateException(
-                "Certificate must be deactivated (not ACTIVE) before deletion.",
-                cert.certificate_id,
-            )
-
-        certs = [
-            k[0]
-            for k, v in self.principal_things.items()
-            if self._get_principal(k[0]).certificate_id == cert.certificate_id
-        ]
-        if len(certs) > 0:
-            raise DeleteConflictException(
-                f"Things must be detached before deletion (arn: {certs[0]})"
-            )
-
-        certs = [
-            k[0]
-            for k, v in self.principal_policies.items()
-            if self._get_principal(k[0]).certificate_id == cert.certificate_id
-        ]
-        if len(certs) > 0 and not force_delete:
-            raise DeleteConflictException(
-                "Certificate policies must be detached before deletion (arn: %s)"
-                % certs[0]
-            )
 
     def describe_ca_certificate(self, certificate_id: str) -> FakeCaCertificate:
         if certificate_id not in self.ca_certificates:
@@ -1768,16 +1629,6 @@ class IoTBackend(BaseBackend):
             return
         self.principal_policies[k] = (principal, policy)
 
-    def detach_policy(self, policy_name: str, target: str) -> None:
-        # this may raise ResourceNotFoundException
-        self._get_principal(target)
-        self.get_policy(policy_name)
-
-        k = (target, policy_name)
-        if k not in self.principal_policies:
-            raise ResourceNotFoundException()
-        del self.principal_policies[k]
-
     def list_attached_policies(self, target: str) -> List[FakePolicy]:
         """
         Pagination is not yet implemented
@@ -1878,37 +1729,6 @@ class IoTBackend(BaseBackend):
             if v.version_id == version_id:
                 del policy.versions[i]
                 return
-        raise ResourceNotFoundException()
-
-    def _get_principal(self, principal_arn: str) -> Any:
-        """
-        raise ResourceNotFoundException
-        """
-        if ":cert/" in principal_arn:
-            certs = [_ for _ in self.certificates.values() if _.arn == principal_arn]
-            if len(certs) == 0:
-                raise ResourceNotFoundException()
-            principal = certs[0]
-            return principal
-        if ":thinggroup/" in principal_arn:
-            try:
-                return self.thing_groups[principal_arn]
-            except KeyError:
-                raise ResourceNotFoundException(
-                    f"No thing group with ARN {principal_arn} exists"
-                )
-        from moto.cognitoidentity import cognitoidentity_backends
-
-        cognito = cognitoidentity_backends[self.account_id][self.region_name]
-        identities = []
-        for identity_pool in cognito.identity_pools:
-            pool_identities = cognito.pools_identities.get(identity_pool, {})
-            identities.extend(
-                [pi["IdentityId"] for pi in pool_identities.get("Identities", [])]
-            )
-            if principal_arn in identities:
-                return {"IdentityId": principal_arn}
-
         raise ResourceNotFoundException()
 
     def attach_principal_policy(self, policy_name: str, principal_arn: str) -> None:
@@ -2192,13 +2012,6 @@ class IoTBackend(BaseBackend):
             return
         del thing_group.things[thing.arn]
 
-    def list_things_in_thing_group(self, thing_group_name: str) -> Iterable[FakeThing]:
-        """
-        Pagination and the recursive-parameter is not yet implemented
-        """
-        thing_group = self.describe_thing_group(thing_group_name)
-        return thing_group.things.values()
-
     def list_thing_groups_for_thing(self, thing_name: str) -> List[Dict[str, str]]:
         """
         Pagination is not yet implemented
@@ -2281,35 +2094,6 @@ class IoTBackend(BaseBackend):
             raise ResourceNotFoundException()
         return jobs[0]
 
-    def delete_job(self, job_id: str, force: bool) -> None:
-        job = self.jobs[job_id]
-
-        if job.status == "IN_PROGRESS" and force:
-            del self.jobs[job_id]
-        elif job.status != "IN_PROGRESS":
-            del self.jobs[job_id]
-        else:
-            raise InvalidStateTransitionException()
-
-    def cancel_job(
-        self, job_id: str, reason_code: str, comment: str, force: bool
-    ) -> FakeJob:
-        job = self.jobs[job_id]
-
-        job.reason_code = reason_code if reason_code is not None else job.reason_code
-        job.comment = comment if comment is not None else job.comment
-        job.force = force if force is not None and force != job.force else job.force
-        job.status = "CANCELED"
-
-        if job.status == "IN_PROGRESS" and force:
-            self.jobs[job_id] = job
-        elif job.status != "IN_PROGRESS":
-            self.jobs[job_id] = job
-        else:
-            raise InvalidStateTransitionException()
-
-        return job
-
     def get_job_document(self, job_id: str) -> FakeJob:
         return self.jobs[job_id]
 
@@ -2356,21 +2140,6 @@ class IoTBackend(BaseBackend):
         elif job_execution.status != "IN_PROGRESS":
             job_execution.status = "CANCELED"
             self.job_executions[(job_id, thing_name)] = job_execution
-        else:
-            raise InvalidStateTransitionException()
-
-    def delete_job_execution(
-        self, job_id: str, thing_name: str, execution_number: int, force: bool
-    ) -> None:
-        job_execution = self.job_executions[(job_id, thing_name)]
-
-        if job_execution.execution_number != execution_number:
-            raise ResourceNotFoundException()
-
-        if job_execution.status == "IN_PROGRESS" and force:
-            del self.job_executions[(job_id, thing_name)]
-        elif job_execution.status != "IN_PROGRESS":
-            del self.job_executions[(job_id, thing_name)]
         else:
             raise InvalidStateTransitionException()
 
@@ -2425,11 +2194,6 @@ class IoTBackend(BaseBackend):
     def replace_topic_rule(self, rule_name: str, **kwargs: Any) -> None:
         self.delete_topic_rule(rule_name)
         self.create_topic_rule(rule_name, **kwargs)
-
-    def delete_topic_rule(self, rule_name: str) -> None:
-        if rule_name not in self.rules:
-            raise ResourceNotFoundException()
-        del self.rules[rule_name]
 
     def enable_topic_rule(self, rule_name: str) -> None:
         if rule_name not in self.rules:
@@ -2550,9 +2314,6 @@ class IoTBackend(BaseBackend):
         self.role_aliases[role_alias_name] = new_role_alias
         return new_role_alias
 
-    def list_role_aliases(self) -> Iterable[FakeRoleAlias]:
-        return self.role_aliases.values()
-
     def describe_role_alias(self, role_alias_name: str) -> FakeRoleAlias:
         if role_alias_name not in self.role_aliases:
             raise ResourceNotFoundException(
@@ -2576,9 +2337,6 @@ class IoTBackend(BaseBackend):
     def delete_role_alias(self, role_alias_name: str) -> None:
         self.describe_role_alias(role_alias_name=role_alias_name)
         del self.role_aliases[role_alias_name]
-
-    def get_indexing_configuration(self) -> Dict[str, Any]:
-        return self.indexing_configuration.to_dict()
 
     def update_indexing_configuration(
         self,
@@ -2634,6 +2392,5 @@ class IoTBackend(BaseBackend):
         if job_template_id not in self.jobs_templates:
             raise ResourceNotFoundException(f"Job template {job_template_id} not found")
         return self.jobs_templates[job_template_id]
-
 
 iot_backends = BackendDict(IoTBackend, "iot")
