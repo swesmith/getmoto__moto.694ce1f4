@@ -63,7 +63,30 @@ class CertificateAuthority(BaseModel):
         self.certificate_chain: Optional[bytes] = None
         self.issued_certificates: Dict[str, bytes] = dict()
 
-        self.subject = self.certificate_authority_configuration.get("Subject", {})
+        subject = self.certificate_authority_configuration.get("Subject", {})
+        name_attributes = []
+        if "Country" in subject:
+            name_attributes.append(
+                x509.NameAttribute(x509.NameOID.COUNTRY_NAME, subject["Country"])
+            )
+        if "State" in subject:
+            name_attributes.append(
+                x509.NameAttribute(x509.NameOID.STATE_OR_PROVINCE_NAME, subject["State"])
+            )
+        if "Organization" in subject:
+            name_attributes.append(
+                x509.NameAttribute(x509.NameOID.ORGANIZATION_NAME, subject["Organization"])
+            )
+        if "OrganizationalUnit" in subject:
+            name_attributes.append(
+                x509.NameAttribute(x509.NameOID.ORGANIZATIONAL_UNIT_NAME, subject["OrganizationalUnit"])
+            )
+        if "CommonName" in subject:
+            name_attributes.append(
+                x509.NameAttribute(x509.NameOID.COMMON_NAME, subject["CommonName"])
+            )
+        self.issuer = x509.Name(name_attributes)
+        self.csr = self._ca_csr(self.issuer)
 
     def generate_cert(
         self,
@@ -88,6 +111,18 @@ class CertificateAuthority(BaseModel):
 
         return cert.public_bytes(serialization.Encoding.PEM)
 
+    def _ca_csr(self, issuer: x509.Name) -> bytes:
+        csr = (
+            x509.CertificateSigningRequestBuilder()
+            .subject_name(issuer)
+            .add_extension(
+                x509.BasicConstraints(ca=True, path_length=None),
+                critical=True,
+            )
+            .sign(self.key, hashes.SHA256())
+        )
+        return csr.public_bytes(serialization.Encoding.PEM)
+
     @property
     def key(self) -> rsa.RSAPrivateKey:
         private_key = serialization.load_pem_private_key(
@@ -101,51 +136,6 @@ class CertificateAuthority(BaseModel):
         if self.certificate_bytes:
             return x509.load_pem_x509_certificate(self.certificate_bytes)
         return None
-
-    @property
-    def issuer(self) -> x509.Name:
-        name_attributes = []
-        if "Country" in self.subject:
-            name_attributes.append(
-                x509.NameAttribute(x509.NameOID.COUNTRY_NAME, self.subject["Country"])
-            )
-        if "State" in self.subject:
-            name_attributes.append(
-                x509.NameAttribute(
-                    x509.NameOID.STATE_OR_PROVINCE_NAME, self.subject["State"]
-                )
-            )
-        if "Organization" in self.subject:
-            name_attributes.append(
-                x509.NameAttribute(
-                    x509.NameOID.ORGANIZATION_NAME, self.subject["Organization"]
-                )
-            )
-        if "OrganizationalUnit" in self.subject:
-            name_attributes.append(
-                x509.NameAttribute(
-                    x509.NameOID.ORGANIZATIONAL_UNIT_NAME,
-                    self.subject["OrganizationalUnit"],
-                )
-            )
-        if "CommonName" in self.subject:
-            name_attributes.append(
-                x509.NameAttribute(x509.NameOID.COMMON_NAME, self.subject["CommonName"])
-            )
-        return x509.Name(name_attributes)
-
-    @property
-    def csr(self) -> bytes:
-        csr = (
-            x509.CertificateSigningRequestBuilder()
-            .subject_name(self.issuer)
-            .add_extension(
-                x509.BasicConstraints(ca=True, path_length=None),
-                critical=True,
-            )
-            .sign(self.key, hashes.SHA256())
-        )
-        return csr.public_bytes(serialization.Encoding.PEM)
 
     def issue_certificate(self, csr_bytes: bytes, template_arn: Optional[str]) -> str:
         csr = x509.load_pem_x509_csr(base64.b64decode(csr_bytes))
