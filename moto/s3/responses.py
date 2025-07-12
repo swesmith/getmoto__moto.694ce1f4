@@ -1172,13 +1172,6 @@ class S3Response(BaseResponse):
 
         if self.is_delete_keys():
             self.data["Action"] = "DeleteObject"
-            try:
-                self._authenticate_and_authorize_s3_action(bucket_name=bucket_name)
-                return self._bucket_response_delete_keys(bucket_name)
-            except BucketAccessDeniedError:
-                return self._bucket_response_delete_keys(
-                    bucket_name, authenticated=False
-                )
 
         self.data["Action"] = "PutObject"
         self._authenticate_and_authorize_s3_action(bucket_name=bucket_name)
@@ -1225,7 +1218,6 @@ class S3Response(BaseResponse):
         new_key.set_metadata(metadata)
 
         return status_code, response_headers, ""
-
     @staticmethod
     def _get_path(request: Any) -> str:  # type: ignore[misc]
         return (
