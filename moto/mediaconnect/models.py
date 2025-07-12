@@ -108,10 +108,6 @@ class MediaConnectBackend(BaseBackend):
             )
             output["outputArn"] = arn
 
-        for _, entitlement in enumerate(flow.entitlements):
-            entitlement_id = random.uuid4().hex
-            self._add_entitlement_details(entitlement, entitlement_id)
-
     def create_flow(
         self,
         availability_zone: str,
@@ -352,23 +348,22 @@ class MediaConnectBackend(BaseBackend):
         for entitlement in entitlements:
             entitlement_id = random.uuid4().hex
             name = entitlement["name"]
-            arn = f"arn:{get_partition(self.region_name)}:mediaconnect:{self.region_name}:{self.account_id}:entitlement:{entitlement_id}:{name}"
+            arn = f"arn:{get_partition(self.region_name)}:mediaconnect:{self.region_name}"
+            f":{self.account_id}:entitlement:{entitlement_id}:{name}"
             entitlement["entitlementArn"] = arn
 
         flow.entitlements += entitlements
         return entitlements
 
     def revoke_flow_entitlement(self, flow_arn: str, entitlement_arn: str) -> None:
-        if flow_arn not in self._flows:
-            raise NotFoundException(message=f"flow with arn={flow_arn} not found")
-        flow = self._flows[flow_arn]
-        for entitlement in flow.entitlements:
-            if entitlement_arn == entitlement["entitlementArn"]:
-                flow.entitlements.remove(entitlement)
-                return
-        raise NotFoundException(
-            message=f"entitlement with arn={entitlement_arn} not found"
-        )
+        if flow_arn in self._flows:
+            flow = self._flows[flow_arn]
+            for entitlement in flow.entitlements:
+                if entitlement_arn == entitlement["entitlementArn"]:
+                    flow.entitlements.remove(entitlement)
+                    return
+            raise NotFoundException(message=f"entitlement with arn={entitlement_arn} not found")
+        raise NotFoundException(message=f"flow with arn={flow_arn} not found")
 
     def update_flow_entitlement(
         self,
@@ -391,9 +386,7 @@ class MediaConnectBackend(BaseBackend):
                 entitlement["name"] = name
                 entitlement["subscribers"] = subscribers
                 return entitlement
-        raise NotFoundException(
-            message=f"entitlement with arn={entitlement_arn} not found"
-        )
+        raise NotFoundException(message=f"entitlement with arn={entitlement_arn} not found")
 
 
 mediaconnect_backends = BackendDict(MediaConnectBackend, "mediaconnect")
