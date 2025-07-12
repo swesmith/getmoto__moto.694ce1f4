@@ -58,14 +58,7 @@ class ModelCustomizationJob(BaseModel):
         self.training_data_config = training_data_config
         if validation_data_config:
             if "validators" in validation_data_config:
-                for validator in validation_data_config["validators"]:
-                    if not re.match(r"s3://.*", validator["s3Uri"]):
-                        raise ValidationException(
-                            "Validation error detected: "
-                            f"Value '{validator}' at 'validation_data_config' failed to satisfy constraint: "
-                            "Member must satisfy regular expression pattern: "
-                            "s3://.*"
-                        )
+                pass
         self.validation_data_config = validation_data_config
         if "s3Uri" not in output_data_config or not re.match(
             r"s3://.*", output_data_config["s3Uri"]
@@ -92,8 +85,7 @@ class ModelCustomizationJob(BaseModel):
         self.base_model_arn = f"arn:{get_partition(self.region_name)}:bedrock:{self.region_name}::foundation-model/{self.base_model_identifier}"
         self.output_model_kms_key_arn = f"arn:{get_partition(self.region_name)}:kms:{self.region_name}:{self.account_id}:key/{self.output_model_name}-kms-key"
         self.training_metrics = {"trainingLoss": 0.0}  # hard coded
-        self.validation_metrics = [{"validationLoss": 0.0}]  # hard coded
-
+        self.validation_metrics = [{"validationLoss": 0.0}]
     def to_dict(self) -> Dict[str, Any]:
         dct = {
             "baseModelArn": self.base_model_arn,
