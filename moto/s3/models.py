@@ -330,7 +330,7 @@ class FakeKey(BaseModel, ManagedState):
         backend = s3_backends[self.account_id][self.partition]
         tags = backend.tagger.get_tag_dict_for_resource(self.arn)
         if tags:
-            res["x-amz-tagging-count"] = str(len(tags.keys()))
+            res["x-amz-tagging-count"] = len(tags.keys())
 
         return res
 
