@@ -384,8 +384,8 @@ class FakeTrainingJob(BaseObject):
         self.debug_rule_configurations = debug_rule_configurations
         self.tensor_board_output_config = tensor_board_output_config
         self.experiment_config = experiment_config
-        self.arn = FakeTrainingJob.arn_formatter(
-            training_job_name, account_id, region_name
+        self.arn = arn_formatter(
+            "training-job", training_job_name, account_id, region_name
         )
         self.creation_time = self.last_modified_time = datetime.now().strftime(
             "%Y-%m-%d %H:%M:%S"
@@ -440,10 +440,6 @@ class FakeTrainingJob(BaseObject):
     @property
     def response_create(self) -> Dict[str, str]:
         return {"TrainingJobArn": self.arn}
-
-    @staticmethod
-    def arn_formatter(name: str, account_id: str, region_name: str) -> str:
-        return arn_formatter("training-job", name, account_id, region_name)
 
 
 class FakeEndpoint(BaseObject, CloudFormationModel):
@@ -4246,10 +4242,9 @@ class SageMakerModelBackend(BaseBackend):
         try:
             return self.training_jobs[training_job_name].response_object
         except KeyError:
-            arn = FakeTrainingJob.arn_formatter(
-                training_job_name, self.account_id, self.region_name
+            message = "Could not find training job '{}'.".format(
+                FakeTrainingJob.arn_formatter(training_job_name, self.region_name)
             )
-            message = f"Could not find training job '{arn}'."
             raise ValidationError(message=message)
 
     def list_training_jobs(
