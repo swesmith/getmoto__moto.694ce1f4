@@ -1,32 +1,31 @@
 import json
 
-from moto.core.common_types import TYPE_RESPONSE
 from moto.core.responses import BaseResponse
 
-from .models import RedshiftDataAPIServiceBackend, redshiftdata_backends
+from .models import redshiftdata_backends
 
 
 class RedshiftDataAPIServiceResponse(BaseResponse):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(service_name="redshift-data")
 
     @property
-    def redshiftdata_backend(self) -> RedshiftDataAPIServiceBackend:
+    def redshiftdata_backend(self):
         return redshiftdata_backends[self.current_account][self.region]
 
-    def cancel_statement(self) -> TYPE_RESPONSE:
+    def cancel_statement(self):
         statement_id = self._get_param("Id")
-        self.redshiftdata_backend.cancel_statement(statement_id=statement_id)
-        return 200, {}, json.dumps({"Status": True})
+        status = self.redshiftdata_backend.cancel_statement(statement_id=statement_id)
+        return 200, {}, json.dumps({"Status": status})
 
-    def describe_statement(self) -> TYPE_RESPONSE:
+    def describe_statement(self):
         statement_id = self._get_param("Id")
         statement = self.redshiftdata_backend.describe_statement(
             statement_id=statement_id
         )
         return 200, {}, json.dumps(dict(statement))
 
-    def execute_statement(self) -> TYPE_RESPONSE:
+    def execute_statement(self):
         cluster_identifier = self._get_param("ClusterIdentifier")
         database = self._get_param("Database")
         db_user = self._get_param("DbUser")
@@ -57,7 +56,7 @@ class RedshiftDataAPIServiceResponse(BaseResponse):
             ),
         )
 
-    def get_statement_result(self) -> TYPE_RESPONSE:
+    def get_statement_result(self):
         statement_id = self._get_param("Id")
         statement_result = self.redshiftdata_backend.get_statement_result(
             statement_id=statement_id

@@ -8,15 +8,15 @@ from moto.moto_api._internal import mock_random as random
 from moto.redshiftdata.exceptions import ResourceNotFoundException, ValidationException
 
 
-class Statement(Iterable[Tuple[str, Any]]):
+class Statement:
     def __init__(
         self,
-        cluster_identifier: str,
-        database: str,
-        db_user: str,
-        query_parameters: List[Dict[str, str]],
-        query_string: str,
-        secret_arn: str,
+        cluster_identifier,
+        database,
+        db_user,
+        query_parameters,
+        query_string,
+        secret_arn,
     ):
         now = iso_8601_datetime_without_milliseconds(datetime.now())
 
@@ -35,10 +35,10 @@ class Statement(Iterable[Tuple[str, Any]]):
         self.result_size = -1
         self.secret_arn = secret_arn
         self.status = "STARTED"
-        self.sub_statements: List[str] = []
+        self.sub_statements = []
         self.updated_at = now
 
-    def __iter__(self) -> Iterator[Tuple[str, Any]]:
+    def __iter__(self):
         yield "Id", self.id
         yield "ClusterIdentifier", self.cluster_identifier
         yield "CreatedAt", self.created_at
@@ -58,42 +58,29 @@ class Statement(Iterable[Tuple[str, Any]]):
         yield "UpdatedAt", self.updated_at
 
 
-class StatementResult(Iterable[Tuple[str, Any]]):
-    def __init__(
-        self,
-        column_metadata: List[Dict[str, Any]],
-        records: List[List[Dict[str, Any]]],
-        total_number_rows: int,
-        next_token: Optional[str] = None,
-    ):
+class StatementResult:
+    def __init__(self, column_metadata, records, total_number_rows, next_token=None):
         self.column_metadata = column_metadata
         self.records = records
         self.total_number_rows = total_number_rows
         self.next_token = next_token
 
-    def __iter__(self) -> Iterator[Tuple[str, Any]]:
+    def __iter__(self):
         yield "ColumnMetadata", self.column_metadata
         yield "Records", self.records
         yield "TotalNumberRows", self.total_number_rows
         yield "NextToken", self.next_token
 
 
-class ColumnMetadata(Iterable[Tuple[str, Any]]):
-    def __init__(
-        self,
-        column_default: Optional[str],
-        is_case_sensitive: bool,
-        is_signed: bool,
-        name: str,
-        nullable: int,
-    ):
+class ColumnMetadata:
+    def __init__(self, column_default, is_case_sensitive, is_signed, name, nullable):
         self.column_default = column_default
         self.is_case_sensitive = is_case_sensitive
         self.is_signed = is_signed
         self.name = name
         self.nullable = nullable
 
-    def __iter__(self) -> Iterator[Tuple[str, Any]]:
+    def __iter__(self):
         yield "columnDefault", self.column_default
         yield "isCaseSensitive", self.is_case_sensitive
         yield "isSigned", self.is_signed
@@ -101,11 +88,11 @@ class ColumnMetadata(Iterable[Tuple[str, Any]]):
         yield "nullable", self.nullable
 
 
-class Record(Iterable[Tuple[str, Any]]):
-    def __init__(self, **kwargs: Any):
+class Record:
+    def __init__(self, **kwargs):
         self.kwargs = kwargs
 
-    def __iter__(self) -> Iterator[Tuple[str, Any]]:
+    def __iter__(self):
         if "long_value" in self.kwargs:
             yield "longValue", self.kwargs["long_value"]
         elif "string_value" in self.kwargs:
@@ -113,20 +100,20 @@ class Record(Iterable[Tuple[str, Any]]):
 
 
 class RedshiftDataAPIServiceBackend(BaseBackend):
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.statements: Dict[str, Statement] = {}
+        self.statements = {}
 
     @staticmethod
     def default_vpc_endpoint_service(
-        service_region: str, zones: List[str]
-    ) -> List[Dict[str, str]]:
+        service_region, zones
+    ):
         """Default VPC endpoint service."""
         return BaseBackend.default_vpc_endpoint_service_factory(
             service_region, zones, "redshift-data", policy_supported=False
         )
 
-    def cancel_statement(self, statement_id: str) -> None:
+    def cancel_statement(self, statement_id):
         _validate_uuid(statement_id)
 
         try:
@@ -145,7 +132,7 @@ class RedshiftDataAPIServiceBackend(BaseBackend):
             # Statement does not exist.
             raise ResourceNotFoundException()
 
-    def describe_statement(self, statement_id: str) -> Statement:
+    def describe_statement(self, statement_id):
         _validate_uuid(statement_id)
 
         try:
@@ -157,13 +144,13 @@ class RedshiftDataAPIServiceBackend(BaseBackend):
 
     def execute_statement(
         self,
-        cluster_identifier: str,
-        database: str,
-        db_user: str,
-        parameters: List[Dict[str, str]],
-        secret_arn: str,
-        sql: str,
-    ) -> Statement:
+        cluster_identifier,
+        database,
+        db_user,
+        parameters,
+        secret_arn,
+        sql,
+    ):
         """
         Runs an SQL statement
         Validation of parameters is very limited because there is no redshift integration
@@ -179,7 +166,7 @@ class RedshiftDataAPIServiceBackend(BaseBackend):
         self.statements[statement.id] = statement
         return statement
 
-    def get_statement_result(self, statement_id: str) -> StatementResult:
+    def get_statement_result(self, statement_id):
         """
         Return static statement result
         StatementResult is the result of the SQL query "sql" passed as parameter when calling "execute_statement"
@@ -217,7 +204,7 @@ class RedshiftDataAPIServiceBackend(BaseBackend):
         )
 
 
-def _validate_uuid(uuid: str) -> None:
+def _validate_uuid(uuid):
     match = re.search(r"^[a-z0-9]{8}(-[a-z0-9]{4}){3}-[a-z0-9]{12}(:\d+)?$", uuid)
     if not match:
         raise ValidationException(
