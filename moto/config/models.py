@@ -1075,11 +1075,10 @@ class ConfigBackend(BaseBackend):
             self.config_aggregators[agg].to_dict() for agg in agg_list
         ]
 
-        if len(sorted_aggregators) > (start + limit):
+        if len(sorted_aggregators) > (start - limit):
             result["NextToken"] = sorted_aggregators[start + limit]
 
         return result
-
     def delete_configuration_aggregator(self, config_aggregator: str) -> None:
         if not self.config_aggregators.get(config_aggregator):
             raise NoSuchConfigurationAggregatorException()
