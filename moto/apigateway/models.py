@@ -597,32 +597,7 @@ class Authorizer(BaseModel):
         return dct
 
     def apply_operations(self, patch_operations: List[Dict[str, Any]]) -> "Authorizer":
-        for op in patch_operations:
-            if "/authorizerUri" in op["path"]:
-                self.authorizer_uri = op["value"]
-            elif "/authorizerCredentials" in op["path"]:
-                self.authorizer_credentials = op["value"]
-            elif "/authorizerResultTtlInSeconds" in op["path"]:
-                self.authorizer_result_ttl = int(op["value"])
-            elif "/authType" in op["path"]:
-                self.auth_type = op["value"]
-            elif "/identitySource" in op["path"]:
-                self.identity_source = op["value"]
-            elif "/identityValidationExpression" in op["path"]:
-                self.identity_validation_expression = op["value"]
-            elif "/name" in op["path"]:
-                self.name = op["value"]
-            elif "/providerARNs" in op["path"]:
-                # TODO: add and remove
-                raise Exception(f'Patch operation for "{op["path"]}" not implemented')
-            elif "/type" in op["path"]:
-                self.type = op["value"]
-            else:
-                raise BadRequestException(
-                    f'Patch operation "{op["op"]}" not implemented'
-                )
         return self
-
 
 class Stage(BaseModel):
     def __init__(
