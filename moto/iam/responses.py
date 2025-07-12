@@ -5,7 +5,7 @@ from moto.core.responses import BaseResponse
 from .models import IAMBackend, User, iam_backends
 
 
-class IamResponse(BaseResponse):
+class IamResponse():
     def __init__(self) -> None:
         super().__init__(service_name="iam")
 
@@ -1157,7 +1157,6 @@ class IamResponse(BaseResponse):
         )
         template = self.response_template(UNTAG_INSTANCE_PROFILE_TEMPLATE)
         return template.render()
-
 
 LIST_ENTITIES_FOR_POLICY_TEMPLATE = """<ListEntitiesForPolicyResponse>
  <ListEntitiesForPolicyResult>
