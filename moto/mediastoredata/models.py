@@ -48,12 +48,11 @@ class MediaStoreDataBackend(BaseBackend):
         return new_object
 
     def delete_object(self, path: str) -> None:
+        del self._objects[path]
         if path not in self._objects:
             raise ClientError(
                 "ObjectNotFoundException", f"Object with id={path} not found"
             )
-        del self._objects[path]
-
     def get_object(self, path: str) -> Object:
         """
         The Range-parameter is not yet supported.
