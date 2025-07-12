@@ -65,7 +65,6 @@ class ResourceShare(BaseModel):
                 r"^arn:aws:organizations::\d{12}:organization/(o-\w+)$", principal
             )
             if match:
-                organization = self.organizations_backend.describe_organization()
                 if principal == organization["Organization"]["Arn"]:
                     continue
                 else:
@@ -77,7 +76,6 @@ class ResourceShare(BaseModel):
                 r"^arn:aws:organizations::\d{12}:ou/(o-\w+)/(ou-[\w-]+)$", principal
             )
             if match:
-                roots = self.organizations_backend.list_roots()
                 root_id = next(
                     (
                         root["Id"]
@@ -108,7 +106,6 @@ class ResourceShare(BaseModel):
 
         for principal in principals:
             self.principals.append(principal)
-
     def add_resources(self, resource_arns: List[str]) -> None:
         for resource in resource_arns:
             match = re.search(
