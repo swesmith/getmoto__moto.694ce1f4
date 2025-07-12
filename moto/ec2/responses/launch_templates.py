@@ -99,21 +99,20 @@ class LaunchTemplates(EC2BaseResponse):
         return pretty_xml(tree)
 
     def create_launch_template_version(self) -> str:
+        """TODO: Implement this function"""
         name = self._get_param("LaunchTemplateName")
-        tmpl_id = self._get_param("LaunchTemplateId")
-        if name:
-            template = self.ec2_backend.get_launch_template_by_name(name)
-        if tmpl_id:
-            template = self.ec2_backend.get_launch_template(tmpl_id)
-
+        template_id = self._get_param("LaunchTemplateId")
         version_description = self._get_param("VersionDescription")
-
-        template_data = self._get_multi_param_dict("LaunchTemplateData")
-
+        source_version = self._get_param("SourceVersion")
+    
+        parsed_template_data = self._get_multi_param_dict("LaunchTemplateData")
+    
         self.error_on_dryrun()
-
-        version = template.create_version(template_data, version_description)
-
+    
+        template, version = self.ec2_backend.create_launch_template_version(
+            name, template_id, version_description, parsed_template_data, source_version
+        )
+    
         tree = xml_root("CreateLaunchTemplateVersionResponse")
         xml_serialize(
             tree,
@@ -121,7 +120,7 @@ class LaunchTemplates(EC2BaseResponse):
             {
                 "createTime": version.create_time,
                 "createdBy": f"arn:{self.partition}:iam::{self.current_account}:root",
-                "defaultVersion": template.is_default(version),
+                "defaultVersion": version.number == template.default_version_number,
                 "launchTemplateData": version.data,
                 "launchTemplateId": template.id,
                 "launchTemplateName": template.name,
@@ -129,8 +128,8 @@ class LaunchTemplates(EC2BaseResponse):
                 "versionNumber": version.number,
             },
         )
+    
         return pretty_xml(tree)
-
     def delete_launch_template(self) -> str:
         name = self._get_param("LaunchTemplateName")
         tid = self._get_param("LaunchTemplateId")
