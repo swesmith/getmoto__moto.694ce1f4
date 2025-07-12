@@ -186,9 +186,11 @@ class CognitoIdpUserPoolAttribute(BaseModel):
     ATTRIBUTE_DATA_TYPES = {"Boolean", "DateTime", "String", "Number"}
 
     def __init__(self, name: str, custom: bool, schema: Dict[str, Any]):
-        self.name = name
-        self.custom = custom
-        attribute_data_type = schema.get("AttributeDataType", None)
+
+        if self.custom:
+            self._init_custom(schema)
+        else:
+            self._init_standard(schema)
         if (
             attribute_data_type
             and attribute_data_type
@@ -197,12 +199,9 @@ class CognitoIdpUserPoolAttribute(BaseModel):
             raise InvalidParameterException(
                 f"Validation error detected: Value '{attribute_data_type}' failed to satisfy constraint: Member must satisfy enum value set: [Boolean, Number, String, DateTime]"
             )
-
-        if self.custom:
-            self._init_custom(schema)
-        else:
-            self._init_standard(schema)
-
+        attribute_data_type = schema.get("AttributeDataType", None)
+        self.name = name
+        self.custom = custom
     def _init_custom(self, schema: Dict[str, Any]) -> None:
         self.name = "custom:" + self.name
         attribute_data_type = schema.get("AttributeDataType", None)
