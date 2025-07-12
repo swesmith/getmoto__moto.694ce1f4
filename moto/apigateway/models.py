@@ -1107,31 +1107,7 @@ class RestAPI(CloudFormationModel):
         for op in patch_operations:
             path = op[self.OPERATION_PATH]
             value = ""
-            if self.OPERATION_VALUE in op:
-                value = op[self.OPERATION_VALUE]
             operaton = op[self.OPERATION_OP]
-            if operaton == self.OPERATION_REPLACE:
-                if to_path(self.PROP_NAME) in path:
-                    self.name = value
-                if to_path(self.PROP_DESCRIPTION) in path:
-                    self.description = value
-                if to_path(self.PROP_API_KEY_SOURCE) in path:
-                    self.api_key_source = value
-                if to_path(self.PROP_BINARY_MEDIA_TYPES) in path:
-                    self.binaryMediaTypes = [value]
-                if to_path(self.PROP_DISABLE_EXECUTE_API_ENDPOINT) in path:
-                    self.disableExecuteApiEndpoint = bool(value)
-                if to_path(self.PROP_POLICY) in path:
-                    self.policy = value
-            elif operaton == self.OPERATION_ADD:
-                if to_path(self.PROP_BINARY_MEDIA_TYPES) in path:
-                    self.binaryMediaTypes.append(value)
-            elif operaton == self.OPERATION_REMOVE:
-                if to_path(self.PROP_BINARY_MEDIA_TYPES) in path:
-                    self.binaryMediaTypes.remove(value)
-                if to_path(self.PROP_DESCRIPTION) in path:
-                    self.description = ""
-
     @classmethod
     def has_cfn_attr(cls, attr: str) -> bool:
         return attr in ["RootResourceId"]
