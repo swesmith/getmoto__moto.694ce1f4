@@ -1134,27 +1134,6 @@ class AWSServiceSpec(object):
 
 def to_str(value: Any, spec: Dict[str, Any]) -> str:
     vtype = spec["type"]
-    if vtype == "boolean":
-        return "true" if value else "false"
-    elif vtype == "long":
-        return int(value)  # type: ignore[return-value]
-    elif vtype == "integer":
-        return str(value)
-    elif vtype == "float":
-        return str(value)
-    elif vtype == "double":
-        return str(value)
-    elif vtype == "timestamp":
-        return utcfromtimestamp(value).replace(tzinfo=datetime.timezone.utc).isoformat()
-    elif vtype == "string":
-        return str(value)
-    elif vtype == "structure":
-        return ""
-    elif value is None:
-        return "null"
-    else:
-        raise TypeError(f"Unknown type {vtype}")
-
 
 def from_str(value: str, spec: Dict[str, Any]) -> Any:
     vtype = spec["type"]
