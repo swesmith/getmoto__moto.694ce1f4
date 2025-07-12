@@ -136,26 +136,9 @@ if TYPE_CHECKING:
     from moto.servicequotas.models import ServiceQuotasBackend
     from moto.ses.models import SESBackend
     from moto.sesv2.models import SESV2Backend
-    from moto.shield.models import ShieldBackend
     from moto.signer.models import SignerBackend
     from moto.sns.models import SNSBackend
     from moto.sqs.models import SQSBackend
-    from moto.ssm.models import SimpleSystemManagerBackend
-    from moto.ssoadmin.models import SSOAdminBackend
-    from moto.stepfunctions.models import StepFunctionBackend
-    from moto.sts.models import STSBackend
-    from moto.support.models import SupportBackend
-    from moto.swf.models import SWFBackend
-    from moto.textract.models import TextractBackend
-    from moto.timestreaminfluxdb.models import TimestreamInfluxDBBackend
-    from moto.timestreamquery.models import TimestreamQueryBackend
-    from moto.timestreamwrite.models import TimestreamWriteBackend
-    from moto.transcribe.models import TranscribeBackend
-    from moto.transfer.models import TransferBackend
-    from moto.wafv2.models import WAFV2Backend
-    from moto.workspaces.models import WorkSpacesBackend
-    from moto.workspacesweb.models import WorkSpacesWebBackend
-    from moto.xray.models import XRayBackend
 
 
 ALT_SERVICE_NAMES = {
@@ -322,7 +305,6 @@ SERVICE_NAMES = Union[
     "Literal['service-quotas']",
     "Literal['ses']",
     "Literal['sesv2']",
-    "Literal['shield']",
     "Literal['signer']",
     "Literal['sns']",
     "Literal['sqs']",
@@ -343,6 +325,7 @@ SERVICE_NAMES = Union[
     "Literal['workspaces-web']",
     "Literal['xray']",
 ]
+
 
 
 def _import_backend(
@@ -715,8 +698,6 @@ def get_backend(
 def get_backend(name: "Literal['ses']") -> "BackendDict[SESBackend]": ...
 @overload
 def get_backend(name: "Literal['sesv2']") -> "BackendDict[SESV2Backend]": ...
-@overload
-def get_backend(name: "Literal['shield']") -> "BackendDict[ShieldBackend]": ...
 @overload
 def get_backend(name: "Literal['signer']") -> "BackendDict[SignerBackend]": ...
 @overload
