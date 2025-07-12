@@ -51,18 +51,11 @@ class LambdaFunctionAssociation:
 
 
 class ForwardedValues:
-    def __init__(self, config: Dict[str, Any]):
-        self.query_string = config.get("QueryString", "false")
-        self.cookie_forward = config.get("Cookies", {}).get("Forward") or "none"
-        self.whitelisted_names = (
-            config.get("Cookies", {}).get("WhitelistedNames", {}).get("Items") or {}
-        )
-        self.whitelisted_names = self.whitelisted_names.get("Name") or []
-        if isinstance(self.whitelisted_names, str):
-            self.whitelisted_names = [self.whitelisted_names]
-        self.headers: List[Any] = []
-        self.query_string_cache_keys: List[Any] = []
-        self.cookies: List[Dict[str, Any]] = config.get("Cookies") or []
+    def __init__(self):
+        self.query_string = ""
+        self.whitelisted_names = []
+        self.headers = []
+        self.query_string_cache_keys = []
 
 
 class TrustedKeyGroups:
@@ -80,22 +73,17 @@ class DefaultCacheBehaviour:
         self.trusted_signers: List[Any] = []
         self.trusted_key_groups = TrustedKeyGroups(config.get("TrustedKeyGroups") or {})
         self.viewer_protocol_policy = config["ViewerProtocolPolicy"]
-        methods = config.get("AllowedMethods", {})
-        self.allowed_methods = methods.get("Items", {}).get("Method", ["HEAD", "GET"])
-        self.cached_methods = (
-            methods.get("CachedMethods", {})
-            .get("Items", {})
-            .get("Method", ["GET", "HEAD"])
-        )
-        self.smooth_streaming = config.get("SmoothStreaming") or True
-        self.compress = config.get("Compress", "true").lower() == "true"
+        self.allowed_methods = ["HEAD", "GET"]
+        self.cached_methods = ["GET", "HEAD"]
+        self.smooth_streaming = True
+        self.compress = True
         self.lambda_function_associations: List[Any] = []
         self.function_associations: List[Any] = []
         self.field_level_encryption_id = config.get("FieldLevelEncryptionId") or ""
-        self.forwarded_values = ForwardedValues(config.get("ForwardedValues", {}))
-        self.min_ttl = config.get("MinTTL") or 0
-        self.default_ttl = config.get("DefaultTTL") or 0
-        self.max_ttl = config.get("MaxTTL") or 0
+        self.forwarded_values = ForwardedValues()
+        self.min_ttl = 0
+        self.default_ttl = 0
+        self.max_ttl = 0
         self.realtime_log_config_arn = config.get("RealtimeLogConfigArn") or ""
 
 
@@ -127,19 +115,6 @@ class ViewerCertificate:
         self.certificate_source = "cloudfront"
 
 
-class CustomOriginConfig:
-    def __init__(self, config: Dict[str, Any]):
-        self.http_port = config.get("HTTPPort")
-        self.https_port = config.get("HTTPSPort")
-        self.keep_alive = config.get("OriginKeepaliveTimeout") or 5
-        self.protocol_policy = config.get("OriginProtocolPolicy")
-        self.read_timeout = config.get("OriginReadTimeout") or 30
-        protocols = config.get("OriginSslProtocols", {}).get("Items") or {}
-        self.ssl_protocols = protocols.get("SslProtocol") or []
-        if isinstance(self.ssl_protocols, str):
-            self.ssl_protocols = [self.ssl_protocols]
-
-
 class Origin:
     def __init__(self, origin: Dict[str, Any]):
         self.id = origin["Id"]
@@ -147,18 +122,15 @@ class Origin:
         self.origin_path = origin.get("OriginPath") or ""
         self.s3_access_identity = ""
         self.custom_origin = None
-        self.origin_shield = origin.get("OriginShield")
-        self.connection_attempts = origin.get("ConnectionAttempts") or 3
-        self.connection_timeout = origin.get("ConnectionTimeout") or 10
+        self.origin_shield = None
+        self.connection_attempts = 3
+        self.connection_timeout = 10
 
         if "S3OriginConfig" in origin:
             # Very rough validation
             if not self.domain_name.endswith("amazonaws.com"):
                 raise DomainNameNotAnS3Bucket
             self.s3_access_identity = origin["S3OriginConfig"]["OriginAccessIdentity"]
-
-        if "CustomOriginConfig" in origin:
-            self.custom_origin = CustomOriginConfig(origin["CustomOriginConfig"])
 
         custom_headers = origin.get("CustomHeaders") or {}
         custom_headers = custom_headers.get("Items") or {}
@@ -209,11 +181,9 @@ class DistributionConfig:
             raise OriginDoesNotExist
 
         self.origins = [Origin(o) for o in self.origins]
-        self.price_class = config.get("PriceClass", "PriceClass_All")
-        self.http_version = config.get("HttpVersion", "http2")
-        self.is_ipv6_enabled = config.get("IsIPV6Enabled", "true").lower() == "true"
-        self.default_root_object = config.get("DefaultRootObject") or ""
-        self.web_acl_id = config.get("WebACLId") or ""
+        self.price_class = "PriceClass_All"
+        self.http_version = "http2"
+        self.is_ipv6_enabled = True
 
 
 class Distribution(BaseModel, ManagedState):
@@ -239,29 +209,6 @@ class Distribution(BaseModel, ManagedState):
     @property
     def location(self) -> str:
         return f"https://cloudfront.amazonaws.com/2020-05-31/distribution/{self.distribution_id}"
-
-
-class OriginAccessControl(BaseModel):
-    def __init__(self, config_dict: Dict[str, str]):
-        self.id = random_id()
-        self.name = config_dict.get("Name")
-        self.description = config_dict.get("Description")
-        self.signing_protocol = config_dict.get("SigningProtocol")
-        self.signing_behaviour = config_dict.get("SigningBehavior")
-        self.origin_type = config_dict.get("OriginAccessControlOriginType")
-        self.etag = random_id()
-
-    def update(self, config: Dict[str, str]) -> None:
-        if "Name" in config:
-            self.name = config["Name"]
-        if "Description" in config:
-            self.description = config["Description"]
-        if "SigningProtocol" in config:
-            self.signing_protocol = config["SigningProtocol"]
-        if "SigningBehavior" in config:
-            self.signing_behaviour = config["SigningBehavior"]
-        if "OriginAccessControlOriginType" in config:
-            self.origin_type = config["OriginAccessControlOriginType"]
 
 
 class Invalidation(BaseModel):
@@ -320,15 +267,16 @@ class CloudFrontBackend(BaseBackend):
         self.tagger = TaggingService()
 
     def create_distribution(
-        self, distribution_config: Dict[str, Any], tags: List[Dict[str, str]]
+        self, distribution_config: Dict[str, Any]
     ) -> Tuple[Distribution, str, str]:
         """
-        Not all configuration options are supported yet.  Please raise an issue if
+        This has been tested against an S3-distribution with the
+        simplest possible configuration.  Please raise an issue if
         we're not persisting/returning the correct attributes for your
         use-case.
         """
         # We'll always call dist_with_tags, as the incoming request is the same
-        return self.create_distribution_with_tags(distribution_config, tags)
+        return self.create_distribution_with_tags(distribution_config)
 
     def create_distribution_with_tags(
         self, distribution_config: Dict[str, Any], tags: List[Dict[str, str]]
@@ -404,24 +352,6 @@ class CloudFrontBackend(BaseBackend):
         dist.advance()
         return dist, dist.location, dist.etag
 
-    def create_invalidation(
-        self, dist_id: str, paths: Dict[str, Any], caller_ref: str
-    ) -> Invalidation:
-        dist, _ = self.get_distribution(dist_id)
-        invalidation = Invalidation(dist, paths, caller_ref)
-        try:
-            self.invalidations[dist_id].append(invalidation)
-        except KeyError:
-            self.invalidations[dist_id] = [invalidation]
-
-        return invalidation
-
-    def list_invalidations(self, dist_id: str) -> Iterable[Invalidation]:
-        """
-        Pagination is not yet implemented
-        """
-        return self.invalidations.get(dist_id) or []
-
     def get_invalidation(self, dist_id: str, id: str) -> Invalidation:
         if dist_id not in self.distributions:
             raise NoSuchDistribution
@@ -435,24 +365,27 @@ class CloudFrontBackend(BaseBackend):
             pass
         raise NoSuchInvalidation
 
-    def list_tags_for_resource(self, resource: str) -> Dict[str, List[Dict[str, str]]]:
-        return self.tagger.list_tags_for_resource(resource)
+    def list_invalidations(self, dist_id: str) -> Iterable[Invalidation]:
+        """
+        Pagination is not yet implemented
+        """
+        return self.invalidations.get(dist_id) or []
 
     def create_origin_access_control(
         self, config_dict: Dict[str, str]
-    ) -> OriginAccessControl:
+    ) -> "OriginAccessControl":
         control = OriginAccessControl(config_dict)
         self.origin_access_controls[control.id] = control
         return control
 
-    def get_origin_access_control(self, control_id: str) -> OriginAccessControl:
+    def get_origin_access_control(self, control_id: str) -> "OriginAccessControl":
         if control_id not in self.origin_access_controls:
             raise NoSuchOriginAccessControl
         return self.origin_access_controls[control_id]
 
     def update_origin_access_control(
         self, control_id: str, config: Dict[str, str]
-    ) -> OriginAccessControl:
+    ) -> "OriginAccessControl":
         """
         The IfMatch-parameter is not yet implemented
         """
@@ -460,7 +393,7 @@ class CloudFrontBackend(BaseBackend):
         control.update(config)
         return control
 
-    def list_origin_access_controls(self) -> Iterable[OriginAccessControl]:
+    def list_origin_access_controls(self) -> Iterable["OriginAccessControl"]:
         """
         Pagination is not yet implemented
         """

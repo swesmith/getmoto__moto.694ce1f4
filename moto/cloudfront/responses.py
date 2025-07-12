@@ -1,6 +1,4 @@
 from typing import Any, Dict
-from urllib.parse import unquote
-
 import xmltodict
 
 from moto.core.responses import TYPE_RESPONSE, BaseResponse
@@ -23,18 +21,9 @@ class CloudFrontResponse(BaseResponse):
 
     def create_distribution(self) -> TYPE_RESPONSE:
         params = self._get_xml_body()
-        if "DistributionConfigWithTags" in params:
-            config = params.get("DistributionConfigWithTags")
-            tags = (config.get("Tags", {}).get("Items") or {}).get("Tag", [])  # type: ignore[union-attr]
-            if not isinstance(tags, list):
-                tags = [tags]
-        else:
-            config = params
-            tags = []
-        distribution_config = config.get("DistributionConfig")  # type: ignore[union-attr]
+        distribution_config = params.get("DistributionConfig")
         distribution, location, e_tag = self.backend.create_distribution(
-            distribution_config=distribution_config,
-            tags=tags,
+            distribution_config=distribution_config
         )
         template = self.response_template(CREATE_DISTRIBUTION_TEMPLATE)
         response = template.render(distribution=distribution, xmlns=XMLNS)
@@ -84,15 +73,10 @@ class CloudFrontResponse(BaseResponse):
         return 200, headers, response
 
     def create_invalidation(self) -> TYPE_RESPONSE:
-        dist_id = self.path.split("/")[-2]
-        params = self._get_xml_body()["InvalidationBatch"]
-        paths = ((params.get("Paths") or {}).get("Items") or {}).get("Path") or []
-        caller_ref = params.get("CallerReference")
-
-        invalidation = self.backend.create_invalidation(dist_id, paths, caller_ref)  # type: ignore[arg-type]
+        distribution_id = self.path.split("/")[-1]
+        invalidation = self.backend.create_invalidation(distribution_id)
         template = self.response_template(CREATE_INVALIDATION_TEMPLATE)
         response = template.render(invalidation=invalidation, xmlns=XMLNS)
-
         return 200, {"Location": invalidation.location}, response
 
     def list_invalidations(self) -> TYPE_RESPONSE:
@@ -100,7 +84,6 @@ class CloudFrontResponse(BaseResponse):
         invalidations = self.backend.list_invalidations(dist_id)
         template = self.response_template(INVALIDATIONS_TEMPLATE)
         response = template.render(invalidations=invalidations, xmlns=XMLNS)
-
         return 200, {}, response
 
     def get_invalidation(self) -> TYPE_RESPONSE:
@@ -113,7 +96,7 @@ class CloudFrontResponse(BaseResponse):
         return 200, {}, response
 
     def list_tags_for_resource(self) -> TYPE_RESPONSE:
-        resource = unquote(self._get_param("Resource"))
+        resource = self._get_param("Resource")
         tags = self.backend.list_tags_for_resource(resource=resource)["Tags"]
         template = self.response_template(TAGS_TEMPLATE)
         response = template.render(tags=tags, xmlns=XMLNS)
@@ -211,7 +194,6 @@ class CloudFrontResponse(BaseResponse):
 
     def list_key_groups(self) -> TYPE_RESPONSE:
         groups = self.backend.list_key_groups()
-
         response = self.response_template(LIST_KEY_GROUPS_TEMPLATE)
         return 200, {}, response.render(groups=groups)
 
@@ -225,7 +207,6 @@ DIST_META_TEMPLATE = """
     <DomainName>{{ distribution.domain_name }}</DomainName>
 """
 
-
 DIST_CONFIG_TEMPLATE = """
       <CallerReference>{{ distribution.distribution_config.caller_reference }}</CallerReference>
       <Aliases>
@@ -236,7 +217,7 @@ DIST_CONFIG_TEMPLATE = """
           {% endfor %}
         </Items>
       </Aliases>
-      <DefaultRootObject>{{ distribution.distribution_config.default_root_object }}</DefaultRootObject>
+      <DefaultRootObject>{{ distribution.distribution_config.default_distribution_object }}</DefaultRootObject>
       <Origins>
         <Quantity>{{ distribution.distribution_config.origins|length }}</Quantity>
         <Items>
@@ -256,34 +237,32 @@ DIST_CONFIG_TEMPLATE = """
                 {% endfor %}
               </Items>
             </CustomHeaders>
-            {% if origin.s3_access_identity %}
             <S3OriginConfig>
               <OriginAccessIdentity>{{ origin.s3_access_identity }}</OriginAccessIdentity>
             </S3OriginConfig>
-            {% endif %}
             {% if origin.custom_origin %}
             <CustomOriginConfig>
               <HTTPPort>{{ origin.custom_origin.http_port }}</HTTPPort>
               <HTTPSPort>{{ origin.custom_origin.https_port }}</HTTPSPort>
-              <OriginProtocolPolicy>{{ origin.custom_origin.protocol_policy }}</OriginProtocolPolicy>
+              <OriginProtocolPolicy>{{ OriginProtocolPolicy }}</OriginProtocolPolicy>
               <OriginSslProtocols>
-                <Quantity>{{ origin.custom_origin.ssl_protocols|length }}</Quantity>
+                <Quantity>{{ origin.custom_origin.origin_ssl_protocols.quantity }}</Quantity>
                 <Items>
-                  {% for protocol  in origin.custom_origin.ssl_protocols %}
-                  <SslProtocol>{{ protocol }}</SslProtocol>
+                  {% for protocol  in origin.custom_origin.origin_ssl_protocols %}
+                  {{ protocol }}
                   {% endfor %}
                 </Items>
               </OriginSslProtocols>
-              <OriginReadTimeout>{{ origin.custom_origin.read_timeout }}</OriginReadTimeout>
-              <OriginKeepaliveTimeout>{{ origin.custom_origin.keep_alive }}</OriginKeepaliveTimeout>
+              <OriginReadTimeout>{{ origin.custom_origin.origin_read_timeout }}</OriginReadTimeout>
+              <OriginKeepaliveTimeout>{{ origin.custom_origin.origin_keepalive_timeout }}</OriginKeepaliveTimeout>
             </CustomOriginConfig>
             {% endif %}
             <ConnectionAttempts>{{ origin.connection_attempts }}</ConnectionAttempts>
             <ConnectionTimeout>{{ origin.connection_timeout }}</ConnectionTimeout>
             {% if origin.origin_shield %}
             <OriginShield>
-              <Enabled>{{ origin.origin_shield.get("Enabled") }}</Enabled>
-              <OriginShieldRegion>{{ origin.origin_shield.get("OriginShieldRegion") }}</OriginShieldRegion>
+              <Enabled>{{ origin.origin_shield.enabled }}</Enabled>
+              <OriginShieldRegion>{{ OriginShieldRegion }}</OriginShieldRegion>
             </OriginShield>
             {% else %}
             <OriginShield>
@@ -325,7 +304,7 @@ DIST_CONFIG_TEMPLATE = """
       <DefaultCacheBehavior>
         <TargetOriginId>{{ distribution.distribution_config.default_cache_behavior.target_origin_id }}</TargetOriginId>
         <TrustedSigners>
-          <Enabled>{{ distribution.distribution_config.default_cache_behavior.trusted_signers_enabled }}</Enabled>
+          <Enabled>{{ distribution.distribution_config.default_cache_behavior.trusted_signers.enabled }}</Enabled>
           <Quantity>{{ distribution.distribution_config.default_cache_behavior.trusted_signers|length }}</Quantity>
           <Items>
             {% for aws_account_number  in distribution.distribution_config.default_cache_behavior.trusted_signers %}
@@ -347,20 +326,20 @@ DIST_CONFIG_TEMPLATE = """
           <Quantity>{{ distribution.distribution_config.default_cache_behavior.allowed_methods|length }}</Quantity>
           <Items>
             {% for method in distribution.distribution_config.default_cache_behavior.allowed_methods %}
-            <Method>{{ method }}</Method>
+            <member>{{ method }}</member>
             {% endfor %}
           </Items>
           <CachedMethods>
             <Quantity>{{ distribution.distribution_config.default_cache_behavior.cached_methods|length }}</Quantity>
             <Items>
               {% for method in distribution.distribution_config.default_cache_behavior.cached_methods %}
-              <Method>{{ method }}</Method>
+              <member>{{ method }}</member>
               {% endfor %}
             </Items>
           </CachedMethods>
         </AllowedMethods>
         <SmoothStreaming>{{ distribution.distribution_config.default_cache_behavior.smooth_streaming }}</SmoothStreaming>
-        <Compress>{{ 'true' if distribution.distribution_config.default_cache_behavior.compress else 'false' }}</Compress>
+        <Compress>{{ distribution.distribution_config.default_cache_behavior.compress }}</Compress>
         <LambdaFunctionAssociations>
           <Quantity>{{ distribution.distribution_config.default_cache_behavior.lambda_function_associations|length }}</Quantity>
           {% if distribution.distribution_config.default_cache_behavior.lambda_function_associations %}
@@ -392,7 +371,7 @@ DIST_CONFIG_TEMPLATE = """
         <ForwardedValues>
           <QueryString>{{ distribution.distribution_config.default_cache_behavior.forwarded_values.query_string }}</QueryString>
           <Cookies>
-            <Forward>{{ distribution.distribution_config.default_cache_behavior.forwarded_values.cookie_forward }}</Forward>
+            <Forward>{{ ItemSelection }}</Forward>
             <WhitelistedNames>
               <Quantity>{{ distribution.distribution_config.default_cache_behavior.forwarded_values.whitelisted_names|length }}</Quantity>
               <Items>
@@ -427,47 +406,47 @@ DIST_CONFIG_TEMPLATE = """
         <Quantity>{{ distribution.distribution_config.cache_behaviors|length }}</Quantity>
         {% if distribution.distribution_config.cache_behaviors %}
         <Items>
-          {% for behaviour in distribution.distribution_config.cache_behaviors %}
+          {% for behaviour  in distribution.distribution_config.cache_behaviors %}
             <CacheBehavior>
                 <PathPattern>{{ behaviour.path_pattern }}</PathPattern>
                 <TargetOriginId>{{ behaviour.target_origin_id }}</TargetOriginId>
                 <TrustedSigners>
-                  <Enabled>{{ behaviour.trusted_signers.enabled }}</Enabled>
-                  <Quantity>{{ behaviour.trusted_signers | length }}</Quantity>
+                  <Enabled>{{ cache_behavior_list.trusted_signers.enabled }}</Enabled>
+                  <Quantity>{{ cache_behavior_list.allowed_methods.quantity }}</Quantity>
                   <Items>
-                    {% for account_nr  in behaviour.trusted_signers %}
+                    {% for account_nr  in cache_behavior_list.trusted_signers %}
                       <AwsAccountNumber>{{ account_nr }}</AwsAccountNumber>
                     {% endfor %}
                   </Items>
                 </TrustedSigners>
                 <TrustedKeyGroups>
-                  <Enabled>{{ 'true' if behaviour.trusted_key_groups.group_ids|length > 0 else 'false' }}</Enabled>
-                  <Quantity>{{ behaviour.trusted_key_groups.group_ids | length }}</Quantity>
+                  <Enabled>{{ cache_behavior_list.trusted_key_groups.enabled }}</Enabled>
+                  <Quantity>{{ cache_behavior_list.trusted_key_groups.quantity }}</Quantity>
                   <Items>
-                    {% for group_id  in behaviour.trusted_key_groups.group_ids %}
-                      <KeyGroup>{{ group_id }}</KeyGroup>
+                    {% for trusted_key_group_id_list  in cache_behavior_list.trusted_key_groups.TrustedKeyGroupIdList %}
+                      <KeyGroup>{{ trusted_key_group_id_list.key_group }}</KeyGroup>
                     {% endfor %}
                   </Items>
                 </TrustedKeyGroups>
-                <ViewerProtocolPolicy>{{ behaviour.viewer_protocol_policy }}</ViewerProtocolPolicy>
+                <ViewerProtocolPolicy>{{ ViewerProtocolPolicy }}</ViewerProtocolPolicy>
                 <AllowedMethods>
-                  <Quantity>{{ behaviour.allowed_methods | length }}</Quantity>
+                  <Quantity>{{ cache_behavior_list.allowed_methods.quantity }}</Quantity>
                   <Items>
-                    {% for method in behaviour.allowed_methods %}<Method>{{ method }}</Method>{% endfor %}
+                    {% for methods_list  in cache_behavior_list.allowed_methods.MethodsList %}{{ Method }}{% endfor %}
                   </Items>
                   <CachedMethods>
-                    <Quantity>{{ behaviour.cached_methods|length }}</Quantity>
+                    <Quantity>{{ cache_behavior_list.allowed_methods.cached_methods.quantity }}</Quantity>
                     <Items>
-                      {% for method in behaviour.cached_methods %}<Method>{{ method }}</Method>{% endfor %}
+                      {% for methods_list  in cache_behavior_list.allowed_methods.cached_methods.MethodsList %}{{ Method }}{% endfor %}
                     </Items>
                   </CachedMethods>
                 </AllowedMethods>
-                <SmoothStreaming>{{ behaviour.smooth_streaming }}</SmoothStreaming>
-                <Compress>{{ behaviour.compress }}</Compress>
+                <SmoothStreaming>{{ cache_behavior_list.smooth_streaming }}</SmoothStreaming>
+                <Compress>{{ cache_behavior_list.compress }}</Compress>
                 <LambdaFunctionAssociations>
-                  <Quantity>{{ behaviour.lambda_function_associations | length }}</Quantity>
+                  <Quantity>{{ cache_behavior_list.lambda_function_associations.quantity }}</Quantity>
                   <Items>
-                    {% for lambda_function_association_list in behaviour.lambda_function_associations.LambdaFunctionAssociationList %}
+                    {% for lambda_function_association_list  in cache_behavior_list.lambda_function_associations.LambdaFunctionAssociationList %}
                       <LambdaFunctionARN>{{ LambdaFunctionARN }}</LambdaFunctionARN>
                       <EventType>{{ EventType }}</EventType>
                       <IncludeBody>{{ lambda_function_association_list.include_body }}</IncludeBody>
@@ -475,52 +454,52 @@ DIST_CONFIG_TEMPLATE = """
                   </Items>
                 </LambdaFunctionAssociations>
                 <FunctionAssociations>
-                  <Quantity>{{ behaviour.function_associations | length }}</Quantity>
+                  <Quantity>{{ cache_behavior_list.function_associations.quantity }}</Quantity>
                   <Items>
-                    {% for function_association_list  in behaviour.function_associations.FunctionAssociationList %}
+                    {% for function_association_list  in cache_behavior_list.function_associations.FunctionAssociationList %}
                       <FunctionARN>{{ FunctionARN }}</FunctionARN>
                       <EventType>{{ EventType }}</EventType>
                     {% endfor %}
                   </Items>
                 </FunctionAssociations>
-                <FieldLevelEncryptionId>{{ behaviour.field_level_encryption_id }}</FieldLevelEncryptionId>
-                <RealtimeLogConfigArn>{{ behaviour.realtime_log_config_arn }}</RealtimeLogConfigArn>
-                <CachePolicyId>{{ behaviour.cache_policy_id }}</CachePolicyId>
-                <OriginRequestPolicyId>{{ behaviour.origin_request_policy_id }}</OriginRequestPolicyId>
-                <ResponseHeadersPolicyId>{{ behaviour.response_headers_policy_id }}</ResponseHeadersPolicyId>
+                <FieldLevelEncryptionId>{{ cache_behavior_list.field_level_encryption_id }}</FieldLevelEncryptionId>
+                <RealtimeLogConfigArn>{{ cache_behavior_list.realtime_log_config_arn }}</RealtimeLogConfigArn>
+                <CachePolicyId>{{ cache_behavior_list.cache_policy_id }}</CachePolicyId>
+                <OriginRequestPolicyId>{{ cache_behavior_list.origin_request_policy_id }}</OriginRequestPolicyId>
+                <ResponseHeadersPolicyId>{{ cache_behavior_list.response_headers_policy_id }}</ResponseHeadersPolicyId>
                 <ForwardedValues>
-                  <QueryString>{{ behaviour.forwarded_values.query_string }}</QueryString>
+                  <QueryString>{{ cache_behavior_list.forwarded_values.query_string }}</QueryString>
                   <Cookies>
                     <Forward>{{ ItemSelection }}</Forward>
                     <WhitelistedNames>
-                      <Quantity>{{ behaviour.forwarded_values.cookies.whitelisted_names| length }}</Quantity>
+                      <Quantity>{{ cache_behavior_list.forwarded_values.cookies.whitelisted_names.quantity }}</Quantity>
                       <Items>
-                        {% for wl_name in behaviour.forwarded_values.cookies.whitelisted_names %}
-                          <Name>{{ wl_name }}</Name>
+                        {% for cookie_name_list  in cache_behavior_list.forwarded_values.cookies.whitelisted_names.CookieNameList %}
+                          <Name>{{ cookie_name_list.name }}</Name>
                         {% endfor %}
                       </Items>
                     </WhitelistedNames>
                   </Cookies>
                   <Headers>
-                    <Quantity>{{ behaviour.forwarded_values.headers | length }}</Quantity>
+                    <Quantity>{{ cache_behavior_list.forwarded_values.headers.quantity }}</Quantity>
                     <Items>
-                      {% for header_list in behaviour.forwarded_values.headers.HeaderList %}
+                      {% for header_list  in cache_behavior_list.forwarded_values.headers.HeaderList %}
                         <Name>{{ header_list.name }}</Name>
                       {% endfor %}
                     </Items>
                   </Headers>
                   <QueryStringCacheKeys>
-                    <Quantity>{{ behaviour.forwarded_values.query_string_cache_keys | length }}</Quantity>
+                    <Quantity>{{ cache_behavior_list.forwarded_values.query_string_cache_keys.quantity }}</Quantity>
                     <Items>
-                      {% for query_string_cache_keys_list in behaviour.forwarded_values.query_string_cache_keys.QueryStringCacheKeysList %}
+                      {% for query_string_cache_keys_list  in cache_behavior_list.forwarded_values.query_string_cache_keys.QueryStringCacheKeysList %}
                         <Name>{{ query_string_cache_keys_list.name }}</Name>
                       {% endfor %}
                     </Items>
                   </QueryStringCacheKeys>
                 </ForwardedValues>
-                <MinTTL>{{ behaviour.min_ttl }}</MinTTL>
-                <DefaultTTL>{{ behaviour.default_ttl }}</DefaultTTL>
-                <MaxTTL>{{ behaviour.max_ttl }}</MaxTTL>
+                <MinTTL>{{ cache_behavior_list.min_ttl }}</MinTTL>
+                <DefaultTTL>{{ cache_behavior_list.default_ttl }}</DefaultTTL>
+                <MaxTTL>{{ cache_behavior_list.max_ttl }}</MaxTTL>
             </CacheBehavior>
           {% endfor %}
         </Items>
@@ -559,11 +538,11 @@ DIST_CONFIG_TEMPLATE = """
       </ViewerCertificate>
       <Restrictions>
         <GeoRestriction>
-          <RestrictionType>{{ distribution.distribution_config.geo_restriction._type }}</RestrictionType>
-          <Quantity>{{ distribution.distribution_config.geo_restriction.restrictions|length }}</Quantity>
-          {% if distribution.distribution_config.geo_restriction.restrictions %}
+          <RestrictionType>{{ distribution.distribution_config.geo_restriction_type }}</RestrictionType>
+          <Quantity>{{ distribution.distribution_config.geo_restrictions|length }}</Quantity>
+          {% if distribution.distribution_config.geo_restrictions %}
           <Items>
-            {% for location  in distribution.distribution_config.geo_restriction.restrictions %}
+            {% for location  in distribution.distribution_config.geo_restrictions %}
               <Location>{{ location }}</Location>
             {% endfor %}
           </Items>
@@ -574,7 +553,6 @@ DIST_CONFIG_TEMPLATE = """
       <HttpVersion>{{ distribution.distribution_config.http_version }}</HttpVersion>
       <IsIPV6Enabled>{{ 'true' if distribution.distribution_config.is_ipv6_enabled else 'false' }}</IsIPV6Enabled>
 """
-
 
 DISTRIBUTION_TEMPLATE = (
     DIST_META_TEMPLATE
@@ -655,7 +633,6 @@ GET_DISTRIBUTION_CONFIG_TEMPLATE = (
   </DistributionConfig>
 """
 )
-
 
 LIST_TEMPLATE = (
     """<?xml version="1.0"?>
@@ -743,7 +720,6 @@ TAGS_TEMPLATE = """<?xml version="1.0"?>
 </Tags>
 """
 
-
 ORIGIN_ACCESS_CONTROl = """<?xml version="1.0"?>
 <OriginAccessControl>
   <Id>{{ control.id }}</Id>
@@ -758,7 +734,6 @@ ORIGIN_ACCESS_CONTROl = """<?xml version="1.0"?>
   </OriginAccessControlConfig>
 </OriginAccessControl>
 """
-
 
 LIST_ORIGIN_ACCESS_CONTROl = """<?xml version="1.0"?>
 <OriginAccessControlList>
@@ -779,7 +754,6 @@ LIST_ORIGIN_ACCESS_CONTROl = """<?xml version="1.0"?>
 </OriginAccessControlList>
 """
 
-
 PUBLIC_KEY_TEMPLATE = """<?xml version="1.0"?>
 <PublicKey>
     <Id>{{ key.id }}</Id>
@@ -792,7 +766,6 @@ PUBLIC_KEY_TEMPLATE = """<?xml version="1.0"?>
     </PublicKeyConfig>
 </PublicKey>
 """
-
 
 LIST_PUBLIC_KEYS = """<?xml version="1.0"?>
 <PublicKeyList>
@@ -814,7 +787,6 @@ LIST_PUBLIC_KEYS = """<?xml version="1.0"?>
 </PublicKeyList>
 """
 
-
 KEY_GROUP_TEMPLATE = """<?xml version="1.0"?>
 <KeyGroup>
   <Id>{{ group.id }}</Id>
@@ -826,7 +798,6 @@ KEY_GROUP_TEMPLATE = """<?xml version="1.0"?>
   </KeyGroupConfig>
 </KeyGroup>
 """
-
 
 LIST_KEY_GROUPS_TEMPLATE = """<?xml version="1.0"?>
 <KeyGroupList>
@@ -849,4 +820,5 @@ LIST_KEY_GROUPS_TEMPLATE = """<?xml version="1.0"?>
     {% endfor %}
   </Items>
   {% endif %}
-</KeyGroupList>"""
+</KeyGroupList>
+"""
