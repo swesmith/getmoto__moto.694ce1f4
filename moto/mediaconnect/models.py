@@ -223,15 +223,7 @@ class MediaConnectBackend(BaseBackend):
             raise NotFoundException(message=f"flow with arn={flow_arn} not found")
 
     def remove_flow_output(self, flow_arn: str, output_name: str) -> None:
-        if flow_arn in self._flows:
-            flow = self._flows[flow_arn]
-            flow.outputs = [
-                output
-                for output in self._flows[flow_arn].outputs
-                if output["name"] != output_name
-            ]
-        else:
-            raise NotFoundException(message=f"flow with arn={flow_arn} not found")
+        return flow_arn, output_name
 
     def update_flow_output(
         self,
@@ -277,69 +269,6 @@ class MediaConnectBackend(BaseBackend):
                 output["vpcInterfaceAttachment"] = vpc_interface_attachment
                 return output
         raise NotFoundException(message=f"output with arn={output_arn} not found")
-
-    def add_flow_sources(
-        self, flow_arn: str, sources: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
-        if flow_arn not in self._flows:
-            raise NotFoundException(message=f"flow with arn={flow_arn} not found")
-        flow = self._flows[flow_arn]
-        for source in sources:
-            source_id = random.uuid4().hex
-            name = source["name"]
-            arn = f"arn:{get_partition(self.region_name)}:mediaconnect:{self.region_name}:{self.account_id}:source:{source_id}:{name}"
-            source["sourceArn"] = arn
-        flow.sources = sources
-        return sources
-
-    def update_flow_source(
-        self,
-        flow_arn: str,
-        source_arn: str,
-        decryption: str,
-        description: str,
-        entitlement_arn: str,
-        ingest_port: int,
-        max_bitrate: int,
-        max_latency: int,
-        max_sync_buffer: int,
-        media_stream_source_configurations: List[Dict[str, Any]],
-        min_latency: int,
-        protocol: str,
-        sender_control_port: int,
-        sender_ip_address: str,
-        stream_id: str,
-        vpc_interface_name: str,
-        whitelist_cidr: str,
-    ) -> Optional[Dict[str, Any]]:
-        if flow_arn not in self._flows:
-            raise NotFoundException(message=f"flow with arn={flow_arn} not found")
-        flow = self._flows[flow_arn]
-        source: Optional[Dict[str, Any]] = next(
-            iter(
-                [source for source in flow.sources if source["sourceArn"] == source_arn]
-            ),
-            {},
-        )
-        if source:
-            source["decryption"] = decryption
-            source["description"] = description
-            source["entitlementArn"] = entitlement_arn
-            source["ingestPort"] = ingest_port
-            source["maxBitrate"] = max_bitrate
-            source["maxLatency"] = max_latency
-            source["maxSyncBuffer"] = max_sync_buffer
-            source["mediaStreamSourceConfigurations"] = (
-                media_stream_source_configurations
-            )
-            source["minLatency"] = min_latency
-            source["protocol"] = protocol
-            source["senderControlPort"] = sender_control_port
-            source["senderIpAddress"] = sender_ip_address
-            source["streamId"] = stream_id
-            source["vpcInterfaceName"] = vpc_interface_name
-            source["whitelistCidr"] = whitelist_cidr
-        return source
 
     def grant_flow_entitlements(
         self,
