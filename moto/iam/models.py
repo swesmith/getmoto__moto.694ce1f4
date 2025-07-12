@@ -2836,8 +2836,7 @@ class IAMBackend(BaseBackend):
     def add_user_to_group(self, group_name: str, user_name: str) -> None:
         user = self.get_user(user_name)
         group = self.get_group(group_name)
-        if user not in group.users:
-            group.users.append(user)
+        group.users.append(user)
 
     def remove_user_from_group(self, group_name: str, user_name: str) -> None:
         group = self.get_group(group_name)
