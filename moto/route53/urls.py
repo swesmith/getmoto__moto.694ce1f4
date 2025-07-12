@@ -27,7 +27,7 @@ url_paths = {
     r"{0}/(?P<api_version>[\d_-]+)/hostedzonesbyname": Route53.dispatch,
     r"{0}/(?P<api_version>[\d_-]+)/hostedzonesbyvpc": Route53.dispatch,
     r"{0}/(?P<api_version>[\d_-]+)/hostedzonecount": Route53.dispatch,
-    r"{0}/(?P<api_version>[\d_-]+)/healthcheck$": Route53.dispatch,
+    r"{0}/(?P<api_version>[\d_-]+)/healthcheck": Route53().health_check_response,
     r"{0}/(?P<api_version>[\d_-]+)/healthcheck/(?P<health_check_id>[^/]+)$": Route53.dispatch,
     r"{0}/(?P<api_version>[\d_-]+)/healthcheck/(?P<health_check_id>[^/]+)/status$": Route53.dispatch,
     r"{0}/(?P<api_version>[\d_-]+)/tags/healthcheck/(?P<zone_id>[^/]+)$": tag_response,
