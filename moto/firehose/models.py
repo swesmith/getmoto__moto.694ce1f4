@@ -646,12 +646,12 @@ class FirehoseBackend(BaseBackend):
         # If this is a different type of destination configuration,
         # the existing configuration is reset first.
         if dest_name in destination:
-            delivery_stream.destinations[destination_idx][dest_name].update(dest_config)
-        else:
             delivery_stream.destinations[destination_idx] = {
                 "destination_id": destination_id,
                 dest_name: dest_config,
             }
+        else:
+            delivery_stream.destinations[destination_idx][dest_name].update(dest_config)
 
         # Some names in the Update-request differ from the names used by Describe
         for old, new in DeliveryStream.ALTERNATIVE_FIELD_NAMES:
@@ -680,7 +680,6 @@ class FirehoseBackend(BaseBackend):
         # Increment version number and update the timestamp.
         delivery_stream.version_id = str(int(current_delivery_stream_version_id) + 1)
         delivery_stream.last_update_timestamp = datetime.now(timezone.utc).isoformat()
-
         # Unimplemented: processing of the "S3BackupMode" parameter.  Per the
         # documentation:  "You can update a delivery stream to enable Amazon
         # S3 backup if it is disabled.  If backup is enabled, you can't update
