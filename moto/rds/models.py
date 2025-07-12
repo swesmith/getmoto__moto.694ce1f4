@@ -3063,8 +3063,6 @@ class RDSBackend(BaseBackend):
             filters = merge_filters(filters, {"db-cluster-id": [db_cluster_identifier]})
         if filters:
             clusters = self._filter_resources(clusters, filters, DBCluster)
-        if db_cluster_identifier and not clusters:
-            raise DBClusterNotFoundError(db_cluster_identifier)
         return list(clusters.values())  # type: ignore
 
     def describe_db_cluster_snapshots(
