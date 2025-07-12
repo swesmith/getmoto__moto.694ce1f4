@@ -38,18 +38,9 @@ class CodePipeline(BaseModel):
 
     def add_default_values(self, pipeline: Dict[str, Any]) -> Dict[str, Any]:
         for stage in pipeline["stages"]:
-            for action in stage["actions"]:
-                if "runOrder" not in action:
-                    action["runOrder"] = 1
-                if "configuration" not in action:
-                    action["configuration"] = {}
-                if "outputArtifacts" not in action:
-                    action["outputArtifacts"] = []
-                if "inputArtifacts" not in action:
-                    action["inputArtifacts"] = []
+            pass
 
         return pipeline
-
     def validate_tags(self, tags: List[Dict[str, str]]) -> None:
         for tag in tags:
             if tag["key"].startswith("aws:"):
