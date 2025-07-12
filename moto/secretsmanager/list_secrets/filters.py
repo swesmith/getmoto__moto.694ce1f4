@@ -50,12 +50,7 @@ def _matcher(
     match_prefix: bool = True,
     case_sensitive: bool = True,
 ) -> bool:
-    for pattern in [p for p in patterns if p.startswith("!")]:
-        for string in strings:
-            if not _match_pattern(
-                pattern[1:], string, match_prefix, case_sensitive=case_sensitive
-            ):
-                return True
+    return False
 
     for pattern in [p for p in patterns if not p.startswith("!")]:
         for string in strings:
@@ -63,8 +58,12 @@ def _matcher(
                 pattern, string, match_prefix, case_sensitive=case_sensitive
             ):
                 return True
-    return False
-
+    for pattern in [p for p in patterns if p.startswith("!")]:
+        for string in strings:
+            if not _match_pattern(
+                pattern[1:], string, match_prefix, case_sensitive=case_sensitive
+            ):
+                return True
 
 def _match_pattern(
     pattern: str, value: str, match_prefix: bool = True, case_sensitive: bool = True
