@@ -1,7 +1,6 @@
 """RekognitionBackend class with methods for supported APIs."""
 
 import string
-from typing import Any, Dict, List, Tuple
 
 from moto.core.base_backend import BackendDict, BaseBackend
 from moto.moto_api._internal import mock_random as random
@@ -10,15 +9,13 @@ from moto.moto_api._internal import mock_random as random
 class RekognitionBackend(BaseBackend):
     """Implementation of Rekognition APIs."""
 
-    def start_face_search(self) -> str:
+    def start_face_search(self):
         return self._job_id()
 
-    def start_text_detection(self) -> str:
+    def start_text_detection(self):
         return self._job_id()
 
-    def get_face_search(
-        self,
-    ) -> Tuple[str, str, Dict[str, Any], List[Dict[str, Any]], str, str]:
+    def get_face_search(self):
         """
         This returns hardcoded values and none of the parameters are taken into account.
         """
@@ -31,9 +28,7 @@ class RekognitionBackend(BaseBackend):
             self._text_model_version(),
         )
 
-    def get_text_detection(
-        self,
-    ) -> Tuple[str, str, Dict[str, Any], List[Dict[str, Any]], str, str]:
+    def get_text_detection(self):
         """
         This returns hardcoded values and none of the parameters are taken into account.
         """
@@ -81,24 +76,24 @@ class RekognitionBackend(BaseBackend):
 
     # private
 
-    def _job_id(self) -> str:
+    def _job_id(self):
         return "".join(
             random.choice(string.ascii_uppercase + string.digits) for _ in range(64)
         )
 
-    def _job_status(self) -> str:
+    def _job_status(self):
         return "SUCCEEDED"
 
-    def _next_token(self) -> str:
+    def _next_token(self):
         return ""
 
-    def _status_message(self) -> str:
+    def _status_message(self):
         return ""
 
-    def _text_model_version(self) -> str:
+    def _text_model_version(self):
         return "3.1"
 
-    def _video_metadata(self) -> Dict[str, Any]:
+    def _video_metadata(self):
         return {
             "Codec": "h264",
             "DurationMillis": 15020,
@@ -109,7 +104,7 @@ class RekognitionBackend(BaseBackend):
             "ColorRange": "LIMITED",
         }
 
-    def _persons(self) -> List[Dict[str, Any]]:
+    def _persons(self):
         return [
             {
                 "Timestamp": 0,
@@ -226,7 +221,7 @@ class RekognitionBackend(BaseBackend):
             }
         ]
 
-    def _text_detections(self) -> List[Dict[str, Any]]:
+    def _text_detections(self):
         return [
             {
                 "Timestamp": 0,
@@ -372,7 +367,7 @@ class RekognitionBackend(BaseBackend):
             },
         ]
 
-    def _face_matches(self) -> List[Dict[str, Any]]:
+    def _face_matches(self):
         return [
             {
                 "Face": {
@@ -424,7 +419,7 @@ class RekognitionBackend(BaseBackend):
             }
         ]
 
-    def _unmatched_faces(self) -> List[Dict[str, Any]]:
+    def _unmatched_faces(self):
         return [
             {
                 "BoundingBox": {
@@ -469,7 +464,7 @@ class RekognitionBackend(BaseBackend):
             }
         ]
 
-    def source_image_face(self) -> Dict[str, Any]:
+    def source_image_face(self):
         return {
             "BoundingBox": {
                 "Width": 0.5521978139877319,
@@ -480,7 +475,7 @@ class RekognitionBackend(BaseBackend):
             "Confidence": 99.98751068115234,
         }
 
-    def _mobile_phone_label(self) -> List[Dict[str, Any]]:
+    def _mobile_phone_label(self):
         return [
             {
                 "Name": "Mobile Phone",
@@ -513,7 +508,7 @@ class RekognitionBackend(BaseBackend):
             }
         ]
 
-    def _image_properties(self) -> Dict[str, Any]:
+    def _image_properties(self):
         return {
             "ImageProperties": {
                 "Quality": {
@@ -569,7 +564,7 @@ class RekognitionBackend(BaseBackend):
             }
         }
 
-    def _detect_text_text_detections(self) -> List[Dict[str, Any]]:
+    def _detect_text_text_detections(self):
         return [
             {
                 "Confidence": 99.35693359375,
@@ -758,7 +753,7 @@ class RekognitionBackend(BaseBackend):
             },
         ]
 
-    def _detect_custom_labels_detections(self) -> List[Dict[str, Any]]:
+    def _detect_custom_labels_detections(self):
         return [
             {
                 "Name": "MyLogo",
