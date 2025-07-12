@@ -341,54 +341,18 @@ class CertBundle(BaseModel):
                 "CertificateArn": self.arn,
                 "DomainName": self.common_name,
                 "InUseBy": self.in_use_by,
-                "Issuer": self._cert.issuer.get_attributes_for_oid(OID_COMMON_NAME)[
-                    0
-                ].value,
+                "Issuer": self._cert.issuer.get_attributes_for_oid(OID_COMMON_NAME)[0].value,
                 "KeyAlgorithm": key_algo,
                 "NotAfter": datetime_to_epoch(self._not_valid_after(self._cert)),
                 "NotBefore": datetime_to_epoch(self._not_valid_before(self._cert)),
-                "Serial": str(self._cert.serial_number),
-                "SignatureAlgorithm": self._cert.signature_algorithm_oid._name.upper().replace(
-                    "ENCRYPTION", ""
-                ),
+                "Serial": self._cert.serial_number,
+                "SignatureAlgorithm": self._cert.signature_algorithm_oid._name.upper().replace("ENCRYPTION", ""),
                 "Status": self.status,  # One of PENDING_VALIDATION, ISSUED, INACTIVE, EXPIRED, VALIDATION_TIMED_OUT, REVOKED, FAILED.
                 "Subject": f"CN={self.common_name}",
                 "SubjectAlternativeNames": sans,
-                "Type": self.type,  # One of IMPORTED, AMAZON_ISSUED,
-                "ExtendedKeyUsages": [],
-                "RenewalEligibility": "INELIGIBLE",
-                "Options": {"CertificateTransparencyLoggingPreference": "ENABLED"},
+                "Type": self.type,  # One of IMPORTED, AMAZON_ISSUED
             }
         }
-
-        if self.cert_authority_arn is not None:
-            result["Certificate"]["CertificateAuthorityArn"] = self.cert_authority_arn
-
-        domain_names = set(sans + [self.common_name])
-        validation_options = []
-
-        domain_name_status = "SUCCESS" if self.status == "ISSUED" else self.status
-        for san in domain_names:
-            # https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html
-            # Record name usually follows the SAN - except when the SAN starts with an asterisk
-            rr_name = f"_d930b28be6c5927595552b219965053e.{san[2:] if san.startswith('*.') else san}."
-            resource_record = {
-                "Name": rr_name,
-                "Type": "CNAME",
-                "Value": "_c9edd76ee4a0e2a74388032f3861cc50.ykybfrwcxw.acm-validations.aws.",
-            }
-            validation_options.append(
-                {
-                    "DomainName": san,
-                    "ValidationDomain": san,
-                    "ValidationStatus": domain_name_status,
-                    "ValidationMethod": "DNS",
-                    "ResourceRecord": resource_record,
-                }
-            )
-
-        if self.type == "AMAZON_ISSUED":
-            result["Certificate"]["DomainValidationOptions"] = validation_options
 
         if self.type == "IMPORTED":
             result["Certificate"]["ImportedAt"] = datetime_to_epoch(self.created_at)
