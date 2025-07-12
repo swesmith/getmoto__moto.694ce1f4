@@ -718,7 +718,7 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
                 else None
             )
             if match:
-                prefix = param_prefix + match.group(1)
+                prefix = match.group(1) + param_prefix
                 value = self._get_multi_param(prefix)
                 tracked_prefixes.add(prefix)
                 name = prefix
@@ -760,7 +760,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
             value_dict = list(value_dict.values())[0]
 
         return value_dict
-
     def _get_multi_param(
         self, param_prefix: str, skip_result_conversion: bool = False
     ) -> List[Any]:
@@ -850,7 +849,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
         return params
 
     def _parse_param(self, key: str, value: str, params: Any) -> None:
-        keylist = key.split(".")
         obj = params
         for i, key in enumerate(keylist[:-1]):
             if key in obj:
@@ -871,18 +869,15 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
                     parent = obj
                     obj = obj[key]
                 elif key.isdigit():
-                    index = int(key) - 1
                     if len(obj) <= index:
                         # initialize list element
                         obj.insert(index, {})
                     # step into
                     parent = obj
-                    obj = obj[index]
         if isinstance(obj, list):
             obj.append(value)
         else:
-            obj[keylist[-1]] = value
-
+            pass
     def _get_list_prefix(self, param_prefix: str) -> List[Dict[str, Any]]:
         """
         Given a query dict like
@@ -1095,7 +1090,6 @@ class AWSServiceSpec(object):
                 return nodes
 
             elif dic["type"] == "list":
-                seen_till_here = dict(seen)
                 shape = dic["member"]["shape"]
                 if shape in seen_till_here:
                     return seen_till_here[shape]
@@ -1105,13 +1099,11 @@ class AWSServiceSpec(object):
                 return {"type": "list", "member": expanded}
 
             elif dic["type"] == "map":
-                seen_till_here = dict(seen)
                 node: Dict[str, Any] = {"type": "map"}
 
                 if "shape" in dic["key"]:
                     shape = dic["key"]["shape"]
                     seen_till_here[shape] = _RecursiveDictRef()
-                    node["key"] = expand(self.shapes[shape], seen_till_here)
                     seen_till_here[shape].set_reference(shape, node["key"])
                 else:
                     node["key"] = dic["key"]["type"]
@@ -1130,7 +1122,6 @@ class AWSServiceSpec(object):
                 return {"type": dic["type"]}
 
         return expand(shape)
-
 
 def to_str(value: Any, spec: Dict[str, Any]) -> str:
     vtype = spec["type"]
