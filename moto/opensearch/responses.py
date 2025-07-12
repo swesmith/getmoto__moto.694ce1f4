@@ -197,13 +197,6 @@ class OpenSearchServiceResponse(BaseResponse):
         self.opensearch_backend.remove_tags(arn, tag_keys)
         return "{}"
 
-    def list_domain_names(self) -> str:
-        engine_type = self._get_param("engineType")
-        domain_names = self.opensearch_backend.list_domain_names(
-            engine_type=engine_type,
-        )
-        return json.dumps(dict(DomainNames=domain_names))
-
     def describe_domains(self) -> str:
         domain_names = self._get_param("DomainNames")
         domains = self.opensearch_backend.describe_domains(

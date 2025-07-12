@@ -8,7 +8,7 @@ from moto.utilities.tagging_service import TaggingService
 from moto.utilities.utils import get_partition
 
 from .data import compatible_versions
-from .exceptions import EngineTypeNotFoundException, ResourceNotFoundException
+from .exceptions import ResourceNotFoundException
 
 default_cluster_config = {
     "InstanceType": "t3.small.search",
@@ -369,22 +369,6 @@ class OpenSearchServiceBackend(BaseBackend):
 
     def remove_tags(self, arn: str, tag_keys: List[str]) -> None:
         self.tagger.untag_resource_using_names(arn, tag_keys)
-
-    def list_domain_names(self, engine_type: str) -> List[Dict[str, str]]:
-        domains = []
-        if engine_type and engine_type not in ["Elasticsearch", "OpenSearch"]:
-            raise EngineTypeNotFoundException(engine_type)
-        for domain in self.domains.values():
-            if engine_type:
-                if engine_type == domain.engine_type:
-                    domains.append(
-                        {"DomainName": domain.domain_name, "EngineType": engine_type}
-                    )
-            else:
-                domains.append(
-                    {"DomainName": domain.domain_name, "EngineType": domain.engine_type}
-                )
-        return domains
 
     def describe_domains(self, domain_names: List[str]) -> List[OpenSearchDomain]:
         queried_domains = []

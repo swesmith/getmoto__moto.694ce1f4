@@ -12,7 +12,6 @@ url_paths = {
     "{0}/2015-01-01/es/domain-info$": OpenSearchServiceResponse.list_domains,
     "{0}/2015-01-01/tags/?$": OpenSearchServiceResponse.tags,
     "{0}/2015-01-01/tags-removal/?": OpenSearchServiceResponse.tag_removal,
-    "{0}/2021-01-01/domain$": OpenSearchServiceResponse.dispatch,
     "{0}/2021-01-01/opensearch/compatibleVersions": OpenSearchServiceResponse.dispatch,
     "{0}/2021-01-01/opensearch/domain": OpenSearchServiceResponse.dispatch,
     "{0}/2021-01-01/opensearch/domain/(?P<domainname>[^/]+)": OpenSearchServiceResponse.dispatch,
