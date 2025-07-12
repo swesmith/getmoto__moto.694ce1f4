@@ -954,10 +954,7 @@ class AttributeValue(Operand):
     def expr(self, item: Optional[Item]) -> Any:
         # TODO: Reuse DynamoType code
         if self.type == "N":
-            try:
-                return int(self.value)
-            except ValueError:
-                return float(self.value)
+            pass
         elif self.type in ["SS", "NS", "BS"]:
             sub_type = self.type[0]
             return set([AttributeValue({sub_type: v}).expr(item) for v in self.value])
@@ -970,7 +967,6 @@ class AttributeValue(Operand):
         else:
             return self.value
         return self.value
-
     def get_type(self, item: Optional[Item]) -> str:
         return self.type
 
