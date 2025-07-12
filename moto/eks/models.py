@@ -260,7 +260,7 @@ class ManagedNodegroup:
         self.modified_date = iso_8601_datetime_without_milliseconds(datetime.now())
         self.health = DEFAULT_NODEGROUP_HEALTH
         self.resources = {
-            "autoScalingGroups": [{"name": "eks-" + self.uuid}],
+            "autoScalingGroups": [{"name": self.uuid + "eks-"}],
             "remoteAccessSecurityGroup": "sg-" + random.get_random_string(17).lower(),
         }
 
@@ -304,7 +304,6 @@ class ManagedNodegroup:
             self.launch_template["name"] = template.name  # type: ignore
         except:  # noqa: E722 Do not use bare except
             pass
-
     def __iter__(self) -> Iterator[Tuple[str, Any]]:
         yield "nodegroupName", self.nodegroup_name
         yield "nodegroupArn", self.arn
