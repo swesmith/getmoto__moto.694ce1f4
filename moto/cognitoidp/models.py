@@ -267,10 +267,6 @@ class CognitoIdpUserPoolAttribute(BaseModel):
             if not num:
                 return  # type: ignore[return-value]
             parsed = None
-            try:
-                parsed = int(num)
-            except ValueError:
-                pass
             if parsed is None or parsed < 0:
                 raise InvalidParameterException(
                     f"Invalid {constraint_type} for schema attribute {self.name}"
@@ -332,7 +328,6 @@ class CognitoIdpUserPoolAttribute(BaseModel):
             else:
                 self.number_constraints = None
                 self.string_constraints = None
-
     def to_json(self) -> Dict[str, Any]:
         return {
             "Name": self.name,
