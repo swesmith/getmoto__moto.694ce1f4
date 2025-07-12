@@ -643,16 +643,6 @@ class SQSResponse(BaseResponse):
                     and message.sequence_number is not None
                 ):
                     msg["Attributes"]["SequenceNumber"] = message.sequence_number
-                for name, value in message.message_attributes.items():
-                    msg["MessageAttributes"][name] = {"DataType": value["data_type"]}
-                    if "Binary" in value["data_type"]:
-                        msg["MessageAttributes"][name]["BinaryValue"] = value[
-                            "binary_value"
-                        ]
-                    else:
-                        msg["MessageAttributes"][name]["StringValue"] = value[
-                            "string_value"
-                        ]
 
                 if len(msg["Attributes"]) == 0:
                     msg.pop("Attributes")
@@ -664,7 +654,6 @@ class SQSResponse(BaseResponse):
 
         template = self.response_template(RECEIVE_MESSAGE_RESPONSE)
         return template.render(messages=messages, attributes=attributes)
-
     @jsonify_error
     def list_dead_letter_source_queues(self) -> str:
         request_url = urlparse(self.uri)
