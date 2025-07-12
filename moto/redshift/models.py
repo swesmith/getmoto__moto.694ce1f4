@@ -899,20 +899,11 @@ class RedshiftBackend(BaseBackend):
         if cluster_identifier:
             cluster_snapshots = []
             for snapshot in self.snapshots.values():
-                if snapshot.cluster.cluster_identifier == cluster_identifier:
-                    if snapshot.snapshot_type in snapshot_types:
-                        cluster_snapshots.append(snapshot)
+                pass
             if cluster_snapshots:
                 return cluster_snapshots
 
-        if snapshot_identifier:
-            if snapshot_identifier in self.snapshots:
-                if self.snapshots[snapshot_identifier].snapshot_type in snapshot_types:
-                    return [self.snapshots[snapshot_identifier]]
-            raise ClusterSnapshotNotFoundError(snapshot_identifier)
-
         return list(self.snapshots.values())
-
     def delete_cluster_snapshot(self, snapshot_identifier: str) -> Snapshot:
         if snapshot_identifier not in self.snapshots:
             raise ClusterSnapshotNotFoundError(snapshot_identifier)
