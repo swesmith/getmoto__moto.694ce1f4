@@ -51,13 +51,10 @@ class StateMachineInstance:
         self.loggingConfiguration = loggingConfiguration or {"level": "OFF"}
         self.tracingConfiguration = tracingConfiguration or {"enabled": False}
         self.sm_type = "STANDARD"  # or express
-        self.description: Optional[str] = None
 
 
 class StateMachineVersion(StateMachineInstance, CloudFormationModel):
-    def __init__(
-        self, source: StateMachineInstance, version: int, description: Optional[str]
-    ):
+    def __init__(self, source: StateMachineInstance, version: int):
         version_arn = f"{source.arn}:{version}"
         StateMachineInstance.__init__(
             self,
@@ -71,7 +68,6 @@ class StateMachineVersion(StateMachineInstance, CloudFormationModel):
         )
         self.source_arn = source.arn
         self.version = version
-        self.description = description
 
 
 class StateMachine(StateMachineInstance, CloudFormationModel):
@@ -104,11 +100,9 @@ class StateMachine(StateMachineInstance, CloudFormationModel):
         self.versions: Dict[int, StateMachineVersion] = {}
         self.latest_version: Optional[StateMachineVersion] = None
 
-    def publish(self, description: Optional[str]) -> None:
+    def publish(self) -> None:
         new_version_number = self.latest_version_number + 1
-        new_version = StateMachineVersion(
-            source=self, version=new_version_number, description=description
-        )
+        new_version = StateMachineVersion(source=self, version=new_version_number)
         self.versions[new_version_number] = new_version
         self.latest_version = new_version
         self.latest_version_number = new_version_number
@@ -588,11 +582,9 @@ class StepFunctionBackend(BaseBackend):
         definition: str,
         roleArn: str,
         tags: Optional[List[Dict[str, str]]] = None,
-        publish: Optional[bool] = None,
+        encryptionConfiguration: Optional[Dict[str, Any]] = None,
         loggingConfiguration: Optional[Dict[str, Any]] = None,
         tracingConfiguration: Optional[Dict[str, Any]] = None,
-        encryptionConfiguration: Optional[Dict[str, Any]] = None,
-        version_description: Optional[str] = None,
     ) -> StateMachine:
         self._validate_name(name)
         self._validate_role_arn(roleArn)
@@ -611,7 +603,7 @@ class StepFunctionBackend(BaseBackend):
                 tracingConfiguration,
             )
             if publish:
-                state_machine.publish(description=version_description)
+                state_machine.publish()
             self.state_machines.append(state_machine)
             return state_machine
 
@@ -654,7 +646,6 @@ class StepFunctionBackend(BaseBackend):
         tracing_configuration: Optional[Dict[str, bool]] = None,
         encryption_configuration: Optional[Dict[str, Any]] = None,
         publish: Optional[bool] = None,
-        version_description: Optional[str] = None,
     ) -> StateMachine:
         sm = self.describe_state_machine(arn)
         updates: Dict[str, Any] = {
@@ -669,7 +660,7 @@ class StepFunctionBackend(BaseBackend):
             updates["tracingConfiguration"] = tracing_configuration
         sm.update(**updates)
         if publish:
-            sm.publish(version_description)
+            sm.publish()
         return sm
 
     def start_execution(
