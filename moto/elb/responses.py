@@ -365,10 +365,6 @@ class ELBResponse(BaseResponse):
         if counts and counts[0][1] > 1:
             # We have dupes...
             raise DuplicateTagKeysError(counts[0])
-
-        for tag_key, tag_value in zip(tag_keys, tag_values):
-            elb.add_tag(tag_key, tag_value)
-
     def enable_availability_zones_for_load_balancer(self) -> str:
         params = self._get_params()
         load_balancer_name = params.get("LoadBalancerName")
