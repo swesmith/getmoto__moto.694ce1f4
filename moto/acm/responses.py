@@ -129,11 +129,13 @@ class AWSCertificateManagerResponse(BaseResponse):
     def list_certificates(self) -> str:
         certs = []
         statuses = self._get_param("CertificateStatuses")
-        for cert_bundle in self.acm_backend.list_certificates(statuses):
-            _cert = cert_bundle.describe()["Certificate"]
-            _in_use_by = _cert.pop("InUseBy", [])
-            _cert["InUse"] = bool(_in_use_by)
-            certs.append(_cert)
+        for cert_bundle in self.acm_backend.get_certificates_list(statuses):
+            certs.append(
+                {
+                    "CertificateArn": cert_bundle.arn,
+                    "DomainName": cert_bundle.common_name,
+                }
+            )
 
         result = {"CertificateSummaryList": certs}
         return json.dumps(result)
