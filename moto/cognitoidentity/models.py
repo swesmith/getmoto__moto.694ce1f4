@@ -175,18 +175,6 @@ class CognitoIdentityBackend(BaseBackend):
         """
         return json.dumps(self.pools_identities[identity_pool_id])
 
-    def list_identity_pools(self) -> str:
-        """
-        The MaxResults-parameter has not yet been implemented
-        """
-        return json.dumps(
-            {
-                "IdentityPools": [
-                    json.loads(pool.to_json()) for pool in self.identity_pools.values()
-                ]
-            }
-        )
-
     def delete_identity_pool(self, identity_pool_id: str) -> None:
         self.describe_identity_pool(identity_pool_id)
 
