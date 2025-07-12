@@ -190,11 +190,10 @@ class Pipeline(ManagedState, BaseModel):
         encryption_at_rest_options: Optional[Dict[str, Any]],
     ) -> None:
         if min_units is not None:
-            self.min_units = min_units
+            pass
         if max_units is not None:
-            self.max_units = max_units
+            pass
         if pipeline_configuration_body is not None:
-            self.pipeline_configuration_body_str = pipeline_configuration_body
             self.pipeline_configuration_body = yaml.safe_load(
                 pipeline_configuration_body
             )
@@ -209,7 +208,6 @@ class Pipeline(ManagedState, BaseModel):
         self.service_vpc_endpoints = self._get_service_vpc_endpoints()
         self.status = "UPDATING"
         self.set_last_updated()
-
     def to_dict(self) -> Dict[str, Any]:
         return {
             "PipelineName": self.pipeline_name,
