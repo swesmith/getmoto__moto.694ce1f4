@@ -192,41 +192,43 @@ class AmiBackend:
                     # Will error on unknown (new) regions - just return an empty list here
                     pass
 
-    def create_image(
-        self,
-        instance_id: str,
-        name: str,
-        description: str,
-        tag_specifications: List[Dict[str, Any]],
-    ) -> Ami:
-        # TODO: check that instance exists and pull info from it.
-        ami_id = random_ami_id()
+    def create_image(self, instance_id: str, name: str, description: str,
+        tag_specifications: List[Dict[str, Any]]) -> Ami:
+        """Creates an AMI from an existing EC2 instance."""
+        # Find the instance
         instance = self.get_instance(instance_id)  # type: ignore[attr-defined]
-        tags = []
-        for tag_specification in tag_specifications:
-            resource_type = tag_specification["ResourceType"]
-            if resource_type == "image":
-                tags += tag_specification["Tag"]
-            elif resource_type == "snapshot":
-                raise NotImplementedError()
+        if not instance:
+            raise InvalidAMIIdError(instance_id)
+    
+        # Generate a new AMI ID
+        ami_id = random_ami_id()
+    
+        # Create tags dictionary from tag specifications
+        tags = {}
+        for tag_spec in tag_specifications:
+            if tag_spec.get("ResourceType") == "image":
+                for tag in tag_spec.get("Tags", []):
+                    key = tag.get("Key")
+                    value = tag.get("Value")
+                    if key and value:
+                        tags[key] = value
             else:
-                raise InvalidTaggableResourceType(resource_type)
-
+                raise InvalidTaggableResourceType(tag_spec.get("ResourceType"))
+    
+        # Create the AMI
         ami = Ami(
             self,
             ami_id,
             instance=instance,
-            source_ami=None,
             name=name,
             description=description,
-            owner_id=None,
-            snapshot_description=f"Created by CreateImage({instance_id}) for {ami_id}",
+            tags=tags
         )
-        for tag in tags:
-            ami.add_tag(tag["Key"], tag["Value"])
+    
+        # Add the AMI to the backend
         self.amis[ami_id] = ami
+    
         return ami
-
     def copy_image(
         self,
         source_image_id: str,
