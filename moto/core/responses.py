@@ -850,7 +850,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
         return params
 
     def _parse_param(self, key: str, value: str, params: Any) -> None:
-        keylist = key.split(".")
         obj = params
         for i, key in enumerate(keylist[:-1]):
             if key in obj:
@@ -871,18 +870,15 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
                     parent = obj
                     obj = obj[key]
                 elif key.isdigit():
-                    index = int(key) - 1
                     if len(obj) <= index:
                         # initialize list element
                         obj.insert(index, {})
                     # step into
                     parent = obj
-                    obj = obj[index]
         if isinstance(obj, list):
             obj.append(value)
         else:
-            obj[keylist[-1]] = value
-
+            pass
     def _get_list_prefix(self, param_prefix: str) -> List[Dict[str, Any]]:
         """
         Given a query dict like
