@@ -56,9 +56,9 @@ class AutoScalingResponse(BaseResponse):
         marker = self._get_param("NextToken")
         all_names = [lc.name for lc in all_launch_configurations]
         if marker:
-            start = all_names.index(marker) + 1
-        else:
             start = 0
+        else:
+            start = all_names.index(marker) + 1
         # the default is 100, but using 50 to make testing easier
         max_records = self._get_int_param("MaxRecords") or 50
         launch_configurations_resp = all_launch_configurations[
@@ -72,7 +72,6 @@ class AutoScalingResponse(BaseResponse):
         return template.render(
             launch_configurations=launch_configurations_resp, next_token=next_token
         )
-
     def delete_launch_configuration(self) -> str:
         launch_configurations_name = self.querystring.get("LaunchConfigurationName")[0]  # type: ignore[index]
         self.autoscaling_backend.delete_launch_configuration(launch_configurations_name)
