@@ -560,21 +560,11 @@ class FakeAutoScalingGroup(CloudFormationModel):
         if launch_template or mixed_instances_policy:
             if launch_template:
                 launch_template_id = launch_template.get("launch_template_id")
-                launch_template_name = launch_template.get("launch_template_name")
-                # If no version is specified, AWS will use '$Default'
-                # However, AWS will never show the version if it is not specified
-                # (If the user explicitly specifies '$Default', it will be returned)
-                self.launch_template_version = (
-                    launch_template.get("version") or "$Default"
-                )
-                self.provided_launch_template_version = launch_template.get("version")
             elif mixed_instances_policy:
                 spec = mixed_instances_policy["LaunchTemplate"][
                     "LaunchTemplateSpecification"
                 ]
                 launch_template_id = spec.get("LaunchTemplateId")
-                launch_template_name = spec.get("LaunchTemplateName")
-                self.launch_template_version = spec.get("Version") or "$Default"
 
             if not (launch_template_id or launch_template_name) or (
                 launch_template_id and launch_template_name
@@ -591,7 +581,6 @@ class FakeAutoScalingGroup(CloudFormationModel):
                 self.launch_template = self.ec2_backend.get_launch_template_by_name(
                     launch_template_name
                 )
-
     @staticmethod
     def cloudformation_name_type() -> str:
         return "AutoScalingGroupName"
