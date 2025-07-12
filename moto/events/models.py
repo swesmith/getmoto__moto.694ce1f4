@@ -945,28 +945,6 @@ class EventPattern:
     def get_pattern(self) -> Dict[str, Any]:
         return self._pattern
 
-    def matches_event(self, event: EventMessageType) -> bool:
-        if not self._pattern:
-            return True
-        event = json.loads(json.dumps(event))
-        return self._does_event_match(event, self._pattern)
-
-    def _does_event_match(
-        self, event: EventMessageType, pattern: Dict[str, Any]
-    ) -> bool:
-        items_and_filters = [(event.get(k, UNDEFINED), v) for k, v in pattern.items()]
-        nested_filter_matches = [
-            self._does_event_match(item, nested_filter)  # type: ignore
-            for item, nested_filter in items_and_filters
-            if isinstance(nested_filter, dict)
-        ]
-        filter_list_matches = [
-            self._does_item_match_filters(item, filter_list)
-            for item, filter_list in items_and_filters
-            if isinstance(filter_list, list)
-        ]
-        return all(nested_filter_matches + filter_list_matches)
-
     def _does_item_match_filters(self, item: Any, filters: Any) -> bool:
         allowed_values = [value for value in filters if isinstance(value, str)]
         allowed_values_match = item in allowed_values if allowed_values else True
@@ -1011,7 +989,6 @@ class EventPattern:
 
     def dump(self) -> Optional[str]:
         return self._raw_pattern
-
 
 class EventPatternParser:
     def __init__(self, pattern: Optional[str]):
