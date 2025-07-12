@@ -147,15 +147,9 @@ if TYPE_CHECKING:
     from moto.support.models import SupportBackend
     from moto.swf.models import SWFBackend
     from moto.textract.models import TextractBackend
-    from moto.timestreaminfluxdb.models import TimestreamInfluxDBBackend
     from moto.timestreamquery.models import TimestreamQueryBackend
     from moto.timestreamwrite.models import TimestreamWriteBackend
     from moto.transcribe.models import TranscribeBackend
-    from moto.transfer.models import TransferBackend
-    from moto.wafv2.models import WAFV2Backend
-    from moto.workspaces.models import WorkSpacesBackend
-    from moto.workspacesweb.models import WorkSpacesWebBackend
-    from moto.xray.models import XRayBackend
 
 
 ALT_SERVICE_NAMES = {
@@ -333,15 +327,9 @@ SERVICE_NAMES = Union[
     "Literal['support']",
     "Literal['swf']",
     "Literal['textract']",
-    "Literal['timestream-influxdb']",
     "Literal['timestream-query']",
     "Literal['timestream-write']",
     "Literal['transcribe']",
-    "Literal['transfer']",
-    "Literal['wafv2']",
-    "Literal['workspaces']",
-    "Literal['workspaces-web']",
-    "Literal['xray']",
 ]
 
 
@@ -743,10 +731,6 @@ def get_backend(name: "Literal['swf']") -> "BackendDict[SWFBackend]": ...
 def get_backend(name: "Literal['textract']") -> "BackendDict[TextractBackend]": ...
 @overload
 def get_backend(
-    name: "Literal['timestream-influxdb']",
-) -> "BackendDict[TimestreamInfluxDBBackend]": ...
-@overload
-def get_backend(
     name: "Literal['timestream-query']",
 ) -> "BackendDict[TimestreamQueryBackend]": ...
 @overload
@@ -755,20 +739,6 @@ def get_backend(
 ) -> "BackendDict[TimestreamWriteBackend]": ...
 @overload
 def get_backend(name: "Literal['transcribe']") -> "BackendDict[TranscribeBackend]": ...
-@overload
-def get_backend(name: "Literal['transfer']") -> "BackendDict[TransferBackend]": ...
-@overload
-def get_backend(name: "Literal['wafv2']") -> "BackendDict[WAFV2Backend]": ...
-@overload
-def get_backend(name: "Literal['workspaces']") -> "BackendDict[WorkSpacesBackend]": ...
-@overload
-def get_backend(
-    name: "Literal['workspaces-web']",
-) -> "BackendDict[WorkSpacesWebBackend]": ...
-@overload
-def get_backend(name: "Literal['xray']") -> "BackendDict[XRayBackend]": ...
-@overload
-def get_backend(name: "Literal['s3tables']") -> "BackendDict[S3TablesBackend]": ...
 
 
 def get_backend(name: SERVICE_NAMES) -> "BackendDict[SERVICE_BACKEND]":
