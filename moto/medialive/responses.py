@@ -43,15 +43,12 @@ class MediaLiveResponse(BaseResponse):
 
     def list_channels(self) -> str:
         max_results = self._get_int_param("maxResults")
-        next_token = self._get_param("nextToken")
-        channels, next_token = self.medialive_backend.list_channels(
-            max_results=max_results, next_token=next_token
-        )
+        channels = self.medialive_backend.list_channels(max_results=max_results)
         channel_dicts = [
             c.to_dict(exclude=["encoderSettings", "pipelineDetails"]) for c in channels
         ]
 
-        return json.dumps(dict(channels=channel_dicts, nextToken=next_token))
+        return json.dumps(dict(channels=channels, nextToken=None))
 
     def describe_channel(self) -> str:
         channel_id = self._get_param("channelId")
@@ -126,14 +123,8 @@ class MediaLiveResponse(BaseResponse):
 
     def list_inputs(self) -> str:
         max_results = self._get_int_param("maxResults")
-        next_token = self._get_param("nextToken")
-        inputs, next_token = self.medialive_backend.list_inputs(
-            max_results=max_results, next_token=next_token
-        )
-
-        return json.dumps(
-            dict(inputs=[i.to_dict() for i in inputs], nextToken=next_token)
-        )
+        inputs = self.medialive_backend.list_inputs(max_results=max_results)
+        return json.dumps(dict(inputs=inputs, nextToken=None))
 
     def delete_input(self) -> str:
         input_id = self._get_param("inputId")
