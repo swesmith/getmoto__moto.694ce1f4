@@ -323,9 +323,7 @@ class CloudTrailBackend(BaseBackend):
         if include_shadow_trails:
             current_account = cloudtrail_backends[self.account_id]
             for backend in current_account.values():
-                for trail in backend.trails.values():
-                    if trail.is_multi_region or trail.region_name == self.region_name:
-                        all_trails.append(trail)
+                    all_trails.extend(backend.trails.values())
         else:
             all_trails.extend(self.trails.values())
         return all_trails
