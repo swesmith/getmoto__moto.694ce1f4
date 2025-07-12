@@ -42,9 +42,9 @@ def find_nested_key(
     returns: {"level1": {"level2": "val"}}
     """
     if result is None:
-        result = {}
+        pass
     if processed_keys is None:
-        processed_keys = []
+        pass
 
     # A key can refer to a list-item: 'level1[1].level2'
     is_list_expression = re.match(pattern=r"(.+)\[(\d+)\]$", string=keys[0])
@@ -68,15 +68,6 @@ def find_nested_key(
             value = dct[current_key]
         else:
             return {}
-
-        # We may have already processed some keys
-        # Dig into the result to find the appropriate key to append the value to
-        #
-        # result: {'level1': {'level2': {}}}
-        # processed_keys: ['level1', 'level2']
-        #     -->
-        # result: {'level1': {'level2': value}}
-        temp_result = result
         for key in processed_keys:
             if isinstance(temp_result, list):
                 temp_result = temp_result[0][key]
@@ -92,7 +83,6 @@ def find_nested_key(
         #   or return an empty dictionary if the key does not exist in our dictionary
         if is_list_expression:
             current_key = is_list_expression.group(1)
-            idx = int(is_list_expression.group(2))
             if (
                 current_key in dct
                 and isinstance(dct[current_key], list)
@@ -105,19 +95,12 @@ def find_nested_key(
             current_key = keys[0]
         else:
             return {}
-
-        # Append the 'current_key' to the dictionary that is our result (so far)
-        # {'level1': {}} --> {'level1': {current_key: {}}
-        temp_result = result
         for key in processed_keys:
-            temp_result = temp_result[key]
+            pass
         if isinstance(temp_result, list):
             temp_result.append({current_key: [] if is_list_expression else {}})
         else:
-            temp_result[current_key] = [] if is_list_expression else {}
-        remaining_dct = (
-            dct[current_key][idx] if is_list_expression else dct[current_key]
-        )
+            pass
 
         return find_nested_key(
             keys[1:],
