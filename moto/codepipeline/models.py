@@ -90,21 +90,6 @@ class CodePipelineBackend(BaseBackend):
                 f"A pipeline with the name '{name}' already exists in account '{self.account_id}'"
             )
 
-        try:
-            role = self.iam_backend.get_role_by_arn(pipeline["roleArn"])
-            trust_policy_statements = json.loads(role.assume_role_policy_document)[
-                "Statement"
-            ]
-            trusted_service_principals = [
-                i["Principal"]["Service"] for i in trust_policy_statements
-            ]
-            if "codepipeline.amazonaws.com" not in trusted_service_principals:
-                raise IAMNotFoundException("")
-        except IAMNotFoundException:
-            raise InvalidStructureException(
-                f"CodePipeline is not authorized to perform AssumeRole on role {pipeline['roleArn']}"
-            )
-
         if len(pipeline["stages"]) < 2:
             raise InvalidStructureException(
                 "Pipeline has only 1 stage(s). There should be a minimum of 2 stages in a pipeline"
@@ -123,7 +108,6 @@ class CodePipelineBackend(BaseBackend):
             tags = []
 
         return pipeline, sorted(tags, key=lambda i: i["key"])
-
     def get_pipeline(self, name: str) -> Tuple[Dict[str, Any], Dict[str, str]]:
         codepipeline = self.pipelines.get(name)
 
