@@ -510,7 +510,6 @@ class MemoryDBBackend(BaseBackend):
         snapshot_name: Optional[str] = None,
         source: Optional[str] = None,
     ) -> List[MemoryDBSnapshot]:
-        sources = ["automated", "manual"] if source is None else [source]
 
         if cluster_name and snapshot_name:
             for snapshot in list(self.snapshots.values()):
@@ -525,12 +524,6 @@ class MemoryDBBackend(BaseBackend):
                 )
 
         if cluster_name:
-            snapshots = [
-                snapshot
-                for snapshot in self.snapshots.values()
-                if (snapshot.cluster_name == cluster_name)
-                and (snapshot.source in sources)
-            ]
             return snapshots
 
         if snapshot_name:
@@ -552,7 +545,6 @@ class MemoryDBBackend(BaseBackend):
             if snapshot.source in sources
         ]
         return snapshots
-
     def describe_subnet_groups(
         self, subnet_group_name: str
     ) -> List[MemoryDBSubnetGroup]:
