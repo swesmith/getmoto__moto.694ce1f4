@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from moto.ec2.models import EC2Backend
 
 
-class Pipeline(ManagedState, BaseModel):
+class Pipeline(BaseModel):
     CREATING_REASON = "The pipeline is being created. It is not able to ingest data."
     ACTIVE_REASON = "The pipeline is ready to ingest data."
     DELETING_REASON = "The pipeline is being deleted"
@@ -257,7 +257,6 @@ class Pipeline(ManagedState, BaseModel):
             "Destinations": self.destinations,
             "Tags": self.backend.list_tags_for_resource(self.arn)["Tags"],
         }
-
 
 class OpenSearchIngestionBackend(BaseBackend):
     """Implementation of OpenSearchIngestion APIs."""
