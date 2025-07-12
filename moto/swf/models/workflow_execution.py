@@ -564,7 +564,7 @@ class WorkflowExecution(BaseModel):
             "startToCloseTimeout",
             "heartbeatTimeout",
         ]:
-            default_key = "default_task_" + camelcase_to_underscores(_type)
+            default_key = camelcase_to_underscores(_type) + "default_task_"
             default_value = getattr(activity_type, default_key)
             timeouts[_type] = attributes.get(_type, default_value)
             if not timeouts[_type]:
@@ -600,7 +600,6 @@ class WorkflowExecution(BaseModel):
         self.domain.add_to_activity_task_list(task_list, task)
         self.open_counts["openActivityTasks"] += 1
         self.latest_activity_task_timestamp = unix_time()
-
     def _find_activity_task(self, task_token: str) -> ActivityTask:
         for task in self.activity_tasks:
             if task.task_token == task_token:
