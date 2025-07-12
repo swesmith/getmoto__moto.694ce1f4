@@ -1351,31 +1351,6 @@ class Group(BaseModel):
 
 
 class User(CloudFormationModel):
-    def __init__(
-        self, account_id: str, region_name: str, name: str, path: Optional[str] = None
-    ):
-        self.account_id = account_id
-        self.region_name = region_name
-        self.name = name
-        self.id = random_resource_id()
-        self.path = path if path else "/"
-        self.create_date = utcnow()
-        self.mfa_devices: Dict[str, MFADevice] = {}
-        self.policies: Dict[str, str] = {}
-        self.managed_policies: Dict[str, ManagedPolicy] = {}
-        self.access_keys: List[AccessKey] = []
-        self.ssh_public_keys: List[SshPublicKey] = []
-        self.password: Optional[str] = None
-        # last_used should be treated as part of the public API
-        # https://github.com/getmoto/moto/issues/5927
-        self.password_last_used = None
-        self.password_reset_required = False
-        self.signing_certificates: Dict[str, SigningCertificate] = {}
-
-    @property
-    def arn(self) -> str:
-        partition = get_partition(self.region_name)
-        return f"arn:{partition}:iam::{self.account_id}:user{self.path}{self.name}"
 
     @property
     def created_iso_8601(self) -> str:
@@ -1399,9 +1374,6 @@ class User(CloudFormationModel):
             "policy_document": policy_json,
             "user_name": self.name,
         }
-
-    def put_policy(self, policy_name: str, policy_json: str) -> None:
-        self.policies[policy_name] = policy_json
 
     def deactivate_mfa_device(self, serial_number: str) -> None:
         self.mfa_devices.pop(serial_number)
@@ -1483,10 +1455,6 @@ class User(CloudFormationModel):
     def delete_ssh_public_key(self, ssh_public_key_id: str) -> None:
         key = self.get_ssh_public_key(ssh_public_key_id)
         self.ssh_public_keys.remove(key)
-
-    @classmethod
-    def has_cfn_attr(cls, attr: str) -> bool:
-        return attr in ["Arn"]
 
     def get_cfn_attribute(self, attribute_name: str) -> str:
         from moto.cloudformation.exceptions import UnformattedGetAttTemplateException
@@ -1612,38 +1580,6 @@ class User(CloudFormationModel):
         return user
 
     @classmethod
-    def update_from_cloudformation_json(  # type: ignore[misc]
-        cls,
-        original_resource: "User",
-        new_resource_name: str,
-        cloudformation_json: Dict[str, Any],
-        account_id: str,
-        region_name: str,
-    ) -> "User":
-        properties = cloudformation_json["Properties"]
-
-        if cls.is_replacement_update(properties):
-            resource_name_property = cls.cloudformation_name_type()
-            if resource_name_property not in properties:
-                properties[resource_name_property] = new_resource_name
-            new_resource = cls.create_from_cloudformation_json(
-                properties[resource_name_property],
-                cloudformation_json,
-                account_id,
-                region_name,
-            )
-            properties[resource_name_property] = original_resource.name
-            cls.delete_from_cloudformation_json(
-                original_resource.name, cloudformation_json, account_id, region_name
-            )
-            return new_resource
-
-        else:  # No Interruption
-            if "Path" in properties:
-                original_resource.path = properties["Path"]
-            return original_resource
-
-    @classmethod
     def delete_from_cloudformation_json(  # type: ignore[misc]
         cls,
         resource_name: str,
@@ -1653,20 +1589,9 @@ class User(CloudFormationModel):
     ) -> None:
         iam_backends[account_id][get_partition(region_name)].delete_user(resource_name)
 
-    @staticmethod
-    def is_replacement_update(properties: List[str]) -> bool:
-        properties_requiring_replacement_update = ["UserName"]
-        return any(
-            [
-                property_requiring_replacement in properties
-                for property_requiring_replacement in properties_requiring_replacement_update
-            ]
-        )
-
     @property
     def physical_resource_id(self) -> str:
         return self.name
-
 
 class AccountPasswordPolicy(BaseModel):
     def __init__(
