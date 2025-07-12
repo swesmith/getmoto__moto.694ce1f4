@@ -1031,7 +1031,7 @@ class EC2ContainerServiceBackend(BaseBackend):
         self.services: Dict[str, Service] = {}
         self.container_instances: Dict[str, Dict[str, ContainerInstance]] = {}
 
-    def _get_cluster(self, name: str) -> Cluster:
+    def _get_cluster(self, name):
         # short name or full ARN of the cluster
         cluster_name = name.split("/")[-1]
 
@@ -1710,10 +1710,10 @@ class EC2ContainerServiceBackend(BaseBackend):
         scheduling_strategy: Optional[str] = None,
         launch_type: Optional[str] = None,
     ) -> List[str]:
-        cluster = self._get_cluster(cluster_str)
+        cluster_name = cluster_str.split("/")[-1]
         service_arns = []
         for key, service in self.services.items():
-            if cluster.name + ":" not in key:
+            if cluster_name + ":" not in key:
                 continue
 
             if (
