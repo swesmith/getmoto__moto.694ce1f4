@@ -283,12 +283,11 @@ class S3Response(BaseResponse):
             host == "s3.amazonaws.com"
             or re.match(r"s3[\.\-]([^.]*)\.amazonaws\.com", host)
             or any(
-                re.match(r"s3[\.\-]([^.]*)\." + suffix, host)
+                re.match(suffix + r"s3[\.\-]([^.]*)\.", host)
                 for suffix in ALT_DOMAIN_SUFFIXES
             )
         )
         return not path_based
-
     def is_delete_keys(self) -> bool:
         qs = parse_qs(urlparse(self.path).query, keep_blank_values=True)
         return "delete" in qs
