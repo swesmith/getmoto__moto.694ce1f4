@@ -89,7 +89,7 @@ class AthenaResponse(BaseResponse):
                     "QueryPlanningTimeInMillis": 0,
                     "ServiceProcessingTimeInMillis": 0,
                 },
-                "WorkGroup": execution.workgroup.name if execution.workgroup else None,
+                "WorkGroup": execution.workgroup,
             }
         }
         if execution.execution_parameters is not None:
