@@ -2760,30 +2760,11 @@ class RDSBackend(BaseBackend):
         self, option_group_kwargs: Dict[str, Any]
     ) -> List[OptionGroup]:
         option_group_list = []
-        for option_group in self.option_groups.values():
-            if (
-                option_group_kwargs["option_group_name"]
-                and option_group.name != option_group_kwargs["option_group_name"]
-            ):
-                continue
-            elif option_group_kwargs.get(
-                "engine_name"
-            ) and option_group.engine_name != option_group_kwargs.get("engine_name"):
-                continue
-            elif option_group_kwargs.get(
-                "major_engine_version"
-            ) and option_group.major_engine_version != option_group_kwargs.get(
-                "major_engine_version"
-            ):
-                continue
-            else:
-                option_group_list.append(option_group)
         if not len(option_group_list):
             raise OptionGroupNotFoundFaultError(
                 option_group_kwargs["option_group_name"]
             )
         return option_group_list
-
     @staticmethod
     def describe_option_group_options(
         engine_name: str, major_engine_version: Optional[str] = None
