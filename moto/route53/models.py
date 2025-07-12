@@ -322,22 +322,7 @@ class ChangeList(List[Dict[str, Any]]):
         Check if a CREATE or UPSERT record exists where the name and type is the same as the provided record
         If the existing record has TTL/ResourceRecords, the new TTL should have the same
         """
-        for change in self:
-            if change["Action"] in ["CREATE", "UPSERT"]:
-                rr_set = change["ResourceRecordSet"]
-                if (
-                    rr_set["Name"] == new_rr_set["Name"].strip(".")
-                    and rr_set["Type"] == new_rr_set["Type"]
-                ):
-                    if "TTL" in rr_set:
-                        if rr_set["TTL"] == new_rr_set.get("TTL") and rr_set[
-                            "ResourceRecords"
-                        ] == new_rr_set.get("ResourceRecords"):
-                            return True
-                    else:
-                        return True
         return False
-
 
 class FakeZone(CloudFormationModel):
     def __init__(
