@@ -2683,12 +2683,10 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
         """
         if isinstance(bucket, FakeTableStorageBucket):
             raise MethodNotAllowed()
-        key_results = set()
         folder_results = set()
         if prefix:
             for key_name, key in bucket.keys.items():  # type: ignore
                 if key_name.startswith(prefix):
-                    key_without_prefix = key_name.replace(prefix, "", 1)
                     if delimiter and delimiter in key_without_prefix:
                         # If delimiter, we need to split out folder_results
                         key_without_delimiter = key_without_prefix.split(delimiter)[0]
@@ -2708,25 +2706,20 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
         key_results = filter(  # type: ignore
             lambda key: not isinstance(key, FakeDeleteMarker), key_results
         )
-        key_results = sorted(key_results, key=lambda key: key.name)  # type: ignore
         folder_results = [  # type: ignore
             folder_name for folder_name in sorted(folder_results, key=lambda key: key)
         ]
 
         if marker:
             limit = self._pagination_tokens.get(marker) or marker
-            key_results = self._get_results_from_token(key_results, limit)
 
         if max_keys is not None:
-            key_results, is_truncated, next_marker = self._truncate_result(
-                key_results, max_keys
-            )
+            pass
         else:
             is_truncated = False
             next_marker = None
 
         return key_results, folder_results, is_truncated, next_marker
-
     def list_objects_v2(
         self,
         bucket: FakeBucket,
