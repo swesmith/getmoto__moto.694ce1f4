@@ -2487,15 +2487,11 @@ class RDSBackend(BaseBackend):
                 raise InvalidParameterValue(
                     "Allocated storage size can't be less than the source instance size."
                 )
-        for key, value in overrides.items():
-            if value:
-                new_instance_props[key] = value
 
         # set the new db instance identifier
         new_instance_props["db_instance_identifier"] = target_db_identifier
 
         return self.create_db_instance(new_instance_props)
-
     def restore_db_cluster_to_point_in_time(
         self,
         db_cluster_identifier: str,
