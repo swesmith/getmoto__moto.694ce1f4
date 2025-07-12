@@ -2036,7 +2036,6 @@ class S3Response(BaseResponse):
         )
 
         response_headers: Dict[str, Any] = {}
-        version_id = query.get("versionId", [None])[0]
         if version_id and not self.backend.get_bucket(bucket_name).is_versioned:
             return 400, response_headers, ""
 
@@ -2045,7 +2044,6 @@ class S3Response(BaseResponse):
             part_number = int(part_number)
 
         if_modified_since = headers.get("If-Modified-Since", None)
-        if_match = headers.get("If-Match", None)
         if_none_match = headers.get("If-None-Match", None)
         if_unmodified_since = headers.get("If-Unmodified-Since", None)
 
@@ -2060,7 +2058,6 @@ class S3Response(BaseResponse):
                 "content-type": "application/xml",
             }
             if version_id:
-                headers["allow"] = "DELETE"
                 return 405, headers, "Method Not Allowed"
             else:
                 headers["x-amz-version-id"] = exc.marker.version_id
@@ -2078,7 +2075,6 @@ class S3Response(BaseResponse):
                 return 412, response_headers, ""
 
             if if_modified_since:
-                if_modified_since = str_to_rfc_1123_datetime(if_modified_since)
                 if key.last_modified.replace(microsecond=0) <= if_modified_since:
                     return 304, response_headers, "Not Modified"
             if if_none_match and key.etag == if_none_match:
@@ -2100,7 +2096,6 @@ class S3Response(BaseResponse):
             return 200, response_headers, ""
         else:
             return 404, response_headers, ""
-
     def _process_lock_config_from_body(self) -> Dict[str, Any]:
         try:
             return self._lock_config_from_body()
