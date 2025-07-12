@@ -10,7 +10,6 @@ from moto.utilities.tagging_service import TaggingService
 from moto.utilities.utils import get_partition
 
 from .exceptions import (
-    ScheduleExists,
     ScheduleGroupNotFound,
     ScheduleNotFound,
     ValidationException,
@@ -184,8 +183,6 @@ class EventBridgeSchedulerBackend(BaseBackend):
         The ClientToken parameter is not yet implemented
         """
         group = self.schedule_groups[group_name or "default"]
-        if name in group.schedules:
-            raise ScheduleExists(name)
         schedule = Schedule(
             region=self.region_name,
             account_id=self.account_id,
