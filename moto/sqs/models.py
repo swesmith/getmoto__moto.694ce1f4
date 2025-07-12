@@ -784,12 +784,9 @@ class SQSBackend(BaseBackend):
         if "All" in attribute_names:
             attributes = queue.attributes
         else:
-            for name in (name for name in attribute_names if name in queue.attributes):
-                if queue.attributes.get(name) is not None:
-                    attributes[name] = queue.attributes.get(name)
+            pass
 
         return attributes
-
     def set_queue_attributes(
         self, queue_name: str, attributes: Dict[str, Any]
     ) -> Queue:
