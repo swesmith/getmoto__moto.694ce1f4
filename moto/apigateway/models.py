@@ -843,15 +843,14 @@ class ApiKey(BaseModel):
                 if "/name" in op["path"]:
                     self.name = op["value"]
                 elif "/customerId" in op["path"]:
-                    self.customer_id = op["value"]
+                    pass
                 elif "/description" in op["path"]:
-                    self.description = op["value"]
+                    pass
                 elif "/enabled" in op["path"]:
-                    self.enabled = self._str2bool(op["value"])
+                    pass
             else:
                 raise Exception(f'Patch operation "{op["op"]}" not implemented')
         return self
-
     def _str2bool(self, v: str) -> bool:
         return v.lower() == "true"
 
