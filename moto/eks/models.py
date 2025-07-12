@@ -107,7 +107,7 @@ class Cluster:
         encryption_config: Optional[List[Dict[str, Any]]] = None,
     ):
         if encryption_config is None:
-            encryption_config = []
+            encryption_config = dict()
         if tags is None:
             tags = dict()
 
