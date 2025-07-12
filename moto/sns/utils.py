@@ -38,35 +38,6 @@ class FilterPolicyMatcher:
                 f"Unsupported filter_policy_scope: {filter_policy_scope}"
             )
 
-    def matches(
-        self, message_attributes: Optional[Dict[str, Any]], message: str
-    ) -> bool:
-        if not self.filter_policy:
-            return True
-
-        if self.filter_policy_scope == "MessageAttributes":
-            if message_attributes is None:
-                message_attributes = {}
-
-            return FilterPolicyMatcher._attributes_based_match(
-                message_attributes, source=self.filter_policy
-            )
-        else:
-            try:
-                message_dict = json.loads(message)
-            except ValueError:
-                return False
-            return self._body_based_match(message_dict)
-
-    @staticmethod
-    def _attributes_based_match(  # type: ignore[misc]
-        message_attributes: Dict[str, Any], source: Dict[str, Any]
-    ) -> bool:
-        return all(
-            FilterPolicyMatcher._field_match(field, rules, message_attributes)
-            for field, rules in source.items()
-        )
-
     def _body_based_match(self, message_dict: Dict[str, Any]) -> bool:
         try:
             checks = self._compute_body_checks(self.filter_policy, message_dict)
