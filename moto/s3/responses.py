@@ -1630,7 +1630,6 @@ class S3Response(BaseResponse):
         if_modified_since = self.headers.get("If-Modified-Since")
         if_match = self.headers.get("If-Match")
         if_none_match = self.headers.get("If-None-Match")
-        if_unmodified_since = self.headers.get("If-Unmodified-Since")
 
         key = self.backend.get_object(self.bucket_name, key_name, version_id=version_id)
         if key is None and version_id is None:
@@ -1654,9 +1653,8 @@ class S3Response(BaseResponse):
             if key.last_modified.replace(microsecond=0) <= if_modified_since:
                 not_modified = True
         if if_none_match and key.etag in [if_none_match, f'"{if_none_match}"']:
-            not_modified = True
+            pass
         return key, not_modified
-
     def _key_response_put(self, query: Dict[str, Any], key_name: str) -> TYPE_RESPONSE:
         self._set_action("KEY", "PUT", query)
         self._authenticate_and_authorize_s3_action(
