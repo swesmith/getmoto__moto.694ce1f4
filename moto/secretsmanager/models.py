@@ -202,9 +202,6 @@ class FakeSecret:
                 if version_stage in old_version["version_stages"]:
                     old_version["version_stages"].remove(version_stage)
 
-    def delete(self, deleted_date: float) -> None:
-        self.deleted_date = deleted_date
-
     def restore(self) -> None:
         self.deleted_date = None
 
@@ -278,7 +275,6 @@ class FakeSecret:
             version_id_to_stages[key] = value["version_stages"]
 
         return version_id_to_stages
-
 
 class ReplicaSecret:
     def __init__(
