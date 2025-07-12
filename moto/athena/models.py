@@ -88,12 +88,7 @@ class DataCatalog(TaggableResourceMixin, BaseModel):
         tags: List[Dict[str, str]],
     ):
         self.region_name = athena_backend.region_name
-        super().__init__(
-            athena_backend.account_id,
-            self.region_name,
-            f"datacatalog/{name}",
-            tags,
-        )
+        super().__init__(athena_backend.account_id, self.region_name, f"datacatalog/{name}", tags)
         self.athena_backend = athena_backend
         self.name = name
         self.type = catalog_type
@@ -186,7 +181,6 @@ class AthenaBackend(BaseBackend):
         self.work_groups: Dict[str, WorkGroup] = {}
         self.executions: Dict[str, Execution] = {}
         self.named_queries: Dict[str, NamedQuery] = {}
-        self.data_catalogs: Dict[str, DataCatalog] = {}
         self.query_results: Dict[str, QueryResults] = {}
         self.query_results_queue: List[QueryResults] = []
         self.prepared_statements: Dict[str, PreparedStatement] = {}
@@ -386,39 +380,6 @@ class AthenaBackend(BaseBackend):
 
     def get_named_query(self, query_id: str) -> Optional[NamedQuery]:
         return self.named_queries[query_id] if query_id in self.named_queries else None
-
-    def list_data_catalogs(self) -> List[Dict[str, str]]:
-        return [
-            {"CatalogName": dc.name, "Type": dc.type}
-            for dc in self.data_catalogs.values()
-        ]
-
-    def get_data_catalog(self, name: str) -> Optional[Dict[str, str]]:
-        if name not in self.data_catalogs:
-            return None
-        dc = self.data_catalogs[name]
-        return {
-            "Name": dc.name,
-            "Description": dc.description,
-            "Type": dc.type,
-            "Parameters": dc.parameters,
-        }
-
-    def create_data_catalog(
-        self,
-        name: str,
-        catalog_type: str,
-        description: str,
-        parameters: str,
-        tags: List[Dict[str, str]],
-    ) -> Optional[DataCatalog]:
-        if name in self.data_catalogs:
-            return None
-        data_catalog = DataCatalog(
-            self, name, catalog_type, description, parameters, tags
-        )
-        self.data_catalogs[name] = data_catalog
-        return data_catalog
 
     @paginate(pagination_model=PAGINATION_MODEL)
     def list_named_queries(self, work_group: str) -> List[str]:
