@@ -104,28 +104,6 @@ class DataSyncBackend(BaseBackend):
         self.tasks: Dict[str, Task] = OrderedDict()
         self.task_executions: Dict[str, TaskExecution] = OrderedDict()
 
-    def create_location(
-        self, location_uri: str, typ: str, metadata: Dict[str, Any]
-    ) -> str:
-        """
-        # AWS DataSync allows for duplicate LocationUris
-        for arn, location in self.locations.items():
-            if location.uri == location_uri:
-                raise Exception('Location already exists')
-        """
-        if not typ:
-            raise Exception("Location type must be specified")
-        self.arn_counter = self.arn_counter + 1
-        location = Location(
-            location_uri,
-            region_name=self.region_name,
-            arn_counter=self.arn_counter,
-            metadata=metadata,
-            typ=typ,
-        )
-        self.locations[location.arn] = location
-        return location.arn
-
     def _get_location(self, location_arn: str, typ: str) -> Location:
         if location_arn not in self.locations:
             raise InvalidRequestException(f"Location {location_arn} is not found.")
@@ -202,16 +180,5 @@ class DataSyncBackend(BaseBackend):
             return self.task_executions[task_execution_arn]
         else:
             raise InvalidRequestException
-
-    def cancel_task_execution(self, task_execution_arn: str) -> None:
-        if task_execution_arn in self.task_executions:
-            task_execution = self.task_executions[task_execution_arn]
-            task_execution.cancel()
-            task_arn = task_execution.task_arn
-            self.tasks[task_arn].current_task_execution_arn = None
-            self.tasks[task_arn].status = "AVAILABLE"
-            return
-        raise InvalidRequestException(f"Sync task {task_execution_arn} is not found.")
-
 
 datasync_backends = BackendDict(DataSyncBackend, "datasync")
