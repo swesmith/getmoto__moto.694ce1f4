@@ -7,7 +7,7 @@ from moto.s3 import s3_backends
 from moto.s3.models import S3Backend
 
 
-class S3ConfigQuery(ConfigQueryModel[S3Backend]):
+class S3ConfigQuery():
     def list_config_service_resources(
         self,
         account_id: str,
@@ -132,6 +132,5 @@ class S3ConfigQuery(ConfigQueryModel[S3Backend]):
                 config_data["supplementaryConfiguration"][field] = json.dumps(value)
 
         return config_data
-
 
 s3_config_query = S3ConfigQuery(s3_backends)
