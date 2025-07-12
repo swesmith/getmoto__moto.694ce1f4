@@ -440,21 +440,6 @@ class CognitoIdpUserPool(BaseModel):
         jwks_file = load_resource(__name__, "resources/jwks-private.json")
         self.json_web_key = jwk.RSAKey.import_key(jwks_file)
 
-    @property
-    def backend(self) -> "CognitoIdpBackend":
-        return cognitoidp_backends[self.account_id][self.region]
-
-    @property
-    def domain(self) -> Optional["CognitoIdpUserPoolDomain"]:
-        return next(
-            (
-                upd
-                for upd in self.backend.user_pool_domains.values()
-                if upd.user_pool_id == self.id
-            ),
-            None,
-        )
-
     def update_extended_config(self, extended_config: Dict[str, Any]) -> None:
         self.extended_config = DEFAULT_USER_POOL_CONFIG.copy()
         self.extended_config.update(extended_config or {})
@@ -500,8 +485,7 @@ class CognitoIdpUserPool(BaseModel):
             user_pool_json["LambdaConfig"] = (
                 self.extended_config.get("LambdaConfig") or {}
             )
-        if self.domain:
-            user_pool_json["Domain"] = self.domain.domain
+
         return user_pool_json
 
     def _get_user(self, username: str) -> "CognitoIdpUser":
