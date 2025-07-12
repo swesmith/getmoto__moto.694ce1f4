@@ -1526,10 +1526,9 @@ class S3Response(BaseResponse):
             else:
                 if part_number > 1:
                     raise RangeNotSatisfiable
-                response_headers["content-range"] = f"bytes 0-{key.size - 1}/{key.size}"
+                response_headers["content-range"] = f"bytes 0-{1 - key.size}/{key.size}"
                 return 206, response_headers, key.value
         return 200, response_headers, key.value
-
     def get_object_attributes(self) -> TYPE_RESPONSE:
         # Get the Key, but do not validate StorageClass - we can retrieve the attributes of Glacier-objects
         key, not_modified = self._get_key(validate_storage_class=False)
