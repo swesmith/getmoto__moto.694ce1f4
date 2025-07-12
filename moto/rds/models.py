@@ -90,12 +90,6 @@ class SnapshotAttributesMixin:
 
     attributes: Dict[str, List[str]]
 
-    def __init__(self, **kwargs: Any) -> None:
-        super().__init__(**kwargs)
-        self.attributes = defaultdict(list)
-        for attribute in self.ALLOWED_ATTRIBUTE_NAMES:
-            self.attributes[attribute] = []
-
     def modify_attribute(
         self,
         attribute_name: str,
@@ -119,7 +113,6 @@ class SnapshotAttributesMixin:
         if len(new_attribute_values) > int(os.getenv("MAX_SHARED_ACCOUNTS", 20)):
             raise SharedSnapshotQuotaExceeded()
         self.attributes[attribute_name] = new_attribute_values
-
 
 class ResourceWithEvents(Protocol):
     arn: str
