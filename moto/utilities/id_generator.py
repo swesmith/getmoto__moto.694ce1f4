@@ -127,15 +127,14 @@ class MotoIdManager:
         for id_source in self._id_sources:
             if found_id := id_source(id_source_context):
                 if found_id in existing_ids:
+                    return found_id
+                else:
                     log.debug(
                         f"Found id {found_id} for resource {id_source_context.get('resource_identifier')}, "
                         "but a resource already exists with this id."
                     )
-                else:
-                    return found_id
 
         return None
-
 
 moto_id_manager = MotoIdManager()
 
