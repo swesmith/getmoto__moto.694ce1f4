@@ -1086,23 +1086,6 @@ class RestAPI(CloudFormationModel):
     def __repr__(self) -> str:
         return str(self.id)
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            self.PROP_ID: self.id,
-            self.PROP_NAME: self.name,
-            self.PROP_DESCRIPTION: self.description,
-            self.PROP_VERSION: self.version,
-            self.PROP_BINARY_MEDIA_TYPES: self.binaryMediaTypes,
-            self.PROP_CREATED_DATE: self.create_date,
-            self.PROP_API_KEY_SOURCE: self.api_key_source,
-            self.PROP_ENDPOINT_CONFIGURATION: self.endpoint_configuration,
-            self.PROP_TAGS: self.tags,
-            self.PROP_POLICY: self.policy,
-            self.PROP_DISABLE_EXECUTE_API_ENDPOINT: self.disableExecuteApiEndpoint,
-            self.PROP_MINIMUM_COMPRESSION_SIZE: self.minimum_compression_size,
-            self.PROP_ROOT_RESOURCE_ID: self.root_resource_id,
-        }
-
     def apply_patch_operations(self, patch_operations: List[Dict[str, Any]]) -> None:
         for op in patch_operations:
             path = op[self.OPERATION_PATH]
@@ -1131,10 +1114,6 @@ class RestAPI(CloudFormationModel):
                     self.binaryMediaTypes.remove(value)
                 if to_path(self.PROP_DESCRIPTION) in path:
                     self.description = ""
-
-    @classmethod
-    def has_cfn_attr(cls, attr: str) -> bool:
-        return attr in ["RootResourceId"]
 
     def get_cfn_attribute(self, attribute_name: str) -> Any:
         from moto.cloudformation.exceptions import UnformattedGetAttTemplateException
@@ -1175,21 +1154,6 @@ class RestAPI(CloudFormationModel):
         return backend.create_rest_api(
             name=name, description=desc, endpoint_configuration=config
         )
-
-    def add_child(self, path: str, parent_id: Optional[str] = None) -> Resource:
-        child_id = ApigwResourceIdentifier(
-            self.account_id, self.region_name, parent_id or "", path
-        ).generate()
-        child = Resource(
-            resource_id=child_id,
-            account_id=self.account_id,
-            region_name=self.region_name,
-            api_id=self.id,
-            path_part=path,
-            parent_id=parent_id,
-        )
-        self.resources[child_id] = child
-        return child
 
     def add_model(
         self,
@@ -1250,34 +1214,6 @@ class RestAPI(CloudFormationModel):
                     )
                     responses_mock.add(callback_response)
 
-    def create_authorizer(
-        self,
-        authorizer_id: str,
-        name: str,
-        authorizer_type: str,
-        provider_arns: Optional[List[str]],
-        auth_type: Optional[str],
-        authorizer_uri: Optional[str],
-        authorizer_credentials: Optional[str],
-        identity_source: Optional[str],
-        identiy_validation_expression: Optional[str],
-        authorizer_result_ttl: Optional[int],
-    ) -> Authorizer:
-        authorizer = Authorizer(
-            authorizer_id=authorizer_id,
-            name=name,
-            authorizer_type=authorizer_type,
-            provider_arns=provider_arns,
-            auth_type=auth_type,
-            authorizer_uri=authorizer_uri,
-            authorizer_credentials=authorizer_credentials,
-            identity_source=identity_source,
-            identiy_validation_expression=identiy_validation_expression,
-            authorizer_result_ttl=authorizer_result_ttl,
-        )
-        self.authorizers[authorizer_id] = authorizer
-        return authorizer
-
     def create_stage(
         self,
         name: str,
@@ -1307,26 +1243,6 @@ class RestAPI(CloudFormationModel):
         self.update_integration_mocks(name)
         return stage
 
-    def create_deployment(
-        self, name: str, description: str, stage_variables: Any = None
-    ) -> Deployment:
-        if stage_variables is None:
-            stage_variables = {}
-        # Since there are no unique values to a deployment, we will use the stage name for the deployment.
-        # We are also passing a list of deployment ids to generate to prevent overwriting deployments.
-        deployment_id = ApigwDeploymentIdentifier(
-            self.account_id, self.region_name, stage_name=name
-        ).generate(list(self.deployments.keys()))
-        deployment = Deployment(deployment_id, name, description)
-        self.deployments[deployment_id] = deployment
-        if name:
-            self.stages[name] = Stage(
-                name=name, deployment_id=deployment_id, variables=stage_variables
-            )
-        self.update_integration_mocks(name)
-
-        return deployment
-
     def get_deployment(self, deployment_id: str) -> Deployment:
         return self.deployments[deployment_id]
 
@@ -1335,9 +1251,6 @@ class RestAPI(CloudFormationModel):
 
     def get_stages(self) -> List[Stage]:
         return list(self.stages.values())
-
-    def get_deployments(self) -> List[Deployment]:
-        return list(self.deployments.values())
 
     def delete_deployment(self, deployment_id: str) -> Deployment:
         if deployment_id not in self.deployments:
@@ -1411,7 +1324,6 @@ class RestAPI(CloudFormationModel):
 
     def delete_gateway_response(self, response_type: str) -> None:
         self.gateway_responses.pop(response_type, None)
-
 
 class DomainName(BaseModel):
     def __init__(self, domain_name: str, **kwargs: Any):
