@@ -381,9 +381,6 @@ class Instance(TaggedEC2Resource, BotoInstance, CloudFormationModel):
 
         return previous_state
 
-    def is_running(self) -> bool:
-        return self._state.name == "running"
-
     def delete(
         self,
         account_id: str,
