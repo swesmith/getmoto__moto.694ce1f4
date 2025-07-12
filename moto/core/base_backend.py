@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from boto3 import Session
 
-from moto.settings import allow_unknown_region, enable_iso_regions
+from moto.settings import allow_unknown_region
 from moto.utilities.utils import get_partition
 
 from .model_instances import model_data
@@ -77,10 +77,13 @@ class BaseBackend:
         for url_base in url_bases:
             # The default URL_base will look like: http://service.[..].amazonaws.com/...
             # This extension ensures support for the China & ISO regions
-            alt_dns_suffixes = {"cn": "amazonaws.com.cn"}
-            if enable_iso_regions():
-                alt_dns_suffixes.update(ISO_REGION_DOMAINS)
-
+            alt_dns_suffixes = {
+                "cn": "amazonaws.com.cn",
+                "iso": "c2s.ic.gov",
+                "isob": "sc2s.sgov.gov",
+                "isoe": "cloud.adc-e.uk",
+                "isof": "csp.hci.ic.gov",
+            }
             for url_path, handler in unformatted_paths.items():
                 url = url_path.format(url_base)
                 urls[url] = handler

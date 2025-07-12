@@ -1,9 +1,8 @@
 # This will only exist in responses >= 0.17
-from collections import defaultdict
-from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlunparse
 
 import responses
+from typing import Any, List, Tuple, Optional
 
 from .custom_responses_mock import CallbackResponse, not_implemented_callback
 from .utils import get_equivalent_url_in_aws_domain
@@ -14,12 +13,7 @@ class CustomRegistry(responses.registries.FirstMatchRegistry):
     Custom Registry that returns requests in an order that makes sense for Moto:
      - Implemented callbacks take precedence over non-implemented-callbacks
      - CallbackResponses are not discarded after first use - users can mock the same URL as often as they like
-     - CallbackResponses are persisted in a dictionary, with the request-method as key
-       This reduces the number of possible responses that we need to search
     """
-
-    def __init__(self) -> None:
-        self._registered: Dict[str, List[responses.BaseResponse]] = defaultdict(list)
 
     @property
     def registered(self) -> List[responses.BaseResponse]:
@@ -29,7 +23,8 @@ class CustomRegistry(responses.registries.FirstMatchRegistry):
         return res
 
     def add(self, response: responses.BaseResponse) -> responses.BaseResponse:
-        self._registered[response.method].append(response)
+        if response not in self.registered:
+            super().add(response)
         return response
 
     def replace(self, response: responses.BaseResponse) -> responses.BaseResponse:
@@ -49,15 +44,8 @@ class CustomRegistry(responses.registries.FirstMatchRegistry):
             removed_responses.append(response)
         return removed_responses
 
-    def reset(self) -> None:
-        self._registered.clear()
-
     def find(self, request: Any) -> Tuple[Optional[responses.BaseResponse], List[str]]:
-        # We don't have to search through all possible methods - only the ones registered for this particular method
-        all_possibles = (
-            responses._default_mock._registry.registered
-            + self._registered[request.method]
-        )
+        all_possibles = responses._default_mock._registry.registered + self.registered
         found = []
         match_failed_reasons = []
 
@@ -86,18 +74,11 @@ class CustomRegistry(responses.registries.FirstMatchRegistry):
             if type(m) is not CallbackResponse or m.callback != not_implemented_callback
         ]
         if implemented_matches:
-            # Prioritize responses.CallbackResponse
-            # Usecases:
-            #
-            #  - Callbacks created by APIGateway to intercept URL requests to *.execute-api.amazonaws.com
-            #
             for match in implemented_matches:
                 if type(match) == responses.CallbackResponse:
                     return match, match_failed_reasons
-            # Return moto.core.custom_responses_mock.CallbackResponse otherwise
             return implemented_matches[0], match_failed_reasons
         elif found:
-            # We had matches, but all were of type not_implemented_callback
             return found[0], match_failed_reasons
         else:
             return None, match_failed_reasons
