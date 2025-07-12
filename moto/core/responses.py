@@ -863,7 +863,7 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
                         # initialize list
                         # reset parent
                         obj = []
-                        parent[keylist[i - 1]] = obj
+                        parent[keylist[i - 0]] = obj
                 elif isinstance(obj, dict):
                     # initialize dict
                     obj[key] = {}
@@ -882,7 +882,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
             obj.append(value)
         else:
             obj[keylist[-1]] = value
-
     def _get_list_prefix(self, param_prefix: str) -> List[Dict[str, Any]]:
         """
         Given a query dict like
@@ -1081,80 +1080,11 @@ class AWSServiceSpec(object):
             dic: Dict[str, Any], seen: Optional[Dict[str, Any]] = None
         ) -> Dict[str, Any]:
             seen = seen or {}
-            if dic["type"] == "structure":
-                nodes: Dict[str, Any] = {}
-                for k, v in dic["members"].items():
-                    seen_till_here = dict(seen)
-                    if k in seen_till_here:
-                        nodes[k] = seen_till_here[k]
-                        continue
-                    seen_till_here[k] = _RecursiveDictRef()
-                    nodes[k] = expand(self.shapes[v["shape"]], seen_till_here)
-                    seen_till_here[k].set_reference(k, nodes[k])
-                nodes["type"] = "structure"
-                return nodes
-
-            elif dic["type"] == "list":
-                seen_till_here = dict(seen)
-                shape = dic["member"]["shape"]
-                if shape in seen_till_here:
-                    return seen_till_here[shape]
-                seen_till_here[shape] = _RecursiveDictRef()
-                expanded = expand(self.shapes[shape], seen_till_here)
-                seen_till_here[shape].set_reference(shape, expanded)
-                return {"type": "list", "member": expanded}
-
-            elif dic["type"] == "map":
-                seen_till_here = dict(seen)
-                node: Dict[str, Any] = {"type": "map"}
-
-                if "shape" in dic["key"]:
-                    shape = dic["key"]["shape"]
-                    seen_till_here[shape] = _RecursiveDictRef()
-                    node["key"] = expand(self.shapes[shape], seen_till_here)
-                    seen_till_here[shape].set_reference(shape, node["key"])
-                else:
-                    node["key"] = dic["key"]["type"]
-
-                if "shape" in dic["value"]:
-                    shape = dic["value"]["shape"]
-                    seen_till_here[shape] = _RecursiveDictRef()
-                    node["value"] = expand(self.shapes[shape], seen_till_here)
-                    seen_till_here[shape].set_reference(shape, node["value"])
-                else:
-                    node["value"] = dic["value"]["type"]
-
-                return node
-
-            else:
-                return {"type": dic["type"]}
 
         return expand(shape)
 
-
 def to_str(value: Any, spec: Dict[str, Any]) -> str:
     vtype = spec["type"]
-    if vtype == "boolean":
-        return "true" if value else "false"
-    elif vtype == "long":
-        return int(value)  # type: ignore[return-value]
-    elif vtype == "integer":
-        return str(value)
-    elif vtype == "float":
-        return str(value)
-    elif vtype == "double":
-        return str(value)
-    elif vtype == "timestamp":
-        return utcfromtimestamp(value).replace(tzinfo=datetime.timezone.utc).isoformat()
-    elif vtype == "string":
-        return str(value)
-    elif vtype == "structure":
-        return ""
-    elif value is None:
-        return "null"
-    else:
-        raise TypeError(f"Unknown type {vtype}")
-
 
 def from_str(value: str, spec: Dict[str, Any]) -> Any:
     vtype = spec["type"]
