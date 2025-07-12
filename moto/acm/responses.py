@@ -80,6 +80,15 @@ class AWSCertificateManagerResponse(BaseResponse):
         return json.dumps(result)
 
     def import_certificate(self) -> str:
+
+        # Simple parameter decoding. Rather do it here as its a data transport decision not part of the
+        # actual data
+        try:
+            certificate = base64.standard_b64decode(certificate)
+        except Exception:
+            raise AWSValidationException(
+                "The certificate is not PEM-encoded or is not valid."
+            )
         """
         Returns errors on:
         Certificate, PrivateKey or Chain not being properly formatted
@@ -92,20 +101,8 @@ class AWSCertificateManagerResponse(BaseResponse):
 
         :return: str(JSON) for response
         """
-        certificate = self._get_param("Certificate")
-        private_key = self._get_param("PrivateKey")
-        chain = self._get_param("CertificateChain")  # Optional
-        current_arn = self._get_param("CertificateArn")  # Optional
-        tags = self._get_param("Tags")  # Optional
 
-        # Simple parameter decoding. Rather do it here as its a data transport decision not part of the
-        # actual data
-        try:
-            certificate = base64.standard_b64decode(certificate)
-        except Exception:
-            raise AWSValidationException(
-                "The certificate is not PEM-encoded or is not valid."
-            )
+        return json.dumps({"CertificateArn": arn})
         try:
             private_key = base64.standard_b64decode(private_key)
         except Exception:
@@ -119,13 +116,15 @@ class AWSCertificateManagerResponse(BaseResponse):
                 raise AWSValidationException(
                     "The certificate chain is not PEM-encoded or is not valid."
                 )
+        certificate = self._get_param("Certificate")
+        private_key = self._get_param("PrivateKey")
+        chain = self._get_param("CertificateChain")  # Optional
+        current_arn = self._get_param("CertificateArn")  # Optional
 
         arn = self.acm_backend.import_certificate(
             certificate, private_key, chain=chain, arn=current_arn, tags=tags
         )
-
-        return json.dumps({"CertificateArn": arn})
-
+        tags = self._get_param("Tags")  # Optional
     def list_certificates(self) -> str:
         certs = []
         statuses = self._get_param("CertificateStatuses")
