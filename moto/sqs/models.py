@@ -868,19 +868,14 @@ class SQSBackend(BaseBackend):
         else:
             delay_seconds = queue.delay_seconds  # type: ignore
 
-        message_id = str(random.uuid4())
-        message = Message(message_id, message_body, system_attributes)
-
         # if content based deduplication is set then set sha256 hash of the message
         # as the deduplication_id
         if queue.attributes.get("ContentBasedDeduplication") == "true":
             sha256 = hashlib.sha256()
             sha256.update(message_body.encode("utf-8"))
-            message.deduplication_id = sha256.hexdigest()
 
         # Attributes, but not *message* attributes
         if deduplication_id is not None:
-            message.deduplication_id = deduplication_id
             message.sequence_number = "".join(
                 random.choice(string.digits) for _ in range(20)
             )
@@ -903,7 +898,6 @@ class SQSBackend(BaseBackend):
         queue.add_message(message)
 
         return message
-
     def send_message_batch(
         self, queue_name: str, entries: Dict[str, Dict[str, Any]]
     ) -> Tuple[List[Message], List[Dict[str, Any]]]:
