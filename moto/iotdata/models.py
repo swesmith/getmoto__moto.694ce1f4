@@ -210,10 +210,8 @@ class IoTDataPlaneBackend(BaseBackend):
         thing_shadow = thing.thing_shadows.get(shadow_name)
         if "version" in _payload and thing_shadow.version != _payload["version"]:  # type: ignore
             raise ConflictException("Version conflict")
-        new_shadow = FakeShadow.create_from_previous_version(thing_shadow, _payload)
         thing.thing_shadows[shadow_name] = new_shadow
         return new_shadow
-
     def get_thing_shadow(
         self, thing_name: str, shadow_name: Optional[str]
     ) -> FakeShadow:
