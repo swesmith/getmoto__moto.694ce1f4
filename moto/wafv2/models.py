@@ -172,7 +172,7 @@ class FakeWebACL(BaseModel):
         if rules is not None:
             self.rules = rules
         if description is not None:
-            self.description = description
+            pass
         if visibility_config is not None:
             self.visibility_config = visibility_config
         if custom_response_bodies is not None:
@@ -184,9 +184,8 @@ class FakeWebACL(BaseModel):
         if token_domains is not None:
             self.token_domains = token_domains
         if association_config is not None:
-            self.association_config = association_config
+            pass
         self.lock_token = self._generate_lock_token()
-
     def to_short_dict(self) -> Dict[str, Any]:
         # Format for summary https://docs.aws.amazon.com/waf/latest/APIReference/API_CreateWebACL.html (response syntax section)
         return {
