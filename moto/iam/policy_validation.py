@@ -262,24 +262,9 @@ class BaseIAMPolicyValidator:
 
         return condition_key
 
-    @staticmethod
-    def _validate_sid_syntax(statement: Dict[str, Any]) -> None:  # type: ignore[misc]
-        if "Sid" in statement:
-            assert isinstance(statement["Sid"], str)
-
     def _validate_id_syntax(self) -> None:
         if "Id" in self._policy_json:
             assert isinstance(self._policy_json["Id"], str)
-
-    def _validate_resource_exist(self) -> None:
-        for statement in self._statements:
-            assert "Resource" in statement or "NotResource" in statement
-            if "Resource" in statement and isinstance(statement["Resource"], list):
-                assert statement["Resource"]
-            elif "NotResource" in statement and isinstance(
-                statement["NotResource"], list
-            ):
-                assert statement["NotResource"]
 
     def _validate_action_like_exist(self) -> None:
         for statement in self._statements:
@@ -299,11 +284,10 @@ class BaseIAMPolicyValidator:
         for statement in self._statements:
             if key in statement:
                 if isinstance(statement[key], str):
-                    self._validate_action_prefix(statement[key])
-                else:
                     for action in statement[key]:
                         self._validate_action_prefix(action)
-
+                else:
+                    self._validate_action_prefix(statement[key])
     @staticmethod
     def _validate_action_prefix(action: str) -> None:
         action_parts = action.split(":")
@@ -322,22 +306,6 @@ class BaseIAMPolicyValidator:
 
     def _validate_resources_for_formats(self) -> None:
         self._validate_resource_like_for_formats("Resource")
-
-    def _validate_not_resources_for_formats(self) -> None:
-        self._validate_resource_like_for_formats("NotResource")
-
-    def _validate_resource_like_for_formats(self, key: str) -> None:
-        for statement in self._statements:
-            if key in statement:
-                if isinstance(statement[key], str):
-                    self._validate_resource_format(statement[key])
-                else:
-                    for resource in sorted(statement[key], reverse=True):
-                        self._validate_resource_format(resource)
-                if self._resource_error == "":
-                    IAMPolicyDocumentValidator._legacy_parse_resource_like(
-                        statement, key
-                    )
 
     def _validate_resource_format(self, resource: str) -> None:
         if resource != "*":
@@ -541,7 +509,6 @@ class BaseIAMPolicyValidator:
                 decimal_seconds = seconds_with_decimal_fraction_partition[2]
                 assert 0 <= int(decimal_seconds) <= 999999999
 
-
 class IAMPolicyDocumentValidator(BaseIAMPolicyValidator):
     def __init__(self, policy_document: str):
         super().__init__(policy_document)
@@ -559,28 +526,60 @@ class IAMTrustPolicyDocumentValidator(BaseIAMPolicyValidator):
         super().__init__(policy_document)
 
     def validate(self) -> None:
-        super().validate()
+        """Validates an IAM trust policy document."""
         try:
-            for statement in self._statements:
-                if isinstance(statement["Action"], str):
-                    IAMTrustPolicyDocumentValidator._validate_trust_policy_action(
-                        statement["Action"]
-                    )
-                else:
-                    for action in statement["Action"]:
-                        IAMTrustPolicyDocumentValidator._validate_trust_policy_action(
-                            action
-                        )
+            self._validate_syntax()
+        except Exception:
+            raise MalformedPolicyDocument("Syntax errors in policy.")
+        try:
+            self._validate_version()
         except Exception:
             raise MalformedPolicyDocument(
-                "Trust Policy statement actions can only be sts:AssumeRole, "
-                "sts:AssumeRoleWithSAML,  and sts:AssumeRoleWithWebIdentity"
+                "Policy document must be version 2012-10-17 or greater."
             )
+        try:
+            self._perform_first_legacy_parsing()
+            self._validate_resources_for_formats()
+            self._validate_not_resources_for_formats()
+        except Exception:
+            raise MalformedPolicyDocument("The policy failed legacy parsing")
+        try:
+            self._validate_sid_uniqueness()
+        except Exception:
+            raise MalformedPolicyDocument(
+                "Statement IDs (SID) in a single policy must be unique."
+            )
+        try:
+            self._validate_action_like_exist()
+        except Exception:
+            raise MalformedPolicyDocument("Policy statement must contain actions.")
         try:
             self._validate_resource_not_exist()
         except Exception:
-            raise MalformedPolicyDocument("Has prohibited field Resource.")
+            raise MalformedPolicyDocument(
+                "Trust policy statements cannot contain Resource or NotResource elements."
+            )
 
+        if self._resource_error != "":
+            raise MalformedPolicyDocument(self._resource_error)
+
+        # Validate trust policy specific actions
+        for statement in self._statements:
+            if "Action" in statement:
+                if isinstance(statement["Action"], str):
+                    self._validate_trust_policy_action(statement["Action"])
+                else:
+                    for action in statement["Action"]:
+                        self._validate_trust_policy_action(action)
+            if "NotAction" in statement:
+                if isinstance(statement["NotAction"], str):
+                    self._validate_trust_policy_action(statement["NotAction"])
+                else:
+                    for action in statement["NotAction"]:
+                        self._validate_trust_policy_action(action)
+
+        self._validate_actions_for_prefixes()
+        self._validate_not_actions_for_prefixes()
     def _validate_resource_not_exist(self) -> None:
         for statement in self._statements:
             assert "Resource" not in statement and "NotResource" not in statement
