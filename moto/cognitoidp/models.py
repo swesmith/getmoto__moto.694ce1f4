@@ -1622,8 +1622,6 @@ class CognitoIdpBackend(BaseBackend):
                 mfas_can_setup = []
                 if user_pool.token_mfa_config == {"Enabled": True}:
                     mfas_can_setup.append("SOFTWARE_TOKEN_MFA")
-                if user_pool.sms_mfa_config:
-                    mfas_can_setup.append("SMS_MFA")
 
                 if (
                     mfas_can_setup
@@ -1638,87 +1636,6 @@ class CognitoIdpBackend(BaseBackend):
 
             del self.sessions[session]
             return self._log_user_in(user_pool, client, username)
-        elif challenge_name == "PASSWORD_VERIFIER":
-            username: str = challenge_responses.get("USERNAME")  # type: ignore[no-redef]
-            user = self.admin_get_user(user_pool.id, username)
-
-            password_claim_signature = challenge_responses.get(
-                "PASSWORD_CLAIM_SIGNATURE"
-            )
-            if not password_claim_signature:
-                raise ResourceNotFoundError(password_claim_signature)
-            password_claim_secret_block = challenge_responses.get(
-                "PASSWORD_CLAIM_SECRET_BLOCK"
-            )
-            if not password_claim_secret_block:
-                raise ResourceNotFoundError(password_claim_secret_block)
-            timestamp = challenge_responses.get("TIMESTAMP")
-            if not timestamp:
-                raise ResourceNotFoundError(timestamp)
-
-            if user.status == UserStatus.FORCE_CHANGE_PASSWORD:
-                return {
-                    "ChallengeName": "NEW_PASSWORD_REQUIRED",
-                    "ChallengeParameters": {
-                        "USERNAME": username,
-                    },
-                    "Session": session,
-                }
-            if user_pool.mfa_config == "ON" and not user.token_verified:
-                mfas_can_setup = []
-                if user_pool.token_mfa_config == {"Enabled": True}:
-                    mfas_can_setup.append("SOFTWARE_TOKEN_MFA")
-                if user_pool.sms_mfa_config:
-                    mfas_can_setup.append("SMS_MFA")
-
-                return {
-                    "ChallengeName": "MFA_SETUP",
-                    "ChallengeParameters": {"MFAS_CAN_SETUP": mfas_can_setup},
-                    "Session": session,
-                }
-            if user.software_token_mfa_enabled or (
-                user_pool.token_mfa_config == {"Enabled": True} and user.token_verified
-            ):
-                return {
-                    "ChallengeName": "SOFTWARE_TOKEN_MFA",
-                    "Session": session,
-                    "ChallengeParameters": {},
-                }
-
-            if user.sms_mfa_enabled:
-                return {
-                    "ChallengeName": "SMS_MFA",
-                    "Session": session,
-                    "ChallengeParameters": {},
-                }
-
-            del self.sessions[session]
-            return self._log_user_in(user_pool, client, username)
-        elif challenge_name == "SOFTWARE_TOKEN_MFA" or challenge_name == "SMS_MFA":
-            username: str = challenge_responses.get("USERNAME")  # type: ignore[no-redef]
-            self.admin_get_user(user_pool.id, username)
-
-            mfa_code = challenge_responses.get(f"{challenge_name}_CODE")
-            if not mfa_code:
-                raise ResourceNotFoundError(mfa_code)
-
-            if client.generate_secret:
-                secret_hash = challenge_responses.get("SECRET_HASH")
-                if not check_secret_hash(
-                    client.secret, client.id, username, secret_hash
-                ):
-                    raise NotAuthorizedError(secret_hash)
-
-            del self.sessions[session]
-            return self._log_user_in(user_pool, client, username)
-
-        elif challenge_name == "MFA_SETUP":
-            username, user_pool = self.sessions[session]
-            return self._log_user_in(user_pool, client, username)
-
-        else:
-            return {}
-
     def confirm_forgot_password(
         self, client_id: str, username: str, password: str, confirmation_code: str
     ) -> None:
