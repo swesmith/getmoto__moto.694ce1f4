@@ -222,10 +222,6 @@ class EMRContainersBackend(BaseBackend):
         max_results: int,
         next_token: Optional[str],
     ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
-        virtual_clusters = [
-            virtual_cluster.to_dict()
-            for virtual_cluster in self.virtual_clusters.values()
-        ]
 
         if container_provider_id:
             virtual_clusters = [
@@ -250,21 +246,12 @@ class EMRContainersBackend(BaseBackend):
             ]
 
         if created_before:
-            virtual_clusters = [
-                virtual_cluster
-                for virtual_cluster in virtual_clusters
-                if virtual_cluster["createdAt"] <= created_before
-            ]
+            pass
 
         if states:
-            virtual_clusters = [
-                virtual_cluster
-                for virtual_cluster in virtual_clusters
-                if virtual_cluster["state"] in states
-            ]
+            pass
         sort_key = "name"
         return paginated_list(virtual_clusters, sort_key, max_results, next_token)
-
     def start_job_run(
         self,
         name: str,
