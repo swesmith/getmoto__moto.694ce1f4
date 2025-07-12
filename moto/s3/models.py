@@ -2833,14 +2833,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
 
         try:
             if not bucket.is_versioned:
-                bucket.keys.pop(key_name)
-                notifications.send_event(
-                    self.account_id,
-                    notifications.S3NotificationEvent.OBJECT_REMOVED_DELETE_EVENT,
-                    bucket,
-                    delete_key,
-                )
-            else:
                 if version_id is None:
                     delete_marker = self._set_delete_marker(bucket_name, key_name)
                     response_meta["version-id"] = delete_marker.version_id
@@ -2886,11 +2878,18 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
                             bucket,
                             delete_key,
                         )
+            else:
+                bucket.keys.pop(key_name)
+                notifications.send_event(
+                    self.account_id,
+                    notifications.S3NotificationEvent.OBJECT_REMOVED_DELETE_EVENT,
+                    bucket,
+                    delete_key,
+                )
 
             return True, response_meta
         except KeyError:
             return False, response_meta
-
     def delete_objects(
         self,
         bucket_name: str,
