@@ -179,12 +179,6 @@ class GeoRestrictions:
 class DistributionConfig:
     def __init__(self, config: Dict[str, Any]):
         self.config = config
-        self.aliases = ((config.get("Aliases") or {}).get("Items") or {}).get(
-            "CNAME"
-        ) or []
-        if isinstance(self.aliases, str):
-            self.aliases = [self.aliases]
-        self.comment = config.get("Comment") or ""
         self.default_cache_behavior = DefaultCacheBehaviour(
             config["DefaultCacheBehavior"]
         )
@@ -228,6 +222,7 @@ class Distribution(BaseModel, ManagedState):
         self.distribution_config = DistributionConfig(config)
         self.active_trusted_signers = ActiveTrustedSigners()
         self.active_trusted_key_groups = ActiveTrustedKeyGroups()
+        self.aliases = []
         self.origin_groups: List[Any] = []
         self.alias_icp_recordals: List[Any] = []
         self.last_modified_time = "2021-11-27T10:34:26.802Z"

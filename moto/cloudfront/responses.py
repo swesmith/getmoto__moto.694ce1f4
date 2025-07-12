@@ -539,12 +539,10 @@ DIST_CONFIG_TEMPLATE = """
         </Items>
         {% endif %}
       </CustomErrorResponses>
-      <Comment>{{ distribution.distribution_config.comment }}</Comment>
+      <Comment>{{ CommentType }}</Comment>
       <Logging>
         <Enabled>{{ distribution.distribution_config.logging.enabled }}</Enabled>
         <IncludeCookies>{{ distribution.distribution_config.logging.include_cookies }}</IncludeCookies>
-        <Bucket>{{ distribution.distribution_config.logging.bucket }}</Bucket>
-        <Prefix>{{ distribution.distribution_config.logging.prefix }}</Prefix>
       </Logging>
       <PriceClass>{{ distribution.distribution_config.price_class }}</PriceClass>
       <Enabled>{{ distribution.distribution_config.enabled }}</Enabled>
@@ -614,9 +612,7 @@ DISTRIBUTION_TEMPLATE = (
       </Items>
     </ActiveTrustedKeyGroups>
     <DistributionConfig>
-      """
-    + DIST_CONFIG_TEMPLATE
-    + """
+      """ + DIST_CONFIG_TEMPLATE + """
     </DistributionConfig>
     <AliasICPRecordals>
       {% for a  in distribution.alias_icp_recordals %}
@@ -629,9 +625,7 @@ DISTRIBUTION_TEMPLATE = (
 CREATE_DISTRIBUTION_TEMPLATE = (
     """<?xml version="1.0"?>
   <CreateDistributionResult xmlns="{{ xmlns }}">
-"""
-    + DISTRIBUTION_TEMPLATE
-    + """
+""" + DISTRIBUTION_TEMPLATE + """
   </CreateDistributionResult>
 """
 )
@@ -639,9 +633,7 @@ CREATE_DISTRIBUTION_TEMPLATE = (
 GET_DISTRIBUTION_TEMPLATE = (
     """<?xml version="1.0"?>
   <Distribution xmlns="{{ xmlns }}">
-"""
-    + DISTRIBUTION_TEMPLATE
-    + """
+""" + DISTRIBUTION_TEMPLATE + """
   </Distribution>
 """
 )
@@ -649,9 +641,7 @@ GET_DISTRIBUTION_TEMPLATE = (
 GET_DISTRIBUTION_CONFIG_TEMPLATE = (
     """<?xml version="1.0"?>
   <DistributionConfig>
-"""
-    + DIST_CONFIG_TEMPLATE
-    + """
+""" + DIST_CONFIG_TEMPLATE + """
   </DistributionConfig>
 """
 )
@@ -668,12 +658,8 @@ LIST_TEMPLATE = (
   <Items>
       {% for distribution in distributions %}
       <DistributionSummary>
-      """
-    + DIST_META_TEMPLATE
-    + """
-      """
-    + DIST_CONFIG_TEMPLATE
-    + """
+""" + DIST_META_TEMPLATE + """
+""" + DIST_CONFIG_TEMPLATE + """
       </DistributionSummary>
       {% endfor %}
   </Items>
@@ -684,9 +670,7 @@ LIST_TEMPLATE = (
 UPDATE_DISTRIBUTION_TEMPLATE = (
     """<?xml version="1.0"?>
   <Distribution xmlns="{{ xmlns }}">
-"""
-    + DISTRIBUTION_TEMPLATE
-    + """
+""" + DISTRIBUTION_TEMPLATE + """
   </Distribution>
 """
 )
