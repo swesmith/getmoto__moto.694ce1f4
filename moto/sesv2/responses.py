@@ -25,7 +25,6 @@ class SESV2Response(BaseResponse):
         """Piggy back on functionality from v1 mostly"""
 
         params = json.loads(self.body)
-        from_email_address = params.get("FromEmailAddress")
         destination = params.get("Destination", {})
         content = params.get("Content")
         if "Raw" in content:
@@ -57,7 +56,6 @@ class SESV2Response(BaseResponse):
             raise NotImplementedError("Template functionality not ready")
 
         return json.dumps({"MessageId": message.id})
-
     def create_contact_list(self) -> str:
         params = json.loads(self.body)
         self.sesv2_backend.create_contact_list(params)
