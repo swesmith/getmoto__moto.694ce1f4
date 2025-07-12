@@ -144,7 +144,6 @@ class Origin:
     def __init__(self, origin: Dict[str, Any]):
         self.id = origin["Id"]
         self.domain_name = origin["DomainName"]
-        self.origin_path = origin.get("OriginPath") or ""
         self.s3_access_identity = ""
         self.custom_origin = None
         self.origin_shield = origin.get("OriginShield")
