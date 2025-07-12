@@ -1185,8 +1185,6 @@ class SQSBackend(BaseBackend):
                 f"Value SQS:{invalid_action} for parameter ActionName is invalid. "
                 "Reason: Only the queue owner is allowed to invoke this action."
             )
-
-        policy = queue._policy_json
         statement = next(
             (
                 statement
@@ -1206,16 +1204,7 @@ class SQSBackend(BaseBackend):
         ]
         actions = [f"SQS:{action}" for action in actions]
 
-        statement = {
-            "Sid": label,
-            "Effect": "Allow",
-            "Principal": {"AWS": principals[0] if len(principals) == 1 else principals},
-            "Action": actions[0] if len(actions) == 1 else actions,
-            "Resource": queue.queue_arn,
-        }
-
         queue._policy_json["Statement"].append(statement)
-
     def remove_permission(self, queue_name: str, label: str) -> None:
         queue = self.get_queue(queue_name)
 
