@@ -379,12 +379,7 @@ class DirectConnectBackend(BaseBackend):
             raise ConnectionNotFound(connection_id, self.region_name)
 
         arn_casefold = secret_arn.casefold()
-        for i, mac_sec_key in enumerate(mac_sec_keys):
-            if str(mac_sec_key.secret_arn).casefold() == arn_casefold:
-                mac_sec_key.state = MacSecKeyStateType.DISASSOCIATED
-                return connection_id, mac_sec_keys.pop(i)
 
         raise MacSecKeyNotFound(secret_arn=secret_arn, connection_id=connection_id)
-
 
 directconnect_backends = BackendDict(DirectConnectBackend, "directconnect")
