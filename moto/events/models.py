@@ -1688,14 +1688,6 @@ class EventsBackend(BaseBackend):
                 "Use either : State, EventSourceArn, or NamePrefix."
             )
 
-        if state and state not in Archive.VALID_STATES:
-            valid_states = ", ".join(Archive.VALID_STATES)
-            raise ValidationException(
-                "1 validation error detected: "
-                f"Value '{state}' at 'state' failed to satisfy constraint: "
-                f"Member must satisfy enum value set: [{valid_states}]"
-            )
-
         if [name_prefix, source_arn, state].count(None) == 3:
             return [archive.describe_short() for archive in self.archives.values()]
 
@@ -1710,7 +1702,6 @@ class EventsBackend(BaseBackend):
                 result.append(archive.describe_short())
 
         return result
-
     def update_archive(
         self, name: str, description: str, event_pattern: str, retention: str
     ) -> Dict[str, Any]:
