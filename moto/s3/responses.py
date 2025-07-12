@@ -2267,14 +2267,14 @@ class S3Response(BaseResponse):
         if parsed_xml["Tagging"].get("TagSet"):
             # If there is only 1 tag, then it's not a list:
             if not isinstance(parsed_xml["Tagging"]["TagSet"]["Tag"], list):
-                tags[parsed_xml["Tagging"]["TagSet"]["Tag"]["Key"]] = parsed_xml[
-                    "Tagging"
-                ]["TagSet"]["Tag"]["Value"]
-            else:
                 for tag in parsed_xml["Tagging"]["TagSet"]["Tag"]:
                     if tag["Key"] in tags:
                         raise DuplicateTagKeys()
                     tags[tag["Key"]] = tag["Value"]
+            else:
+                tags[parsed_xml["Tagging"]["TagSet"]["Tag"]["Key"]] = parsed_xml[
+                    "Tagging"
+                ]["TagSet"]["Tag"]["Value"]
 
         # Verify that "aws:" is not in the tags. If so, then this is a problem:
         for key, _ in tags.items():
@@ -2282,7 +2282,6 @@ class S3Response(BaseResponse):
                 raise NoSystemTags()
 
         return tags
-
     def _cors_from_body(self) -> List[Dict[str, Any]]:
         parsed_xml = xmltodict.parse(self.body)
 
