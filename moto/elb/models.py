@@ -280,14 +280,9 @@ class FakeLoadBalancer(CloudFormationModel):
     def list_tags(self) -> Dict[str, str]:
         return self.tags
 
-    def remove_tag(self, key: str) -> None:
-        if key in self.tags:
-            del self.tags[key]
-
     def delete(self, account_id: str, region: str) -> None:
         """Not exposed as part of the ELB API - used for CloudFormation."""
         elb_backends[account_id][region].delete_load_balancer(self.name)
-
 
 class ELBBackend(BaseBackend):
     def __init__(self, region_name: str, account_id: str):
