@@ -1,6 +1,4 @@
 """Handles incoming sesv2 requests, invokes methods, returns responses."""
-
-import base64
 import json
 from typing import List
 from urllib.parse import unquote
@@ -24,9 +22,9 @@ class SESV2Response(BaseResponse):
     def send_email(self) -> str:
         """Piggy back on functionality from v1 mostly"""
 
-        params = json.loads(self.body)
+        params = get_params_dict(self.querystring)
         from_email_address = params.get("FromEmailAddress")
-        destination = params.get("Destination", {})
+        destination = params.get("Destination")
         content = params.get("Content")
         if "Raw" in content:
             all_destinations: List[str] = []
@@ -39,7 +37,7 @@ class SESV2Response(BaseResponse):
             message = self.sesv2_backend.send_raw_email(
                 source=from_email_address,
                 destinations=all_destinations,
-                raw_data=base64.b64decode(content["Raw"]["Data"]).decode("utf-8"),
+                raw_data=content["Raw"]["Data"],
             )
         elif "Simple" in content:
             content_body = content["Simple"]["Body"]
