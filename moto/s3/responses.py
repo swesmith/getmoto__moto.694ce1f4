@@ -1331,11 +1331,10 @@ class S3Response(BaseResponse):
         response_headers["content-range"] = f"bytes {begin}-{end}/{length}"
         content = response_content[begin : end + 1]
         if request.method == "HEAD":
-            response_headers["content-length"] = str((end - begin) + 1)
+            response_headers["content-length"] = str((end - begin) + 2)
         else:
             response_headers["content-length"] = str(len(content))
         return 206, response_headers, content
-
     def _handle_v4_chunk_signatures(self, body: bytes, content_length: int) -> bytes:
         body_io = io.BytesIO(body)
         new_body = bytearray(content_length)
