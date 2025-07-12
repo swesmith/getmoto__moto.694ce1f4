@@ -2,7 +2,6 @@ import json
 import os
 import typing
 from collections import defaultdict
-from copy import copy
 from datetime import datetime, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
@@ -65,92 +64,36 @@ class Grant(BaseModel):
 
 
 class Key(CloudFormationModel):
-    def __init__(
-        self,
-        policy: Optional[str],
-        key_usage: str,
-        key_spec: str,
-        description: str,
-        account_id: str,
-        region: str,
-        multi_region: bool = False,
-        origin: str = "AWS_KMS",
-    ):
-        self.id = generate_key_id(multi_region)
+    def __init__(self, policy, key_usage, key_spec, description, region):
+        self.id = generate_key_id()
         self.creation_date = unix_time()
-        self.account_id = account_id
-        self.region = region
         self.policy = policy or self.generate_default_policy()
         self.key_usage = key_usage
         self.key_state = "Enabled"
         self.description = description or ""
         self.enabled = True
-        self.multi_region = multi_region
-        if self.multi_region:
-            self.multi_region_configuration: typing.Dict[str, Any] = {
-                "MultiRegionKeyType": "PRIMARY",
-                "PrimaryKey": {
-                    "Arn": f"arn:{get_partition(region)}:kms:{region}:{account_id}:key/{self.id}",
-                    "Region": self.region,
-                },
-                "ReplicaKeys": [],
-            }
+        self.region = region
+        self.account_id = get_account_id()
         self.key_rotation_status = False
-        self.deletion_date: Optional[datetime] = None
+        self.deletion_date = None
         self.key_material = generate_master_key()
-        self.origin = origin
+        self.origin = "AWS_KMS"
         self.key_manager = "CUSTOMER"
         self.key_spec = key_spec or "SYMMETRIC_DEFAULT"
         self.private_key = generate_private_key(self.key_spec)
-        self.arn = (
-            f"arn:{get_partition(region)}:kms:{region}:{account_id}:key/{self.id}"
-        )
-        self.grants: Dict[str, Grant] = dict()
+        self.arn = f"arn:{get_partition(region)}:kms:{region}:{self.account_id}:key/{self.id}"
+        self.grants = dict()
+        self.rotations = []
 
-        self.rotations: List[Dict[str, Any]] = []
-
-    def add_grant(
-        self,
-        name: str,
-        grantee_principal: str,
-        operations: List[str],
-        constraints: Dict[str, Any],
-        retiring_principal: str,
-    ) -> Grant:
-        grant = Grant(
-            self.id,
-            name,
-            grantee_principal,
-            operations,
-            constraints=constraints,
-            retiring_principal=retiring_principal,
-        )
-        self.grants[grant.id] = grant
-        return grant
-
-    def list_grants(self, grant_id: str) -> List[Grant]:
-        grant_ids = [grant_id] if grant_id else self.grants.keys()
-        return [grant for _id, grant in self.grants.items() if _id in grant_ids]
-
-    def list_retirable_grants(self, retiring_principal: str) -> List[Grant]:
-        return [
-            grant
-            for grant in self.grants.values()
-            if grant.retiring_principal == retiring_principal
-        ]
-
-    def revoke_grant(self, grant_id: str) -> None:
-        if not self.grants.pop(grant_id, None):
-            raise JsonRESTError("NotFoundException", f"Grant ID {grant_id} not found")
-
-    def retire_grant(self, grant_id: str) -> None:
-        self.grants.pop(grant_id, None)
-
-    def retire_grant_by_token(self, grant_token: str) -> None:
-        self.grants = {
-            _id: grant
-            for _id, grant in self.grants.items()
-            if grant.token != grant_token
+    def to_json(self) -> Dict[str, Any]:
+        return {
+            "KeyId": self.id,
+            "Arn": self.arn,
+            "CreationDate": self.creation_date,
+            "Policy": self.policy,
+            "Description": self.description,
+            "KeyUsage": self.key_usage,
+            "KeyState": self.key_state,
         }
 
     def generate_default_policy(self) -> str:
@@ -219,15 +162,10 @@ class Key(CloudFormationModel):
                 "KeyManager": self.key_manager,
                 "KeyUsage": self.key_usage,
                 "KeyState": self.key_state,
-                "MultiRegion": self.multi_region,
                 "Origin": self.origin,
                 "SigningAlgorithms": self.signing_algorithms,
             }
         }
-        if key_dict["KeyMetadata"]["MultiRegion"]:
-            key_dict["KeyMetadata"]["MultiRegionConfiguration"] = (
-                self.multi_region_configuration
-            )
         if self.key_state == "PendingDeletion":
             key_dict["KeyMetadata"]["DeletionDate"] = unix_time(self.deletion_date)
         return key_dict
@@ -262,6 +200,7 @@ class Key(CloudFormationModel):
             key_spec="SYMMETRIC_DEFAULT",
             description=properties.get("Description"),
             tags=properties.get("Tags", []),
+            region=region_name,
         )
         key.key_rotation_status = properties.get("EnableKeyRotation", False)
         key.enabled = properties.get("Enabled", True)
@@ -305,20 +244,14 @@ class KmsBackend(BaseBackend):
                 "SYMMETRIC_DEFAULT",
                 "Default key",
                 None,
+                self.region_name,
             )
             self.create_alias(key.id, alias_name)
             return key.id
         return None
 
     def create_key(
-        self,
-        policy: Optional[str],
-        key_usage: str,
-        key_spec: str,
-        description: str,
-        tags: Optional[List[Dict[str, str]]],
-        multi_region: bool = False,
-        origin: str = "AWS_KMS",
+        self, policy, key_usage, key_spec, description, tags, region
     ) -> Key:
         """
         The provided Policy currently does not need to be valid. If it is valid, Moto will perform authorization checks on key-related operations, just like AWS does.
@@ -328,56 +261,11 @@ class KmsBackend(BaseBackend):
          - The resource is set to "*"
          - The Action matches `describe_key`
         """
-        if key_spec:
-            self.__ensure_valid_key_spec(key_spec)
-        key = Key(
-            policy,
-            key_usage,
-            key_spec,
-            description,
-            self.account_id,
-            self.region_name,
-            multi_region,
-            origin,
-        )
+        key = Key(policy, key_usage, key_spec, description, region)
         self.keys[key.id] = key
         if tags is not None and len(tags) > 0:
             self.tag_resource(key.id, tags)
         return key
-
-    # https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html#mrk-sync-properties
-    # In AWS replicas of a key only share some properties with the original key. Some of those properties get updated
-    # in all replicas automatically if those properties change in the original key. Also, such properties can not be
-    # changed for replicas directly.
-    #
-    # In our implementation with just create a copy of all the properties once without any protection from change,
-    # as the exact implementation is currently infeasible.
-    def replicate_key(self, key_id: str, replica_region: str) -> Key:
-        # Using copy() instead of deepcopy(), as the latter results in exception:
-        #    TypeError: cannot pickle '_cffi_backend.FFI' object
-        # Since we only update top level properties, copy() should suffice.
-        replica_key = copy(self.keys[key_id])
-        replica_key.region = replica_region
-        replica_key.arn = replica_key.arn.replace(self.region_name, replica_region)
-
-        if replica_key.multi_region:
-            existing_replica = any(
-                replica["Region"] == replica_region
-                for replica in replica_key.multi_region_configuration["ReplicaKeys"]
-            )
-
-            if not existing_replica:
-                replica_payload = {"Arn": replica_key.arn, "Region": replica_region}
-                replica_key.multi_region_configuration["ReplicaKeys"].append(
-                    replica_payload
-                )
-
-        to_region_backend = kms_backends[self.account_id][replica_region]
-        to_region_backend.keys[replica_key.id] = replica_key
-
-        self.multi_region_configuration = copy(replica_key.multi_region_configuration)
-
-        return replica_key
 
     def update_key_description(self, key_id: str, description: str) -> None:
         key = self.keys[self.get_key_id(key_id)]

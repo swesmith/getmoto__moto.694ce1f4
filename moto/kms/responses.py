@@ -53,11 +53,9 @@ class KmsResponse(BaseResponse):
         - key ARN
         """
         is_arn = key_id.startswith("arn:") and ":key/" in key_id
-        # https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html
-        # "Notice that multi-Region keys have a distinctive key ID that begins with mrk-. You can use the mrk- prefix to
-        # identify MRKs programmatically."
+
         is_raw_key_id = re.match(
-            r"^(mrk-)?[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}$",
+            r"^[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}$",
             key_id,
             re.IGNORECASE,
         )
@@ -117,30 +115,14 @@ class KmsResponse(BaseResponse):
         """https://docs.aws.amazon.com/kms/latest/APIReference/API_CreateKey.html"""
         policy = self._get_param("Policy")
         key_usage = self._get_param("KeyUsage")
-        key_spec = self._get_param("KeySpec") or self._get_param(
-            "CustomerMasterKeySpec"
-        )
+        key_spec = self._get_param("KeySpec") or self._get_param("CustomerMasterKeySpec")
         description = self._get_param("Description")
         tags = self._get_param("Tags")
-        multi_region = self._get_param("MultiRegion")
-        origin = self._get_param("Origin") or "AWS_KMS"
 
         key = self.kms_backend.create_key(
-            policy, key_usage, key_spec, description, tags, multi_region, origin
+            policy, key_usage, key_spec, description, tags, self.region
         )
         return json.dumps(key.to_dict())
-
-    def replicate_key(self) -> str:
-        key_id = self._get_param("KeyId")
-        self._validate_key_id(key_id)
-        replica_region = self._get_param("ReplicaRegion")
-        replica_key = self.kms_backend.replicate_key(key_id, replica_region)
-        return json.dumps(
-            {
-                "ReplicaKeyMetadata": replica_key.to_dict()["KeyMetadata"],
-                "ReplicaPolicy": replica_key.generate_default_policy(),
-            }
-        )
 
     def update_key_description(self) -> str:
         """https://docs.aws.amazon.com/kms/latest/APIReference/API_UpdateKeyDescription.html"""

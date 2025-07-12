@@ -98,13 +98,13 @@ class SigningAlgorithm(str, Enum):
     RSASSA_PKCS1_V1_5_SHA_256 = "RSASSA_PKCS1_V1_5_SHA_256"
     RSASSA_PKCS1_V1_5_SHA_384 = "RSASSA_PKCS1_V1_5_SHA_384"
     RSASSA_PKCS1_V1_5_SHA_512 = "RSASSA_PKCS1_V1_5_SHA_512"
-    # sigining algorithms for ECC_NIST_P256, P256K1 spec
+    # sigingin algorithms for ECC_NIST_P256, P256K1 spec
     ECDSA_SHA_256 = "ECDSA_SHA_256"
-    # siginging algorithm for ECC_NIST_P384
+    # sigingin algorithm for ECC_NIST_P384
     ECDSA_SHA_384 = "ECDSA_SHA_384"
-    # sigining algorithm for ECC_NIST_P512
+    # sigingin algorithm for ECC_NIST_P512
     ECDSA_SHA_512 = "ECDSA_SHA_512"
-    # sigining algorithm for SM2
+    # sigingin algorithm for SM2
     SM2DSA = "SM2DSA"
 
     @classmethod
@@ -120,15 +120,8 @@ class SigningAlgorithm(str, Enum):
         return [algo for algo in self.signing_algorithms() if algo.startswith("ECDSA")]
 
 
-def generate_key_id(multi_region: bool = False) -> str:
-    key = str(mock_random.uuid4())
-    # https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html
-    # "Notice that multi-Region keys have a distinctive key ID that begins with mrk-. You can use the mrk- prefix to
-    # identify MRKs programmatically."
-    if multi_region:
-        key = "mrk-" + key
-
-    return key
+def generate_key_id():
+    return str(uuid.uuid4())
 
 
 def generate_data_key(number_of_bytes: int) -> bytes:
