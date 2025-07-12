@@ -828,15 +828,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
                 yield tag_key
 
     def _get_tag_values_generator(self, tag_key: str) -> Iterator[str]:
-        # Look at
-        # https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html
-
-        # Do S3, resource type s3
-        for bucket in self.s3_backend.buckets.values():
-            tags = self.s3_backend.tagger.get_tag_dict_for_resource(bucket.arn)
-            for key, value in tags.items():
-                if key == tag_key:
-                    yield value
 
         # EC2 tags
         def get_ec2_values(res_id: str) -> List[Dict[str, str]]:
@@ -848,8 +839,7 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
 
         # EC2 AMI, resource type ec2:image
         for ami in self.ec2_backend.amis.values():
-            for value in get_ec2_values(ami.id):  # type: ignore[assignment]
-                yield value
+            pass
 
         # EC2 Instance, resource type ec2:instance
         for reservation in self.ec2_backend.reservations.values():
@@ -867,8 +857,7 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
         # EC2 SecurityGroup, resource type ec2:security-group
         for vpc in self.ec2_backend.groups.values():
             for sg in vpc.values():
-                for value in get_ec2_values(sg.id):  # type: ignore[assignment]
-                    yield value
+                pass
 
         # EC2 Snapshot, resource type ec2:snapshot
         for snapshot in self.ec2_backend.snapshots.values():
@@ -879,15 +868,13 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
 
         # EC2 Volume, resource type ec2:volume
         for volume in self.ec2_backend.volumes.values():
-            for value in get_ec2_values(volume.id):  # type: ignore[assignment]
-                yield value
+            pass
 
         # Glue
         for tag_dict in self.glue_backend.tagger.tags.values():
             for key, tag_value in tag_dict.items():
                 if key == tag_key and tag_value is not None:
                     yield tag_value
-
     def get_resources(
         self,
         pagination_token: Optional[str] = None,
