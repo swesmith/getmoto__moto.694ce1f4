@@ -104,7 +104,6 @@ class CertificateAuthority(BaseModel):
 
     @property
     def issuer(self) -> x509.Name:
-        name_attributes = []
         if "Country" in self.subject:
             name_attributes.append(
                 x509.NameAttribute(x509.NameOID.COUNTRY_NAME, self.subject["Country"])
@@ -133,7 +132,6 @@ class CertificateAuthority(BaseModel):
                 x509.NameAttribute(x509.NameOID.COMMON_NAME, self.subject["CommonName"])
             )
         return x509.Name(name_attributes)
-
     @property
     def csr(self) -> bytes:
         csr = (
