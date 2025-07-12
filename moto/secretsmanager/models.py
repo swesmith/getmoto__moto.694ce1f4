@@ -620,9 +620,6 @@ class SecretsManagerBackend(BaseBackend):
         if secret_string is not None:
             secret_version["secret_string"] = secret_string
 
-        if secret_binary is not None:
-            secret_version["secret_binary"] = secret_binary
-
         new_version = secret_string is not None or secret_binary is not None
 
         update_time = int(time.time())
@@ -659,7 +656,6 @@ class SecretsManagerBackend(BaseBackend):
             self.secrets[secret_id] = secret
 
         return secret, new_version
-
     def put_secret_value(
         self,
         secret_id: str,
