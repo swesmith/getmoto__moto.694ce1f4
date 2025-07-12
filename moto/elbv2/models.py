@@ -1514,16 +1514,6 @@ Member must satisfy regular expression pattern: {expression}"
         matched_balancers = []
         matched_balancer = None
 
-        for arn in arns:
-            for balancer in balancers:
-                balancer.activate()
-                if balancer.arn == arn:
-                    matched_balancer = balancer
-            if matched_balancer is None:
-                raise LoadBalancerNotFoundError()
-            elif matched_balancer not in matched_balancers:
-                matched_balancers.append(matched_balancer)
-
         for name in names:
             for balancer in balancers:
                 balancer.activate()
@@ -1535,7 +1525,6 @@ Member must satisfy regular expression pattern: {expression}"
                 matched_balancers.append(matched_balancer)
 
         return matched_balancers
-
     def describe_rules(
         self, listener_arn: Optional[str], rule_arns: Optional[List[str]]
     ) -> List[FakeRule]:
