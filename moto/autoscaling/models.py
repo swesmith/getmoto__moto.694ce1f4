@@ -534,17 +534,9 @@ class FakeAutoScalingGroup(CloudFormationModel):
                     "The availability zones of the specified subnets and the Auto Scaling group do not match",
                 )
             availability_zones = vpc_zones
-        elif not availability_zones:
-            if not update:
-                raise AutoscalingClientError(
-                    "ValidationError",
-                    "At least one Availability Zone or VPC Subnet is required.",
-                )
-            return
 
         self.availability_zones = availability_zones
         self.vpc_zone_identifier = vpc_zone_identifier
-
     def _set_launch_configuration(
         self,
         launch_config_name: str,
