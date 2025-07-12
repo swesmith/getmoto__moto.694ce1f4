@@ -1509,23 +1509,7 @@ class FakeBucket(CloudFormationModel):
             and properties["BucketName"] != original_resource.name
         )
 
-        if requires_replacement:
-            resource_name_property = cls.cloudformation_name_type()
-            if resource_name_property not in properties:
-                properties[resource_name_property] = new_resource_name
-            new_resource = cls.create_from_cloudformation_json(
-                properties[resource_name_property],
-                cloudformation_json,
-                account_id,
-                region_name,
-            )
-            properties[resource_name_property] = original_resource.name
-            cls.delete_from_cloudformation_json(
-                original_resource.name, cloudformation_json, account_id, region_name
-            )
-            return new_resource
-
-        else:  # No Interruption
+        if requires_replacement:  # No Interruption
             if "BucketEncryption" in properties:
                 bucket_encryption = cfn_to_api_encryption(
                     properties["BucketEncryption"]
@@ -1540,7 +1524,21 @@ class FakeBucket(CloudFormationModel):
                     tags=tags,  # type: ignore
                 )
             return original_resource
-
+        else:
+            resource_name_property = cls.cloudformation_name_type()
+            if resource_name_property not in properties:
+                properties[resource_name_property] = new_resource_name
+            new_resource = cls.create_from_cloudformation_json(
+                properties[resource_name_property],
+                cloudformation_json,
+                account_id,
+                region_name,
+            )
+            properties[resource_name_property] = original_resource.name
+            cls.delete_from_cloudformation_json(
+                original_resource.name, cloudformation_json, account_id, region_name
+            )
+            return new_resource
     @classmethod
     def delete_from_cloudformation_json(  # type: ignore[misc]
         cls,
