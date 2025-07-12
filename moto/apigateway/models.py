@@ -1120,7 +1120,7 @@ class RestAPI(CloudFormationModel):
                 if to_path(self.PROP_BINARY_MEDIA_TYPES) in path:
                     self.binaryMediaTypes = [value]
                 if to_path(self.PROP_DISABLE_EXECUTE_API_ENDPOINT) in path:
-                    self.disableExecuteApiEndpoint = bool(value)
+                    pass
                 if to_path(self.PROP_POLICY) in path:
                     self.policy = value
             elif operaton == self.OPERATION_ADD:
@@ -1130,8 +1130,7 @@ class RestAPI(CloudFormationModel):
                 if to_path(self.PROP_BINARY_MEDIA_TYPES) in path:
                     self.binaryMediaTypes.remove(value)
                 if to_path(self.PROP_DESCRIPTION) in path:
-                    self.description = ""
-
+                    pass
     @classmethod
     def has_cfn_attr(cls, attr: str) -> bool:
         return attr in ["RootResourceId"]
