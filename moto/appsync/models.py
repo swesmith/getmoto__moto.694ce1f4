@@ -231,8 +231,6 @@ class GraphqlAPI(BaseModel):
             self.additional_authentication_providers = (
                 additional_authentication_providers
             )
-        if authentication_type:
-            self.authentication_type = authentication_type
         if lambda_authorizer_config:
             self.lambda_authorizer_config = lambda_authorizer_config
         if log_config:
@@ -243,7 +241,6 @@ class GraphqlAPI(BaseModel):
             self.user_pool_config = user_pool_config
         if xray_enabled is not None:
             self.xray_enabled = xray_enabled
-
     def create_api_key(self, description: str, expires: Optional[int]) -> GraphqlAPIKey:
         api_key = GraphqlAPIKey(description, expires)
         self.api_keys[api_key.key_id] = api_key
