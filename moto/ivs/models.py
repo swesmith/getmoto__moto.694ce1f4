@@ -111,14 +111,10 @@ class IVSBackend(BaseBackend):
         channel_type: Optional[str],
     ) -> Dict[str, Any]:
         channel = self._find_channel(arn)
-        if authorized is not None:
-            channel["authorized"] = authorized
         if insecure_ingest is not None:
             channel["insecureIngest"] = insecure_ingest
         if latency_mode is not None:
             channel["latencyMode"] = latency_mode
-        if name is not None:
-            channel["name"] = name
         if preset is not None:
             channel["preset"] = preset
         if recording_configuration_arn is not None:
@@ -126,7 +122,6 @@ class IVSBackend(BaseBackend):
         if channel_type is not None:
             channel["type"] = channel_type
         return channel
-
     def delete_channel(self, arn: str) -> None:
         self._find_channel(arn)
         self.channels = [channel for channel in self.channels if channel["arn"] != arn]
