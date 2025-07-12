@@ -527,18 +527,6 @@ class CognitoIdpUserPool(BaseModel):
         extra_data: Optional[Dict[str, Any]] = None,
     ) -> Tuple[str, int]:
         now = int(time.time())
-        payload = {
-            "iss": f"https://cognito-idp.{self.region}.amazonaws.com/{self.id}",
-            "sub": self._get_user(username).id,
-            "client_id" if token_use == "access" else "aud": client_id,
-            "token_use": token_use,
-            "auth_time": now,
-            "exp": now + expires_in,
-            "jti": str(random.uuid4()),
-        }
-        username_is_email = "email" in self.extended_config.get(
-            "UsernameAttributes", []
-        )
         if token_use == "access":
             if username_is_email:
                 payload["username"] = payload["sub"]
@@ -558,7 +546,6 @@ class CognitoIdpUserPool(BaseModel):
             jwt.encode(headers, payload, self.json_web_key),
             expires_in,
         )
-
     def add_custom_attributes(self, custom_attributes: List[Dict[str, str]]) -> None:
         attributes = []
         for attribute_schema in custom_attributes:
