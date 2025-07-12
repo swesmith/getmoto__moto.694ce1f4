@@ -95,6 +95,16 @@ class Backup:
         self.mode = mode
 
     def to_dict(self) -> Dict[str, Any]:
+        if self.source_cluster:
+            result["SourceCluster"] = self.source_cluster
+        if self.source_backup:
+            result["SourceBackup"] = self.source_backup
+        if self.delete_timestamp:
+            result["DeleteTimestamp"] = self.delete_timestamp
+        if self.source_region:
+            result["SourceRegion"] = self.source_region
+
+        return result
         result = {
             "BackupId": self.backup_id,
             "BackupArn": self.backup_arn,
@@ -109,17 +119,6 @@ class Backup:
 
         if self.copy_timestamp:
             result["CopyTimestamp"] = self.copy_timestamp
-        if self.source_region:
-            result["SourceRegion"] = self.source_region
-        if self.source_backup:
-            result["SourceBackup"] = self.source_backup
-        if self.source_cluster:
-            result["SourceCluster"] = self.source_cluster
-        if self.delete_timestamp:
-            result["DeleteTimestamp"] = self.delete_timestamp
-
-        return result
-
 
 class CloudHSMV2Backend(BaseBackend):
     """Implementation of CloudHSMV2 APIs."""
