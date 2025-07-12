@@ -197,20 +197,6 @@ class DynamoHandler(BaseResponse):
         self.body = json.loads(self.body or "{}")
         return super().call_action()
 
-    def list_tables(self) -> str:
-        body = self.body
-        limit = body.get("Limit", 100)
-        exclusive_start_table_name = body.get("ExclusiveStartTableName")
-        tables, last_eval = self.dynamodb_backend.list_tables(
-            limit, exclusive_start_table_name
-        )
-
-        response: Dict[str, Any] = {"TableNames": tables}
-        if last_eval:
-            response["LastEvaluatedTableName"] = last_eval
-
-        return dynamo_json_dump(response)
-
     def create_table(self) -> str:
         body = self.body
         table_name = body["TableName"]
@@ -438,25 +424,6 @@ class DynamoHandler(BaseResponse):
         if next_marker:
             return json.dumps({"Tags": tags_resp, "NextToken": next_marker})
         return json.dumps({"Tags": tags_resp})
-
-    def update_table(self) -> str:
-        name = self.body["TableName"]
-        attr_definitions = self.body.get("AttributeDefinitions", None)
-        global_index = self.body.get("GlobalSecondaryIndexUpdates", None)
-        throughput = self.body.get("ProvisionedThroughput", None)
-        billing_mode = self.body.get("BillingMode", None)
-        stream_spec = self.body.get("StreamSpecification", None)
-        deletion_protection_enabled = self.body.get("DeletionProtectionEnabled")
-        table = self.dynamodb_backend.update_table(
-            name=name,
-            attr_definitions=attr_definitions,
-            global_index=global_index,
-            throughput=throughput,
-            billing_mode=billing_mode,
-            stream_spec=stream_spec,
-            deletion_protection_enabled=deletion_protection_enabled,
-        )
-        return dynamo_json_dump(table.describe())
 
     def describe_table(self) -> str:
         name = self.body["TableName"]
@@ -785,100 +752,6 @@ class DynamoHandler(BaseResponse):
 
         return dynamo_json_dump(result)
 
-    def _adjust_projection_expression(
-        self, projection_expression: Optional[str], expr_attr_names: Dict[str, str]
-    ) -> List[List[str]]:
-        """
-        lvl1.lvl2.attr1,lvl1.attr2 --> [["lvl1", "lvl2", "attr1"], ["lvl1", "attr2]]
-        """
-
-        def _adjust(expression: str) -> str:
-            return (expr_attr_names or {}).get(expression, expression)
-
-        if projection_expression:
-            expressions = [x.strip() for x in projection_expression.split(",")]
-            duplicates = extract_duplicates(expressions)
-            if duplicates:
-                raise InvalidProjectionExpression(duplicates)
-            for expression in expressions:
-                check_projection_expression(expression)
-            return [
-                [_adjust(expr) for expr in nested_expr.split(".")]
-                for nested_expr in expressions
-            ]
-
-        return []
-
-    @include_consumed_capacity()
-    def scan(self) -> str:
-        name = self.body["TableName"]
-
-        filters = {}
-        scan_filters = self.body.get("ScanFilter", {})
-        for attribute_name, scan_filter in scan_filters.items():
-            # Keys are attribute names. Values are tuples of (comparison,
-            # comparison_value)
-            comparison_operator = scan_filter["ComparisonOperator"]
-            comparison_values = scan_filter.get("AttributeValueList", [])
-            filters[attribute_name] = (comparison_operator, comparison_values)
-
-        filter_expression = self._get_filter_expression()
-        expression_attribute_values = self._get_expr_attr_values()
-        expression_attribute_names = self.body.get("ExpressionAttributeNames", {})
-        projection_expression = self._get_projection_expression()
-        exclusive_start_key = self.body.get("ExclusiveStartKey")
-        limit = self.body.get("Limit")
-        index_name = self.body.get("IndexName")
-        consistent_read = self.body.get("ConsistentRead", False)
-        segment = self.body.get("Segment")
-        total_segments = self.body.get("TotalSegments")
-        if segment is not None and total_segments is None:
-            raise MockValidationException(
-                "The TotalSegments parameter is required but was not present in the request when Segment parameter is present"
-            )
-        if total_segments is not None and segment is None:
-            raise MockValidationException(
-                "The Segment parameter is required but was not present in the request when parameter TotalSegments is present"
-            )
-        if (
-            segment is not None
-            and total_segments is not None
-            and segment >= total_segments
-        ):
-            raise MockValidationException(
-                f"The Segment parameter is zero-based and must be less than parameter TotalSegments: Segment: {segment} is not less than TotalSegments: {total_segments}"
-            )
-
-        projection_expressions = self._adjust_projection_expression(
-            projection_expression, expression_attribute_names
-        )
-
-        try:
-            items, scanned_count, last_evaluated_key = self.dynamodb_backend.scan(
-                name,
-                filters,
-                limit,
-                exclusive_start_key,
-                filter_expression=filter_expression,
-                expr_names=expression_attribute_names,
-                expr_values=expression_attribute_values,
-                index_name=index_name,
-                consistent_read=consistent_read,
-                projection_expression=projection_expressions,
-                segments=(segment, total_segments),
-            )
-        except ValueError as err:
-            raise MockValidationException(f"Bad Filter Expression: {err}")
-
-        result = {
-            "Count": len(items),
-            "Items": [item.attrs for item in items],
-            "ScannedCount": scanned_count,
-        }
-        if last_evaluated_key is not None:
-            result["LastEvaluatedKey"] = last_evaluated_key
-        return dynamo_json_dump(result)
-
     @include_consumed_capacity()
     def delete_item(self) -> str:
         name = self.body["TableName"]
@@ -1046,16 +919,6 @@ class DynamoHandler(BaseResponse):
             else:
                 return changed
 
-    def describe_limits(self) -> str:
-        return json.dumps(
-            {
-                "AccountMaxReadCapacityUnits": 20000,
-                "TableMaxWriteCapacityUnits": 10000,
-                "AccountMaxWriteCapacityUnits": 20000,
-                "TableMaxReadCapacityUnits": 10000,
-            }
-        )
-
     def update_time_to_live(self) -> str:
         name = self.body["TableName"]
         ttl_spec = self.body["TimeToLiveSpecification"]
@@ -1185,14 +1048,6 @@ class DynamoHandler(BaseResponse):
         response = {"BackupSummaries": [backup.summary for backup in backups]}
         return dynamo_json_dump(response)
 
-    def create_backup(self) -> str:
-        body = self.body
-        table_name = body.get("TableName")
-        backup_name = body.get("BackupName")
-        backup = self.dynamodb_backend.create_backup(table_name, backup_name)
-        response = {"BackupDetails": backup.details}
-        return dynamo_json_dump(response)
-
     def delete_backup(self) -> str:
         body = self.body
         backup_arn = body.get("BackupArn")
@@ -1224,14 +1079,6 @@ class DynamoHandler(BaseResponse):
             target_table_name, source_table_name
         )
         return dynamo_json_dump(restored_table.describe())
-
-    def execute_statement(self) -> str:
-        stmt = self.body.get("Statement", "")
-        parameters = self.body.get("Parameters", [])
-        items = self.dynamodb_backend.execute_statement(
-            statement=stmt, parameters=parameters
-        )
-        return dynamo_json_dump({"Items": items})
 
     def execute_transaction(self) -> str:
         stmts = self.body.get("TransactStatements", [])
