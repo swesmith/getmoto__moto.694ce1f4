@@ -225,7 +225,6 @@ DIST_META_TEMPLATE = """
     <DomainName>{{ distribution.domain_name }}</DomainName>
 """
 
-
 DIST_CONFIG_TEMPLATE = """
       <CallerReference>{{ distribution.distribution_config.caller_reference }}</CallerReference>
       <Aliases>
@@ -574,7 +573,6 @@ DIST_CONFIG_TEMPLATE = """
       <HttpVersion>{{ distribution.distribution_config.http_version }}</HttpVersion>
       <IsIPV6Enabled>{{ 'true' if distribution.distribution_config.is_ipv6_enabled else 'false' }}</IsIPV6Enabled>
 """
-
 
 DISTRIBUTION_TEMPLATE = (
     DIST_META_TEMPLATE

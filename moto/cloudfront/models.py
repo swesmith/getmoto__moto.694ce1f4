@@ -382,7 +382,7 @@ class CloudFrontBackend(BaseBackend):
             config = dist.distribution_config
             if config.caller_reference == reference:
                 return dist
-        return None
+        return False
 
     def update_distribution(
         self, dist_config: Dict[str, Any], _id: str, if_match: bool
