@@ -152,13 +152,11 @@ class Server(BaseModel):
 
     def to_dict(self) -> Dict[str, Any]:
         on_upload = []
-        on_partial_upload = []
         if self.workflow_details is not None:
             on_upload_workflows = self.workflow_details.get("on_upload")
 
             if on_upload_workflows is not None:
                 for workflow in on_upload_workflows:
-                    workflow_id = workflow.get("workflow_id")
                     execution_role = workflow.get("execution_role")
                     if workflow_id and execution_role:
                         on_upload.append(
@@ -168,7 +166,6 @@ class Server(BaseModel):
             if on_partial_upload_workflows is not None:
                 for workflow in on_partial_upload_workflows:
                     workflow_id = workflow.get("workflow_id")
-                    execution_role = workflow.get("execution_role")
                     if workflow_id and execution_role:
                         on_partial_upload.append(
                             {"WorkflowId": workflow_id, "ExecutionRole": execution_role}
