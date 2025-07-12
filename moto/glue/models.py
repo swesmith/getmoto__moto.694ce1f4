@@ -300,13 +300,6 @@ class GlueBackend(BaseBackend):
         else:
             return [table for table_name, table in database.tables.items()]
 
-    def delete_table(self, database_name: str, table_name: str) -> None:
-        database = self.get_database(database_name)
-        try:
-            del database.tables[table_name]
-        except KeyError:
-            raise TableNotFoundException(table_name)
-
     def update_table(
         self, database_name: str, table_name: str, table_input: Dict[str, Any]
     ) -> None:
@@ -377,12 +370,6 @@ class GlueBackend(BaseBackend):
     ) -> None:
         table = self.get_table(database_name, table_name)
         table.update_partition(part_to_update, part_input)
-
-    def delete_partition(
-        self, database_name: str, table_name: str, part_to_delete: int
-    ) -> None:
-        table = self.get_table(database_name, table_name)
-        table.delete_partition(part_to_delete)
 
     def create_crawler(
         self,
@@ -934,10 +921,6 @@ class GlueBackend(BaseBackend):
     def list_sessions(self) -> List["FakeSession"]:
         return [session for _, session in self.sessions.items()]
 
-    def stop_session(self, session_id: str) -> None:
-        session = self.get_session(session_id)
-        session.stop_session()
-
     def delete_session(self, session_id: str) -> None:
         try:
             del self.sessions[session_id]
@@ -980,10 +963,6 @@ class GlueBackend(BaseBackend):
     def start_trigger(self, name: str) -> None:
         trigger = self.get_trigger(name)
         trigger.start_trigger()
-
-    def stop_trigger(self, name: str) -> None:
-        trigger = self.get_trigger(name)
-        trigger.stop_trigger()
 
     @paginate(pagination_model=PAGINATION_MODEL)
     def get_triggers(self, dependent_job_name: str) -> List["FakeTrigger"]:
@@ -1207,26 +1186,12 @@ class GlueBackend(BaseBackend):
         self.connections[name] = connection
         return connection.status
 
-    def get_connection(
-        self,
-        catalog_id: str,
-        name: str,
-        hide_password: bool,
-        apply_override_for_compute_environment: str,
-    ) -> "FakeConnection":
-        # TODO: Implement filtering
-        connection = self.connections.get(name)
-        if not connection:
-            raise EntityNotFoundException(f"Connection {name} not found")
-        return connection
-
     @paginate(pagination_model=PAGINATION_MODEL)
     def get_connections(
         self, catalog_id: str, filter: Dict[str, Any], hide_password: bool
     ) -> List["FakeConnection"]:
         # TODO: Implement filtering
         return [connection for connection in self.connections.values()]
-
 
 class FakeDatabase(BaseModel):
     def __init__(
