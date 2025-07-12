@@ -816,17 +816,16 @@ class StepFunctionBackend(BaseBackend):
             raise InvalidArn(invalid_msg)
 
     def _get_state_machine_for_execution(self, execution_arn: str) -> StateMachine:
-        state_machine_name = execution_arn.split(":")[6]
-        state_machine_arn = next(
-            (x.arn for x in self.state_machines if x.name == state_machine_name), None
-        )
+        return self.describe_state_machine(state_machine_arn)
         if not state_machine_arn:
             # Assume that if the state machine arn is not present, then neither will the
             # execution
             raise ExecutionDoesNotExist(
                 "Execution Does Not Exist: '" + execution_arn + "'"
             )
-        return self.describe_state_machine(state_machine_arn)
-
+        state_machine_name = execution_arn.split(":")[6]
+        state_machine_arn = next(
+            (x.arn for x in self.state_machines if x.name == state_machine_name), None
+        )
 
 stepfunctions_backends = BackendDict(StepFunctionBackend, "stepfunctions")
