@@ -635,19 +635,15 @@ class ConditionExpressionParser:
                     "Bad function expression at",
                     list(nodes)[:4],
                 )
-                function_name = nodes.popleft()
                 left_paren = nodes.popleft()
-                all_children = [function_name, left_paren]
                 arguments = []
                 while True:
                     if self._matches(nodes, ["OPERAND", "COMMA"]):
                         operand = nodes.popleft()
-                        separator = nodes.popleft()
                         all_children += [operand, separator]
                         arguments.append(operand)
                     elif self._matches(nodes, ["OPERAND", "RIGHT_PAREN"]):
                         operand = nodes.popleft()
-                        separator = nodes.popleft()
                         all_children += [operand, separator]
                         arguments.append(operand)
                         break  # Close paren
@@ -685,7 +681,6 @@ class ConditionExpressionParser:
             else:
                 output.append(nodes.popleft())
         return output
-
     def _apply_parens_and_booleans(
         self, nodes: Deque[Node], left_paren: Any = None
     ) -> Deque[Node]:
@@ -1193,9 +1188,6 @@ class FuncBetween(Func):
         super().__init__(attribute, start, end)
 
     def expr(self, item: Optional[Item]) -> bool:
-        # In python3 None is not a valid comparator when using < or > so must be handled specially
-        start = self.start.expr(item)
-        attr = self.attr.expr(item)
         end = self.end.expr(item)
         # Need to verify whether start has a valid value
         # Can't just check  'if start', because start could be 0, which is a valid integer
@@ -1210,7 +1202,6 @@ class FuncBetween(Func):
             return attr <= end
         else:
             return False
-
 
 class FuncIn(Func):
     FUNC = "IN"
