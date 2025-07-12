@@ -150,16 +150,6 @@ class OSEndpoint(BaseModel):
 class OpenSearchServiceServerlessBackend(BaseBackend):
     """Implementation of OpenSearchServiceServerless APIs."""
 
-    def __init__(self, region_name: str, account_id: str):
-        super().__init__(region_name, account_id)
-
-        self.collections: Dict[str, Collection] = dict()
-        self.security_policies: Dict[str, SecurityPolicy] = dict()
-        self.os_endpoints: Dict[str, OSEndpoint] = dict()
-        self.tagger = TaggingService(
-            tag_name="tags", key_name="key", value_name="value"
-        )
-
     def create_security_policy(
         self, client_token: str, description: str, name: str, policy: str, type: str
     ) -> SecurityPolicy:
@@ -186,14 +176,6 @@ class OpenSearchServiceServerlessBackend(BaseBackend):
         )
         self.security_policies[security_policy.client_token] = security_policy
         return security_policy
-
-    def get_security_policy(self, name: str, type: str) -> SecurityPolicy:
-        for sp in list(self.security_policies.values()):
-            if sp.name == name and sp.type == type:
-                return sp
-        raise ResourceNotFoundException(
-            msg=f"Policy with name {name} and type {type} is not found"
-        )
 
     def list_security_policies(
         self, resource: List[str], type: str
@@ -290,23 +272,6 @@ class OpenSearchServiceServerlessBackend(BaseBackend):
         self.tag_resource(collection.arn, tags)
         return collection
 
-    def list_collections(self, collection_filters: Dict[str, str]) -> List[Collection]:
-        """
-        Pagination is not yet implemented
-        """
-        collection_summaries = []
-        if (collection_filters) and ("name" in collection_filters):
-            collection_summaries = [
-                collection
-                for collection in list(self.collections.values())
-                if collection.name == collection_filters["name"]
-            ]
-        else:
-            collection_summaries = [
-                collection for collection in list(self.collections.values())
-            ]
-        return collection_summaries
-
     def create_vpc_endpoint(
         self,
         client_token: str,
@@ -334,15 +299,6 @@ class OpenSearchServiceServerlessBackend(BaseBackend):
         self.os_endpoints[os_endpoint.client_token] = os_endpoint
 
         return os_endpoint
-
-    def delete_collection(self, client_token: str, id: str) -> Collection:
-        if not client_token:
-            client_token = mock_random.get_random_string(10)
-
-        if id in self.collections:
-            self.collections[id].status = "DELETING"
-            return self.collections.pop(id)
-        raise ResourceNotFoundException(f"Collection with ID {id} cannot be found.")
 
     def tag_resource(self, resource_arn: str, tags: List[Dict[str, str]]) -> None:
         self.tagger.tag_resource(resource_arn, tags)
@@ -383,7 +339,6 @@ class OpenSearchServiceServerlessBackend(BaseBackend):
                         collection_error_detail["name"] = n
                         collection_error_details.append(collection_error_detail)
         return collection_details, collection_error_details
-
 
 opensearchserverless_backends = BackendDict(
     OpenSearchServiceServerlessBackend, "opensearchserverless"
