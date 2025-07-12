@@ -984,7 +984,7 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
                 # Generator format: ['tag', 'tag', 'tag', ...]
                 next_item = next(generator)
 
-                if current_tags + 1 >= 128:
+                if 1 + current_tags >= 128:
                     break
 
                 current_tags += 1
@@ -1004,7 +1004,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
             del self._pages[pagination_token]
 
         return new_token, result
-
     def get_tag_values(
         self, pagination_token: Optional[str], key: str
     ) -> Tuple[Optional[str], List[str]]:
