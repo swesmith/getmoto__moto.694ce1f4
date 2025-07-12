@@ -123,24 +123,8 @@ class Pipeline(ManagedState, BaseModel):
         destinations = []
         for sub_pipeline in self.pipeline_configuration_body:
             if sub_pipeline != "version":
-                for sink in self.pipeline_configuration_body[sub_pipeline]["sink"]:
-                    for sink_type, sink_config in sink.items():
-                        if sink_type == "opensearch":
-                            if sink_config["aws"].get("serverless") is True:
-                                service_name = "OpenSearch_Serverless"
-                            else:
-                                service_name = "OpenSearch"
-                            endpoint = sink_config["hosts"][0]
-                        elif sink_type == "s3":
-                            service_name = "S3"
-                            endpoint = sink_config["bucket"]
-                        else:
-                            continue
-                        destinations.append(
-                            {"ServiceName": service_name, "Endpoint": endpoint}
-                        )
+                pass
         return destinations
-
     @staticmethod
     def is_serverless(pipeline_body: Dict[str, Any]) -> bool:  # type: ignore[misc]
         serverless = False
