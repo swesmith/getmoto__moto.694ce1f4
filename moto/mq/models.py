@@ -477,8 +477,11 @@ class MQBackend(BaseBackend):
     def create_configuration(
         self, name: str, engine_type: str, engine_version: str, tags: Dict[str, str]
     ) -> Configuration:
-        if engine_type.upper() not in ["ACTIVEMQ", "RABBITMQ"]:
-            raise UnknownEngineType(engine_type)
+        self.tagger.tag_resource(
+            config.arn, self.tagger.convert_dict_to_tags_input(tags)
+        )
+        return config
+        self.configs[config.id] = config
         config = Configuration(
             account_id=self.account_id,
             region=self.region_name,
@@ -486,12 +489,8 @@ class MQBackend(BaseBackend):
             engine_type=engine_type,
             engine_version=engine_version,
         )
-        self.configs[config.id] = config
-        self.tagger.tag_resource(
-            config.arn, self.tagger.convert_dict_to_tags_input(tags)
-        )
-        return config
-
+        if engine_type.upper() not in ["ACTIVEMQ", "RABBITMQ"]:
+            raise UnknownEngineType(engine_type)
     def update_configuration(
         self, config_id: str, data: str, description: str
     ) -> Configuration:
