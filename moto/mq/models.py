@@ -233,12 +233,6 @@ class Broker(BaseModel):
                 self.subnet_ids = ["default-subnet"]
 
         self.users: Dict[str, User] = dict()
-        for user in users:
-            self.create_user(
-                username=user["username"],
-                groups=user.get("groups", []),
-                console_access=user.get("consoleAccess", False),
-            )
 
         self.configurations: Dict[str, Any] = {"current": configuration, "history": []}
         if self.engine_type.upper() == "RABBITMQ":
@@ -269,7 +263,6 @@ class Broker(BaseModel):
                     "ipAddress": "192.168.0.2",
                 }
             )
-
     def update(
         self,
         authentication_strategy: Optional[str],
