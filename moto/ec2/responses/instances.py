@@ -291,34 +291,39 @@ class InstanceResponse(EC2BaseResponse):
         For now we only support the "BlockDeviceMapping.1.Ebs.DeleteOnTermination"
         configuration, but it should be trivial to add anything else.
         """
-        mapping_counter = 1
-        mapping_device_name_fmt = "BlockDeviceMapping.%s.DeviceName"
-        mapping_del_on_term_fmt = "BlockDeviceMapping.%s.Ebs.DeleteOnTermination"
-        while True:
-            mapping_device_name = mapping_device_name_fmt % mapping_counter
-            if mapping_device_name not in self.querystring.keys():
+        # Check if this is a block device mapping request
+        for key in self.querystring.keys():
+            if key.startswith("BlockDeviceMapping"):
                 break
+        else:
+            return None
 
-            mapping_del_on_term = mapping_del_on_term_fmt % mapping_counter
-            del_on_term_value_str = self.querystring[mapping_del_on_term][0]
-            del_on_term_value = True if "true" == del_on_term_value_str else False
-            device_name_value = self.querystring[mapping_device_name][0]
+        self.error_on_dryrun()
 
-            instance_id = self._get_param("InstanceId")
-            instance = self.ec2_backend.get_instance(instance_id)
+        instance_id = self._get_param("InstanceId")
+        mappings = {}
+    
+        # Find all the block device mappings in the request
+        for key, value in self.querystring.items():
+            if key.startswith("BlockDeviceMapping"):
+                parts = key.split(".")
+                if len(parts) == 4 and parts[2] == "Ebs" and parts[3] == "DeleteOnTermination":
+                    mapping_index = parts[1]
+                    device_name_key = f"BlockDeviceMapping.{mapping_index}.DeviceName"
+                    if device_name_key in self.querystring:
+                        device_name = self.querystring[device_name_key][0]
+                        delete_on_termination = self._convert_to_bool(value[0])
+                        mappings[device_name] = delete_on_termination
 
-            self.error_on_dryrun()
+        if not mappings:
+            return None
 
-            block_device_type = instance.block_device_mapping[device_name_value]
-            block_device_type.delete_on_termination = del_on_term_value
-
-            # +1 for the next device
-            mapping_counter += 1
-
-        if mapping_counter > 1:
-            return EC2_MODIFY_INSTANCE_ATTRIBUTE
-        return None
-
+        # Call the backend to modify the instance attribute
+        self.ec2_backend.modify_instance_attribute(
+            instance_id, "block_device_mapping", mappings
+        )
+    
+        return EC2_MODIFY_INSTANCE_ATTRIBUTE
     def _dot_value_instance_attribute_handler(self) -> Optional[str]:
         attribute_key = None
         for key, value in self.querystring.items():

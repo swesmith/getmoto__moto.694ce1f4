@@ -78,59 +78,55 @@ class RouteTable(TaggedEC2Resource, CloudFormationModel):
     def physical_resource_id(self) -> str:
         return self.id
 
-    def get_filter_value(
-        self, filter_name: str, method_name: Optional[str] = None
-    ) -> Any:
-        if filter_name == "association.main":
-            # Note: Boto only supports 'true'.
-            # https://github.com/boto/boto/issues/1742
-            if self.main_association_id is not None:
-                return "true"
-            else:
-                return "false"
-        elif filter_name == "route-table-id":
-            return self.id
-        elif filter_name == "vpc-id":
-            return self.vpc_id
-        elif filter_name == "association.route-table-id":
-            return self.id
-        elif filter_name == "association.route-table-association-id":
-            return self.all_associations_ids
-        elif filter_name == "association.subnet-id":
-            return self.associations.values()
-        elif filter_name == "route.destination-cidr-block":
-            return [
-                route.destination_cidr_block
-                for route in self.routes.values()
-                if route.destination_cidr_block is not None
-            ]
-        elif filter_name == "route.gateway-id":
-            return [
-                route.gateway.id
-                for route in self.routes.values()
-                if route.gateway is not None
-            ]
-        elif filter_name == "route.vpc-peering-connection-id":
-            return [
-                route.vpc_pcx.id
-                for route in self.routes.values()
-                if route.vpc_pcx is not None
-            ]
-        elif filter_name == "route.nat-gateway-id":
-            return [
-                route.nat_gateway.id
-                for route in self.routes.values()
-                if route.nat_gateway is not None
-            ]
-        elif filter_name == "route.transit-gateway-id":
-            return [
-                route.transit_gateway.id
-                for route in self.routes.values()
-                if route.transit_gateway is not None
-            ]
-        else:
-            return super().get_filter_value(filter_name, "DescribeRouteTables")
-
+    def get_filter_value(self, filter_name: str, method_name: Optional[str]=None
+        ) ->Any:
+        """Returns the value of an attribute based on the filter name"""
+        if filter_name == 'association.main':
+            return [str(self.main_association_id is not None).lower()]
+        if filter_name == 'association.route-table-association-id':
+            return list(self.all_associations_ids)
+        if filter_name == 'association.route-table-id':
+            return [self.id]
+        if filter_name == 'association.subnet-id':
+            return list(self.associations.values())
+        if filter_name == 'owner-id':
+            return [self.owner_id]
+        if filter_name == 'route-table-id':
+            return [self.id]
+        if filter_name == 'route.destination-cidr-block':
+            return [route.destination_cidr_block for route in self.routes.values() 
+                    if route.destination_cidr_block is not None]
+        if filter_name == 'route.destination-ipv6-cidr-block':
+            return [route.destination_ipv6_cidr_block for route in self.routes.values() 
+                    if route.destination_ipv6_cidr_block is not None]
+        if filter_name == 'route.destination-prefix-list-id':
+            return [route.destination_prefix_list.id for route in self.routes.values() 
+                    if route.destination_prefix_list is not None]
+        if filter_name == 'route.gateway-id':
+            return [route.gateway.id for route in self.routes.values() 
+                    if route.gateway is not None]
+        if filter_name == 'route.instance-id':
+            return [route.instance.id for route in self.routes.values() 
+                    if route.instance is not None]
+        if filter_name == 'route.nat-gateway-id':
+            return [route.nat_gateway.id for route in self.routes.values() 
+                    if route.nat_gateway is not None]
+        if filter_name == 'route.transit-gateway-id':
+            return [route.transit_gateway.id for route in self.routes.values() 
+                    if route.transit_gateway is not None]
+        if filter_name == 'route.origin':
+            return ['CreateRoute', 'EnableVgwRoutePropagation']
+        if filter_name == 'route.state':
+            return ['active']
+        if filter_name == 'vpc-id':
+            return [self.vpc_id]
+        if filter_name == 'tag':
+            return self.get_tags()
+        if filter_name.startswith('tag:'):
+            tag_name = filter_name.replace('tag:', '', 1)
+            return [tag_value for tag_key, tag_value in self.get_tags() if tag_key == tag_name]
+    
+        return super().get_filter_value(filter_name, method_name)
     @property
     def all_associations_ids(self) -> Set[str]:
         # NOTE(yoctozepto): Doing an explicit copy to not touch the original.
