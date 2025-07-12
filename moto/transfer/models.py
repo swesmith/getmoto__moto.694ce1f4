@@ -59,13 +59,6 @@ class TransferBackend(BaseBackend):
             tags=(tags or []),
         )
         if endpoint_details is not None:
-            endpoint_details = {
-                "address_allocation_ids": endpoint_details.get("AddressAllocationIds"),
-                "subnet_ids": endpoint_details.get("SubnetIds"),
-                "vpc_endpoint_id": endpoint_details.get("VpcEndpointId"),
-                "vpc_id": endpoint_details.get("VpcId"),
-                "security_group_ids": endpoint_details.get("SecurityGroupIds"),
-            }
             server.endpoint_details = endpoint_details
         if identity_provider_details is not None:
             identity_provider_details = {
@@ -79,14 +72,6 @@ class TransferBackend(BaseBackend):
             }
             server.identity_provider_details = identity_provider_details
         if protocol_details is not None:
-            protocol_details = {
-                "passive_ip": protocol_details.get("PassiveIp"),
-                "tls_session_resumption_mode": protocol_details.get(
-                    "TlsSessionResumptionMode"
-                ),
-                "set_stat_option": protocol_details.get("SetStatOption"),
-                "as2_transports": protocol_details.get("As2Transports"),
-            }
             server.protocol_details = protocol_details
         if s3_storage_options is not None:
             server.s3_storage_options = {
@@ -95,26 +80,10 @@ class TransferBackend(BaseBackend):
                 )
             }
         if workflow_details is not None:
-            server.workflow_details = {
-                "on_upload": [
-                    {
-                        "workflow_id": workflow.get("WorkflowId"),
-                        "execution_role": workflow.get("ExecutionRole"),
-                    }
-                    for workflow in (workflow_details.get("OnUpload") or [])
-                ],
-                "on_partial_upload": [
-                    {
-                        "workflow_id": workflow.get("WorkflowId"),
-                        "execution_role": workflow.get("ExecutionRole"),
-                    }
-                    for workflow in (workflow_details.get("OnPartialUpload") or [])
-                ],
-            }
+            pass
         server_id = server.server_id
         self.servers[server_id] = server
         return server_id
-
     def describe_server(self, server_id: str) -> Server:
         if server_id not in self.servers:
             ServerNotFound(server_id=server_id)
