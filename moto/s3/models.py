@@ -1072,10 +1072,6 @@ class FakeBucket(CloudFormationModel):
         s3_backends.bucket_accounts[name] = (self.partition, account_id)
 
     @property
-    def location(self) -> str:
-        return self.region_name
-
-    @property
     def creation_date_ISO8601(self) -> str:
         return iso_8601_datetime_without_milliseconds_s3(self.creation_date)  # type: ignore
 
@@ -1284,9 +1280,6 @@ class FakeBucket(CloudFormationModel):
                 )
             )
 
-    def delete_cors(self) -> None:
-        self.cors = []
-
     @staticmethod
     def _log_permissions_enabled_policy(
         target_bucket: "FakeBucket", target_prefix: Optional[str]
@@ -1338,71 +1331,6 @@ class FakeBucket(CloudFormationModel):
                     break
 
         return write and read_acp
-
-    def set_logging(
-        self, logging_config: Optional[Dict[str, Any]], bucket_backend: "S3Backend"
-    ) -> None:
-        if not logging_config:
-            self.logging = {}
-            return
-
-        # Target bucket must exist in the same account (assuming all moto buckets are in the same account):
-        target_bucket = bucket_backend.buckets.get(logging_config["TargetBucket"])
-        if not target_bucket:
-            raise InvalidTargetBucketForLogging(
-                "The target bucket for logging does not exist."
-            )
-
-        target_prefix = logging_config.get("TargetPrefix", None)
-        has_policy_permissions = self._log_permissions_enabled_policy(
-            target_bucket=target_bucket, target_prefix=target_prefix
-        )
-        has_acl_permissions = self._log_permissions_enabled_acl(
-            target_bucket=target_bucket
-        )
-        if not (has_policy_permissions or has_acl_permissions):
-            raise InvalidTargetBucketForLogging(
-                "You must either provide the necessary permissions to the logging service using a bucket "
-                "policy or give the log-delivery group WRITE and READ_ACP permissions to the target bucket"
-            )
-
-        # Buckets must also exist within the same region:
-        if target_bucket.region_name != self.region_name:
-            raise CrossLocationLoggingProhibitted()
-
-        # Checks pass -- set the logging config:
-        self.logging = logging_config
-
-    def set_notification_configuration(
-        self, notification_config: Optional[Dict[str, Any]]
-    ) -> None:
-        if not notification_config:
-            self.notification_configuration = None
-            return
-
-        self.notification_configuration = NotificationConfiguration(
-            topic=notification_config.get("TopicConfiguration"),
-            queue=notification_config.get("QueueConfiguration"),
-            cloud_function=notification_config.get("CloudFunctionConfiguration"),
-            event_bridge=notification_config.get("EventBridgeConfiguration"),
-        )
-
-        # Validate that the region is correct:
-        for thing in ["topic", "queue", "cloud_function"]:
-            for t in getattr(self.notification_configuration, thing):
-                region = t.arn.split(":")[3]
-                if region != self.region_name:
-                    raise InvalidNotificationDestination()
-
-        # Send test events so the user can verify these notifications were set correctly
-        notifications.send_test_event(account_id=self.account_id, bucket=self)
-
-    def set_accelerate_configuration(self, accelerate_config: str) -> None:
-        if self.accelerate_configuration is None and accelerate_config == "Suspended":
-            # Cannot "suspend" a not active acceleration. Leaves it undefined
-            return
-
-        self.accelerate_configuration = accelerate_config
 
     @classmethod
     def has_cfn_attr(cls, attr: str) -> bool:
@@ -1645,7 +1573,6 @@ class FakeBucket(CloudFormationModel):
         now += datetime.timedelta(self.default_lock_days)  # type: ignore
         now += datetime.timedelta(self.default_lock_years * 365)  # type: ignore
         return now.strftime("%Y-%m-%dT%H:%M:%SZ")
-
 
 class FakeTableStorageBucket(FakeBucket): ...
 
