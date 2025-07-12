@@ -722,7 +722,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
                 value = self._get_multi_param(prefix)
                 tracked_prefixes.add(prefix)
                 name = prefix
-                value_dict[name] = value
             else:
                 match = self.param_regex.search(name[len(param_prefix) :])
                 if match:
@@ -760,7 +759,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
             value_dict = list(value_dict.values())[0]
 
         return value_dict
-
     def _get_multi_param(
         self, param_prefix: str, skip_result_conversion: bool = False
     ) -> List[Any]:
