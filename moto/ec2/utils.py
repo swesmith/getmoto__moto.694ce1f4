@@ -78,9 +78,7 @@ EC2_RESOURCE_TO_PREFIX = {
     "vpn-gateway": "vgw",
     "iam-instance-profile-association": "iip-assoc",
     "carrier-gateway": "cagw",
-    "key-pair": "key",
 }
-
 
 EC2_PREFIX_TO_RESOURCE = dict((v, k) for (k, v) in EC2_RESOURCE_TO_PREFIX.items())
 HEX_CHARS = list(str(x) for x in range(10)) + ["a", "b", "c", "d", "e", "f"]
@@ -170,10 +168,6 @@ def random_customer_gateway_id() -> str:
 
 def random_volume_id() -> str:
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["volume"])
-
-
-def random_key_pair_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["key-pair"])
 
 
 def random_vpc_id() -> str:
@@ -410,14 +404,12 @@ def tag_filter_matches(obj: Any, filter_name: str, filter_values: List[str]) -> 
         key = filter_name[4:]
         tag_values = get_obj_tag_values(obj, key=key)
     else:
-        tag_values = [get_obj_tag(obj, filter_name) or ""]  # type: ignore[assignment]
-
+        tag_values = [get_obj_tag(obj, filter_name) or ""]
     for tag_value in tag_values:
         if any(regex.match(tag_value) for regex in regex_filters):
             return True
         if tag_value in filter_values:
             return True
-
     return False
 
 
@@ -453,7 +445,6 @@ def passes_filter_dict(instance: Any, filter_dict: Dict[str, Any]) -> bool:
             instance_value = get_object_value(instance, instance_attr)
             if not instance_value_in_filter_values(instance_value, filter_values):
                 return False
-
         elif is_tag_filter(filter_name):
             if not tag_filter_matches(instance, filter_name, filter_values):
                 return False
@@ -530,24 +521,19 @@ def is_filter_matching(obj: Any, _filter: str, filter_value: Any) -> bool:
     value = obj.get_filter_value(_filter)
     if filter_value is None:
         return False
-
     if isinstance(value, str):
         if not isinstance(filter_value, list):
             filter_value = [filter_value]
-
         if any(fnmatch.fnmatch(value, pattern) for pattern in filter_value):
             return True
         return False
-
     if isinstance(value, type({}.keys())):
         if isinstance(filter_value, str) and filter_value in value:
             return True
-
     try:
         value = set(value)
         if isinstance(filter_value, list) and len(filter_value) == 1:
             return any(fnmatch.fnmatch(element, filter_value[0]) for element in value)
-
         return (value and value.issubset(filter_value)) or value.issuperset(
             filter_value
         )
@@ -565,7 +551,6 @@ def generic_filter(
                 for obj in objects
                 if is_filter_matching(obj, _filter, _filter_value)
             ]
-
     return objects
 
 
@@ -590,7 +575,6 @@ def random_ed25519_key_pair() -> Dict[str, str]:
     )
     hash_constructor = select_hash_algorithm(public_key)
     fingerprint = public_key_fingerprint(public_key, hash_constructor)
-
     return {
         "fingerprint": fingerprint,
         "material": private_key_material.decode("ascii"),
@@ -614,7 +598,6 @@ def random_rsa_key_pair() -> Dict[str, str]:
     )
     hash_constructor = select_hash_algorithm(public_key, is_imported=False)
     fingerprint = public_key_fingerprint(public_key, hash_constructor)
-
     return {
         "fingerprint": fingerprint,
         "material": private_key_material.decode("ascii"),
@@ -661,7 +644,7 @@ def is_valid_cidr(cird: str) -> bool:
 
 
 def is_valid_ipv6_cidr(cird: str) -> bool:
-    cidr_pattern = r"^s*((([0-9A-Fa-f]{1,4}:){7}([0-9A-Fa-f]{1,4}|:))|(([0-9A-Fa-f]{1,4}:){6}(:[0-9A-Fa-f]{1,4}|((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3})|:))|(([0-9A-Fa-f]{1,4}:){5}(((:[0-9A-Fa-f]{1,4}){1,2})|:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3})|:))|(([0-9A-Fa-f]{1,4}:){4}(((:[0-9A-Fa-f]{1,4}){1,3})|((:[0-9A-Fa-f]{1,4})?:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(([0-9A-Fa-f]{1,4}:){3}(((:[0-9A-Fa-f]{1,4}){1,4})|((:[0-9A-Fa-f]{1,4}){0,2}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(([0-9A-Fa-f]{1,4}:){2}(((:[0-9A-Fa-f]{1,4}){1,5})|((:[0-9A-Fa-f]{1,4}){0,3}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(([0-9A-Fa-f]{1,4}:){1}(((:[0-9A-Fa-f]{1,4}){1,6})|((:[0-9A-Fa-f]{1,4}){0,4}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(:(((:[0-9A-Fa-f]{1,4}){1,7})|((:[0-9A-Fa-f]{1,4}){0,5}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:)))(%.+)?s*(\/([0-9]|[1-9][0-9]|1[0-1][0-9]|12[0-8]))?$"
+    cidr_pattern = r"^s*((([0-9A-Fa-f]{1,4}:){7}([0-9A-Fa-f]{1,4}|:))|(([0-9A-Fa-f]{1,4}:){6}(:[0-9A-Fa-f]{1,4}|((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3})|:))|(([0-9A-Fa-f]{1,4}:){5}(((:[0-9A-Fa-f]{1,4}){1,2})|:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3})|:))|(([0-9A-Fa-f]{1,4}:){4}(((:[0-9A-Fa-f]{1,4}){1,3})|((:[0-9A-Fa-f]{1,4})?:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(([0-9A-Fa-f]{1,4}:){3}(((:[0-9A-Fa-f]{1,4}){1,4})|((:[0-9A-Fa-f]{1,4}){0,2}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(([0-9A-Fa-f]{1,4}:){2}(((:[0-9A-Fa-f]{1,4}){1,5})|((:[0-9A-Fa-f]{1,4}){0,3}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(([0-9A-Fa-f]{1,4}:){1}(((:[0-9A-Fa-f]{1,4}){1,6})|((:[0-9A-Fa-f]{1,4}){0,4}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:))|(:(((:[0-9A-Fa-f]{1,4}){1,7})|((:[0-9A-Fa-f]{1,4}){0,5}:((25[0-5]|2[0-4]d|1dd|[1-9]?d)(\.(25[0-5]|2[0-4]d|1dd|[1-9]?d)){3}))|:)))(%.+)?s*(\/([0-9]|[1-9][0-9]|1[0-1][0-9]|12[0-8]))?$"
     cidr_pattern_re = re.compile(cidr_pattern)
     return cidr_pattern_re.match(cird) is not None
 
@@ -683,7 +666,6 @@ def generate_instance_identity_document(instance: Any) -> Dict[str, Any]:
     Typically, this document is used by the amazon-ecs-agent when registering a
     new ContainerInstance
     """
-
     document = {
         "devPayProductCodes": None,
         "availabilityZone": instance.placement["AvailabilityZone"],
@@ -700,25 +682,21 @@ def generate_instance_identity_document(instance: Any) -> Dict[str, Any]:
         "ramdiskId": instance.ramdisk_id,
         "architecture": instance.architecture,
     }
-
     return document
 
 
 def _convert_rfc4716(data: bytes) -> bytes:
     """Convert an RFC 4716 public key to OpenSSH authorized_keys format"""
-
     # Normalize line endings and join continuation lines
     data_normalized = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     data_joined = data_normalized.replace(b"\\\n", b"")
     lines = data_joined.splitlines()
-
     # Trim header and footer
     if lines[0] != b"---- BEGIN SSH2 PUBLIC KEY ----":
         raise ValueError("Invalid RFC4716 header line")
     if lines[-1] != b"---- END SSH2 PUBLIC KEY ----":
         raise ValueError("Invalid RFC4716 footer line")
     lines = lines[1:-1]
-
     # Leading lines containing a colon are headers
     headers = {}
     num_header_lines = 0
@@ -728,16 +706,13 @@ def _convert_rfc4716(data: bytes) -> bytes:
         num_header_lines += 1
         header_name, header_value = line.split(b": ")
         headers[header_name.lower()] = header_value
-
     # Remaining lines are key data
     data_lines = lines[num_header_lines:]
     b64_key = b"".join(data_lines)
-
     # Extract the algo name from the binary packet
     packet = base64.b64decode(b64_key)
     alg_len = int.from_bytes(packet[:4], "big")
     alg = packet[4 : 4 + alg_len]
-
     result_parts = [alg, b64_key]
     if b"comment" in headers:
         result_parts.append(headers[b"comment"])
@@ -751,18 +726,14 @@ def public_key_parse(
         if isinstance(key_material, str):
             key_material = key_material.encode("ascii")
         key_material = base64.b64decode(key_material)
-
         if key_material.startswith(b"---- BEGIN SSH2 PUBLIC KEY ----"):
             # cryptography doesn't parse RFC4716 key format, so we have to convert it first
             key_material = _convert_rfc4716(key_material)
-
         public_key = serialization.load_ssh_public_key(key_material)
-
         if not isinstance(public_key, (RSAPublicKey, Ed25519PublicKey)):
             raise ValueError("bad key")
     except UnicodeDecodeError:
         raise ValueError("bad key")
-
     return public_key
 
 
@@ -786,7 +757,6 @@ def select_hash_algorithm(
         return hashlib.sha256
     elif is_imported:
         return md5_hash
-
     return hashlib.sha1
 
 
@@ -838,7 +808,6 @@ def filter_iam_instance_profiles(
             instance_profile = instance_profile_by_arn
         else:
             instance_profile = None
-
     return instance_profile
 
 
@@ -918,7 +887,6 @@ def gen_moto_amis(
         except Exception as err:
             if not drop_images_missing_keys:
                 raise err
-
     return result
 
 
