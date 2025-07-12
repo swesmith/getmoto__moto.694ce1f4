@@ -103,19 +103,13 @@ class DataCatalog(TaggableResourceMixin, BaseModel):
 
 class Execution(BaseModel):
     def __init__(
-        self,
-        query: str,
-        context: str,
-        config: Dict[str, Any],
-        workgroup: Optional[WorkGroup],
-        execution_parameters: Optional[List[str]],
+        self, query: str, context: str, config: Dict[str, Any], workgroup: Any
     ):
         self.id = str(mock_random.uuid4())
         self.query = query
         self.context = context
         self.config = config
         self.workgroup = workgroup
-        self.execution_parameters = execution_parameters
         self.start_time = time.time()
         self.status = "SUCCEEDED"
 
@@ -246,15 +240,13 @@ class AthenaBackend(BaseBackend):
         query: str,
         context: str,
         config: Dict[str, Any],
-        workgroup: str,
-        execution_parameters: Optional[List[str]],
+        workgroup: Any,
     ) -> str:
         execution = Execution(
             query=query,
             context=context,
             config=config,
-            workgroup=self.work_groups.get(workgroup),
-            execution_parameters=execution_parameters,
+            workgroup=workgroup,
         )
         self.executions[execution.id] = execution
 
