@@ -25,44 +25,24 @@ def first_day() -> str:
 
 
 class CostCategoryDefinition(BaseModel):
-    def __init__(
-        self,
-        account_id: str,
-        region_name: str,
-        name: str,
-        effective_start: Optional[str],
-        rule_version: str,
-        rules: List[Dict[str, Any]],
-        default_value: str,
-        split_charge_rules: List[Dict[str, Any]],
-    ):
+    def __init__(self, account_id, name, rule_version, rules, default_value, split_charge_rules):
         self.name = name
         self.rule_version = rule_version
         self.rules = rules
         self.default_value = default_value
         self.split_charge_rules = split_charge_rules
-        self.arn = f"arn:{get_partition(region_name)}:ce::{account_id}:costcategory/{str(mock_random.uuid4())}"
-        self.effective_start: str = effective_start or first_day()
+        self.arn = f"arn:aws:ce::{account_id}:costcategory/{str(mock_random.uuid4())}"
 
-    def update(
-        self,
-        rule_version: str,
-        effective_start: Optional[str],
-        rules: List[Dict[str, Any]],
-        default_value: str,
-        split_charge_rules: List[Dict[str, Any]],
-    ) -> None:
+    def update(self, rule_version, rules, default_value, split_charge_rules):
         self.rule_version = rule_version
         self.rules = rules
         self.default_value = default_value
         self.split_charge_rules = split_charge_rules
-        self.effective_start = effective_start or first_day()
 
-    def to_json(self) -> Dict[str, Any]:
+    def to_json(self):
         return {
             "CostCategoryArn": self.arn,
             "Name": self.name,
-            "EffectiveStart": self.effective_start,
             "RuleVersion": self.rule_version,
             "Rules": self.rules,
             "DefaultValue": self.default_value,
@@ -73,31 +53,20 @@ class CostCategoryDefinition(BaseModel):
 class CostExplorerBackend(BaseBackend):
     """Implementation of CostExplorer APIs."""
 
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.cost_categories: Dict[str, CostCategoryDefinition] = dict()
+        self.cost_categories = dict()
         self.cost_usage_results_queue: List[Dict[str, Any]] = []
         self.cost_usage_results: Dict[str, Dict[str, Any]] = {}
         self.tagger = TaggingService()
 
-    def create_cost_category_definition(
-        self,
-        name: str,
-        effective_start: Optional[str],
-        rule_version: str,
-        rules: List[Dict[str, Any]],
-        default_value: str,
-        split_charge_rules: List[Dict[str, Any]],
-        tags: List[Dict[str, str]],
-    ) -> Tuple[str, str]:
+    def create_cost_category_definition(self, name, rule_version, rules, default_value, split_charge_rules, tags):
         """
         The EffectiveOn and ResourceTags-parameters are not yet implemented
         """
         ccd = CostCategoryDefinition(
             account_id=self.account_id,
-            region_name=self.region_name,
             name=name,
-            effective_start=effective_start,
             rule_version=rule_version,
             rules=rules,
             default_value=default_value,
@@ -105,11 +74,9 @@ class CostExplorerBackend(BaseBackend):
         )
         self.cost_categories[ccd.arn] = ccd
         self.tag_resource(ccd.arn, tags)
-        return ccd.arn, ccd.effective_start
+        return ccd.arn, ""
 
-    def describe_cost_category_definition(
-        self, cost_category_arn: str
-    ) -> CostCategoryDefinition:
+    def describe_cost_category_definition(self, cost_category_arn):
         """
         The EffectiveOn-parameter is not yet implemented
         """
@@ -118,45 +85,29 @@ class CostExplorerBackend(BaseBackend):
             raise CostCategoryNotFound(ccd_id)
         return self.cost_categories[cost_category_arn]
 
-    def delete_cost_category_definition(
-        self, cost_category_arn: str
-    ) -> Tuple[str, str]:
+    def delete_cost_category_definition(self, cost_category_arn):
         """
         The EffectiveOn-parameter is not yet implemented
         """
         self.cost_categories.pop(cost_category_arn, None)
         return cost_category_arn, ""
 
-    def update_cost_category_definition(
-        self,
-        cost_category_arn: str,
-        effective_start: Optional[str],
-        rule_version: str,
-        rules: List[Dict[str, Any]],
-        default_value: str,
-        split_charge_rules: List[Dict[str, Any]],
-    ) -> Tuple[str, str]:
+    def update_cost_category_definition(self, cost_category_arn, rule_version, rules, default_value, split_charge_rules):
         """
         The EffectiveOn-parameter is not yet implemented
         """
         cost_category = self.describe_cost_category_definition(cost_category_arn)
-        cost_category.update(
-            rule_version=rule_version,
-            rules=rules,
-            default_value=default_value,
-            split_charge_rules=split_charge_rules,
-            effective_start=effective_start,
-        )
+        cost_category.update(rule_version, rules, default_value, split_charge_rules)
 
-        return cost_category_arn, cost_category.effective_start
+        return cost_category_arn, ""
 
-    def list_tags_for_resource(self, resource_arn: str) -> List[Dict[str, str]]:
+    def list_tags_for_resource(self, resource_arn):
         return self.tagger.list_tags_for_resource(arn=resource_arn)["Tags"]
 
-    def tag_resource(self, resource_arn: str, tags: List[Dict[str, str]]) -> None:
+    def tag_resource(self, resource_arn, tags):
         self.tagger.tag_resource(resource_arn, tags)
 
-    def untag_resource(self, resource_arn: str, tag_keys: List[str]) -> None:
+    def untag_resource(self, resource_arn, tag_keys):
         self.tagger.untag_resource_using_names(resource_arn, tag_keys)
 
     def get_cost_and_usage(self, body: str) -> Dict[str, Any]:
