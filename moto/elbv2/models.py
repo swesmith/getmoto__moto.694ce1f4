@@ -174,13 +174,6 @@ class FakeTargetGroup(CloudFormationModel):
             }
             self.deregistered_targets.pop(target["id"], None)
 
-    def deregister(self, targets: List[Dict[str, Any]]) -> None:
-        for target in targets:
-            t = self.targets.pop(target["id"], None)
-            if not t:
-                raise InvalidTargetError()
-            self.deregistered_targets[target["id"]] = t
-
     def deregister_terminated_instances(self, instance_ids: List[str]) -> None:
         for target_id in list(self.targets.keys()):
             if target_id in instance_ids:
@@ -296,11 +289,6 @@ class FakeTargetGroup(CloudFormationModel):
             target_type=target_type,
         )
         return target_group
-
-    @property
-    def ec2_backend(self) -> EC2Backend:
-        return ec2_backends[self.account_id][self.region_name]
-
 
 class FakeListener(CloudFormationModel):
     def __init__(
