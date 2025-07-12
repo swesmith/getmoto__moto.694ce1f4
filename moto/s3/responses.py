@@ -644,10 +644,7 @@ class S3Response(BaseResponse):
         )
 
     def list_objects_v2(self) -> str:
-        template = self.response_template(S3_BUCKET_GET_RESPONSE_V2)
         bucket = self.backend.get_bucket(self.bucket_name)
-
-        continuation_token = self.querystring.get("continuation-token", [None])[0]
         if continuation_token is not None and continuation_token == "":
             raise InvalidContinuationToken()
 
@@ -661,8 +658,6 @@ class S3Response(BaseResponse):
         max_keys = int(
             self.querystring.get("max-keys", [settings.get_s3_default_max_keys()])[0]
         )
-        start_after = self.querystring.get("start-after", [None])[0]
-        encoding_type = self.querystring.get("encoding-type", [None])[0]
 
         (
             truncated_keys,
@@ -701,7 +696,6 @@ class S3Response(BaseResponse):
             start_after=None if continuation_token else start_after,
             encoding_type=encoding_type,
         )
-
     def list_object_versions(self) -> str:
         delimiter = self.querystring.get("delimiter", [None])[0]
         key_marker = self.querystring.get("key-marker", [None])[0]
