@@ -1,5 +1,4 @@
 import base64
-import json
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -10,39 +9,10 @@ from moto.moto_api._internal import mock_random
 from moto.utilities.tagging_service import TaggingService
 from moto.utilities.utils import get_partition
 
-from .exceptions import (
-    BadRequestException,
-    GraphqlAPICacheNotFound,
-    GraphqlAPINotFound,
-    GraphQLSchemaException,
-)
+from .exceptions import GraphqlAPINotFound
 
-# AWS custom scalars and directives
-# https://github.com/dotansimha/graphql-code-generator/discussions/4311#discussioncomment-2921796
-AWS_CUSTOM_GRAPHQL = """scalar AWSTime
-scalar AWSDateTime
-scalar AWSTimestamp
-scalar AWSEmail
-scalar AWSJSON
-scalar AWSURL
-scalar AWSPhone
-scalar AWSIPAddress
-scalar BigInt
-scalar Double
 
-directive @aws_subscribe(mutations: [String!]!) on FIELD_DEFINITION
-
-# Allows transformer libraries to deprecate directive arguments.
-directive @deprecated(reason: String!) on INPUT_FIELD_DEFINITION | ENUM
-
-directive @aws_auth(cognito_groups: [String!]!) on FIELD_DEFINITION
-directive @aws_api_key on FIELD_DEFINITION | OBJECT
-directive @aws_iam on FIELD_DEFINITION | OBJECT
-directive @aws_oidc on FIELD_DEFINITION | OBJECT
-directive @aws_cognito_user_pools(
-  cognito_groups: [String!]
-) on FIELD_DEFINITION | OBJECT
-"""
+# Note: The AWS_CUSTOM_GRAPHQL block has been removed.
 
 
 class GraphqlSchema(BaseModel):
@@ -82,30 +52,9 @@ class GraphqlSchema(BaseModel):
                 if isinstance(definition, ObjectTypeDefinitionNode):
                     self.types.append(definition)
             self.status = "SUCCESS"
-        except GraphQLError as e:
+        except Exception as e:
             self.status = "FAILED"
             self.parse_error = str(e)
-
-    def get_introspection_schema(self, format_: str, include_directives: bool) -> str:
-        from graphql import (
-            build_client_schema,
-            build_schema,
-            introspection_from_schema,
-            print_schema,
-        )
-
-        schema = build_schema(self.definition + AWS_CUSTOM_GRAPHQL)
-        introspection_data = introspection_from_schema(schema, descriptions=False)
-
-        if not include_directives:
-            introspection_data["__schema"]["directives"] = []
-
-        if format_ == "SDL":
-            return print_schema(build_client_schema(introspection_data))
-        elif format_ == "JSON":
-            return json.dumps(introspection_data)
-        else:
-            raise BadRequestException(message=f"Invalid format {format_} given")
 
 
 class GraphqlAPIKey(BaseModel):
@@ -394,15 +343,6 @@ class AppSyncBackend(BaseBackend):
             raise GraphqlAPINotFound(api_id)
         return self.graphql_apis[api_id]
 
-    def get_graphql_schema(self, api_id: str) -> GraphqlSchema:
-        graphql_api = self.get_graphql_api(api_id)
-        if not graphql_api.graphql_schema:
-            # When calling get_introspetion_schema without a graphql schema
-            # the response GraphQLSchemaException exception includes InvalidSyntaxError
-            # in the message. This might not be the case for other methods.
-            raise GraphQLSchemaException(message="InvalidSyntaxError")
-        return graphql_api.graphql_schema
-
     def delete_graphql_api(self, api_id: str) -> None:
         self.graphql_apis.pop(api_id)
 
@@ -466,14 +406,14 @@ class AppSyncBackend(BaseBackend):
             raise GraphqlAPINotFound(api_id)
         api_cache = self.graphql_apis[api_id].api_cache
         if api_cache is None:
-            raise GraphqlAPICacheNotFound("get")
+            raise Exception("GraphqlAPICacheNotFound: get")
         return api_cache
 
     def delete_api_cache(self, api_id: str) -> None:
         if api_id not in self.graphql_apis:
             raise GraphqlAPINotFound(api_id)
         if self.graphql_apis[api_id].api_cache is None:
-            raise GraphqlAPICacheNotFound("delete")
+            raise Exception("GraphqlAPICacheNotFound: delete")
         self.graphql_apis[api_id].delete_api_cache()
         return
 
@@ -491,7 +431,7 @@ class AppSyncBackend(BaseBackend):
             raise GraphqlAPINotFound(api_id)
         graphql_api = self.graphql_apis[api_id]
         if graphql_api.api_cache is not None:
-            raise BadRequestException(message="The API has already enabled caching.")
+            raise Exception("BadRequestException: The API has already enabled caching.")
         api_cache = graphql_api.create_api_cache(
             ttl,
             api_caching_behavior,
@@ -514,7 +454,7 @@ class AppSyncBackend(BaseBackend):
             raise GraphqlAPINotFound(api_id)
         graphql_api = self.graphql_apis[api_id]
         if graphql_api.api_cache is None:
-            raise GraphqlAPICacheNotFound("update")
+            raise Exception("GraphqlAPICacheNotFound: update")
         api_cache = graphql_api.update_api_cache(
             ttl, api_caching_behavior, type, health_metrics_config
         )
@@ -524,7 +464,7 @@ class AppSyncBackend(BaseBackend):
         if api_id not in self.graphql_apis:
             raise GraphqlAPINotFound(api_id)
         if self.graphql_apis[api_id].api_cache is None:
-            raise GraphqlAPICacheNotFound("flush")
+            raise Exception("GraphqlAPICacheNotFound: flush")
         return
 
 

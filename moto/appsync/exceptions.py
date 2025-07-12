@@ -15,14 +15,6 @@ class GraphqlAPINotFound(AppSyncExceptions):
         self.description = json.dumps({"message": self.message})
 
 
-class GraphQLSchemaException(AppSyncExceptions):
-    code = 400
-
-    def __init__(self, message: str):
-        super().__init__("GraphQLSchemaException", message)
-        self.description = json.dumps({"message": self.message})
-
-
 class GraphqlAPICacheNotFound(AppSyncExceptions):
     code = 404
 
@@ -32,8 +24,3 @@ class GraphqlAPICacheNotFound(AppSyncExceptions):
             f"Unable to {op} the cache as it doesn't exist, please create the cache first.",
         )
         self.description = json.dumps({"message": self.message})
-
-
-class BadRequestException(AppSyncExceptions):
-    def __init__(self, message: str):
-        super().__init__("BadRequestException", message)
