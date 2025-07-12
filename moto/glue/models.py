@@ -219,10 +219,7 @@ class GlueBackend(BaseBackend):
         self.dev_endpoints: Dict[str, FakeDevEndpoint] = OrderedDict()
 
     def create_database(
-        self,
-        database_name: str,
-        database_input: Dict[str, Any],
-        tags: Optional[Dict[str, str]] = None,
+        self, database_name: str, database_input: Dict[str, Any]
     ) -> "FakeDatabase":
         if database_name in self.databases:
             raise DatabaseAlreadyExistsException()
@@ -231,8 +228,6 @@ class GlueBackend(BaseBackend):
             database_name, database_input, catalog_id=self.account_id
         )
         self.databases[database_name] = database
-        resource_arn = f"arn:{get_partition(self.region_name)}:glue:{self.region_name}:{self.account_id}:database/{database_name}"
-        self.tag_resource(resource_arn, tags)
         return database
 
     def get_database(self, database_name: str) -> "FakeDatabase":
@@ -530,7 +525,7 @@ class GlueBackend(BaseBackend):
     def get_tags(self, resource_id: str) -> Dict[str, str]:
         return self.tagger.get_tag_dict_for_resource(resource_id)
 
-    def tag_resource(self, resource_arn: str, tags: Optional[Dict[str, str]]) -> None:
+    def tag_resource(self, resource_arn: str, tags: Dict[str, str]) -> None:
         tag_list = TaggingService.convert_dict_to_tags_input(tags or {})
         self.tagger.tag_resource(resource_arn, tag_list)
 
