@@ -563,37 +563,6 @@ class SecretsManagerBackend(BaseBackend):
 
         return secret.to_short_dict(include_version_id=new_version)
 
-    def create_secret(
-        self,
-        name: str,
-        secret_string: Optional[str],
-        secret_binary: Optional[str],
-        description: Optional[str],
-        tags: Optional[List[Dict[str, str]]],
-        kms_key_id: Optional[str],
-        client_request_token: Optional[str],
-        replica_regions: List[Dict[str, str]],
-        force_overwrite: bool,
-    ) -> str:
-        if name in self.secrets.keys():
-            raise ResourceExistsException(
-                "A resource with the ID you requested already exists."
-            )
-
-        secret, new_version = self._add_secret(
-            name,
-            secret_string=secret_string,
-            secret_binary=secret_binary,
-            description=description,
-            tags=tags,
-            kms_key_id=kms_key_id,
-            version_id=client_request_token,
-            replica_regions=replica_regions,
-            force_overwrite=force_overwrite,
-        )
-
-        return secret.to_short_dict(include_version_id=new_version)
-
     def _add_secret(
         self,
         secret_id: str,
@@ -1083,19 +1052,6 @@ class SecretsManagerBackend(BaseBackend):
 
         return secret.arn, secret.name
 
-    def put_resource_policy(self, secret_id: str, policy: str) -> Tuple[str, str]:
-        """
-        The BlockPublicPolicy-parameter is not yet implemented
-        """
-        if not self._is_valid_identifier(secret_id):
-            raise SecretNotFoundException()
-
-        secret = self.secrets[secret_id]
-        if isinstance(secret, ReplicaSecret):
-            raise OperationNotPermittedOnReplica
-        secret.policy = policy
-        return secret.arn, secret.name
-
     def get_resource_policy(self, secret_id: str) -> str:
         if not self._is_valid_identifier(secret_id):
             raise SecretNotFoundException()
@@ -1164,6 +1120,5 @@ class SecretsManagerBackend(BaseBackend):
         new_next_token = str(ending_point) if ending_point < len(secret_list) else None
 
         return secret_page, new_next_token
-
 
 secretsmanager_backends = BackendDict(SecretsManagerBackend, "secretsmanager")
