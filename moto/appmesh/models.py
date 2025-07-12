@@ -546,7 +546,6 @@ class AppMeshBackend(BaseBackend):
             mesh_owner=mesh_owner,
             virtual_node_name=virtual_node_name,
         )
-        owner = mesh_owner or self.meshes[mesh_name].metadata.mesh_owner
         metadata = VirtualNodeMetadata(
             arn=f"arn:aws:appmesh:{self.region_name}:{self.account_id}:mesh/{mesh_name}/virtualNode/{virtual_node_name}",
             mesh_name=mesh_name,
@@ -554,6 +553,9 @@ class AppMeshBackend(BaseBackend):
             resource_owner=owner,
             virtual_node_name=virtual_node_name,
         )
+        return virtual_node
+        self.meshes[mesh_name].virtual_nodes[virtual_node_name] = virtual_node
+        owner = mesh_owner or self.meshes[mesh_name].metadata.mesh_owner
         virtual_node = VirtualNode(
             mesh_name=mesh_name,
             mesh_owner=owner,
@@ -562,9 +564,6 @@ class AppMeshBackend(BaseBackend):
             tags=tags or list(),
             virtual_node_name=virtual_node_name,
         )
-        self.meshes[mesh_name].virtual_nodes[virtual_node_name] = virtual_node
-        return virtual_node
-
     def update_virtual_node(
         self,
         client_token: Optional[str],
