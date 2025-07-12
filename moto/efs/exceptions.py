@@ -1,36 +1,31 @@
-from moto.core.exceptions import JsonRESTError
+from moto.core.exceptions import RESTError
 
 
-class EFSError(JsonRESTError):
+class EFSError(RESTError):
     pass
-
-
-class AccessPointNotFound(EFSError):
-    code = 404
-
-    def __init__(self, access_point_id: str):
-        super().__init__(
-            "AccessPointNotFound", f"Access Point {access_point_id} does not exist."
-        )
 
 
 class FileSystemAlreadyExists(EFSError):
     code = 409
 
-    def __init__(self, creation_token: str):
+    def __init__(self, creation_token, *args, **kwargs):
         super().__init__(
             "FileSystemAlreadyExists",
-            f"File system with {creation_token} already exists.",
+            "File system with {} already exists.".format(creation_token),
+            *args,
+            **kwargs
         )
 
 
 class FileSystemNotFound(EFSError):
     code = 404
 
-    def __init__(self, file_system_id: str):
+    def __init__(self, file_system_id, *args, **kwargs):
         super().__init__(
             "FileSystemNotFound",
-            f"File system '{file_system_id}' does not exist.",
+            "File system {} does not exist.".format(file_system_id),
+            *args,
+            **kwargs
         )
 
 
@@ -51,10 +46,12 @@ class MountTargetConflict(EFSError):
 class MountTargetNotFound(EFSError):
     code = 404
 
-    def __init__(self, mount_target_id: str):
+    def __init__(self, mount_target_id, *args, **kwargs):
         super().__init__(
             "MountTargetNotFound",
-            f"Mount target '{mount_target_id}' does not exist.",
+            "Mount target '{}' does not exist.".format(mount_target_id),
+            *args,
+            **kwargs
         )
 
 
@@ -75,20 +72,24 @@ class PolicyNotFound(EFSError):
 class SubnetNotFound(EFSError):
     code = 404
 
-    def __init__(self, subnet_id: str):
+    def __init__(self, subnet_id, *args, **kwargs):
         super().__init__(
             "SubnetNotFound",
-            f"The subnet ID '{subnet_id}' does not exist",
+            "The subnet ID '{}' does not exist".format(subnet_id),
+            *args,
+            **kwargs
         )
 
 
 class SecurityGroupNotFound(EFSError):
     code = 404
 
-    def __init__(self, security_group_id: str):
+    def __init__(self, security_group_id, *args, **kwargs):
         super().__init__(
             "SecurityGroupNotFound",
-            f"The SecurityGroup ID '{security_group_id}' does not exist",
+            "The SecurityGroup ID '{}' does not exist".format(security_group_id),
+            *args,
+            **kwargs
         )
 
 
