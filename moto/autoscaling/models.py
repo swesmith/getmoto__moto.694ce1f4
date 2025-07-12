@@ -1656,6 +1656,7 @@ class AutoScalingBackend(BaseBackend):
     def describe_tags(self, filters: List[Dict[str, str]]) -> List[Dict[str, str]]:
         """
         Pagination is not yet implemented.
+        Only the `auto-scaling-group` and `propagate-at-launch` filters are implemented.
         """
         resources = self.autoscaling_groups.values()
         tags = list(itertools.chain(*[r.tags for r in resources]))
@@ -1667,10 +1668,6 @@ class AutoScalingBackend(BaseBackend):
                 tags = [
                     t for t in tags if t.get("PropagateAtLaunch", "").lower() in values
                 ]
-            if f["Name"] == "key":
-                tags = [t for t in tags if t["Key"] in f["Values"]]
-            if f["Name"] == "value":
-                tags = [t for t in tags if t["Value"] in f["Values"]]
         return tags
 
     def enable_metrics_collection(self, group_name: str, metrics: List[str]) -> None:
