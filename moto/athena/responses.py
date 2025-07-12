@@ -1,20 +1,18 @@
 import json
-from typing import Dict, Tuple, Union
-
 from moto.core.responses import BaseResponse
 
-from .models import AthenaBackend, athena_backends
+from .models import athena_backends
 
 
 class AthenaResponse(BaseResponse):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(service_name="athena")
 
     @property
-    def athena_backend(self) -> AthenaBackend:
+    def athena_backend(self):
         return athena_backends[self.current_account][self.region]
 
-    def create_work_group(self) -> Union[Tuple[str, Dict[str, int]], str]:
+    def create_work_group(self):
         name = self._get_param("Name")
         description = self._get_param("Description")
         configuration = self._get_param("Configuration")
@@ -34,10 +32,10 @@ class AthenaResponse(BaseResponse):
             }
         )
 
-    def list_work_groups(self) -> str:
+    def list_work_groups(self):
         return json.dumps({"WorkGroups": self.athena_backend.list_work_groups()})
 
-    def get_work_group(self) -> str:
+    def get_work_group(self):
         name = self._get_param("WorkGroup")
         return json.dumps({"WorkGroup": self.athena_backend.get_work_group(name)})
 
@@ -46,7 +44,7 @@ class AthenaResponse(BaseResponse):
         self.athena_backend.delete_work_group(name)
         return "{}"
 
-    def start_query_execution(self) -> Union[Tuple[str, Dict[str, int]], str]:
+    def start_query_execution(self):
         query = self._get_param("QueryString")
         context = self._get_param("QueryExecutionContext")
         config = self._get_param("ResultConfiguration")
@@ -63,7 +61,7 @@ class AthenaResponse(BaseResponse):
         )
         return json.dumps({"QueryExecutionId": q_exec_id})
 
-    def get_query_execution(self) -> str:
+    def get_query_execution(self):
         exec_id = self._get_param("QueryExecutionId")
         execution = self.athena_backend.get_query_execution(exec_id)
         ddl_commands = ("ALTER", "CREATE", "DESCRIBE", "DROP", "MSCK", "SHOW")
@@ -108,18 +106,18 @@ class AthenaResponse(BaseResponse):
         executions = self.athena_backend.list_query_executions(workgroup)
         return json.dumps({"QueryExecutionIds": [i for i in executions.keys()]})
 
-    def stop_query_execution(self) -> str:
+    def stop_query_execution(self):
         exec_id = self._get_param("QueryExecutionId")
         self.athena_backend.stop_query_execution(exec_id)
         return json.dumps({})
 
-    def error(self, msg: str, status: int) -> Tuple[str, Dict[str, int]]:
+    def error(self, msg, status):
         return (
             json.dumps({"__type": "InvalidRequestException", "Message": msg}),
             dict(status=status),
         )
 
-    def create_named_query(self) -> Union[Tuple[str, Dict[str, int]], str]:
+    def create_named_query(self):
         name = self._get_param("Name")
         description = self._get_param("Description")
         database = self._get_param("Database")
@@ -132,32 +130,32 @@ class AthenaResponse(BaseResponse):
         )
         return json.dumps({"NamedQueryId": query_id})
 
-    def get_named_query(self) -> str:
+    def get_named_query(self):
         query_id = self._get_param("NamedQueryId")
         nq = self.athena_backend.get_named_query(query_id)
         return json.dumps(
             {
                 "NamedQuery": {
-                    "Name": nq.name,  # type: ignore[union-attr]
-                    "Description": nq.description,  # type: ignore[union-attr]
-                    "Database": nq.database,  # type: ignore[union-attr]
-                    "QueryString": nq.query_string,  # type: ignore[union-attr]
-                    "NamedQueryId": nq.id,  # type: ignore[union-attr]
-                    "WorkGroup": nq.workgroup.name,  # type: ignore[union-attr]
+                    "Name": nq.name,
+                    "Description": nq.description,
+                    "Database": nq.database,
+                    "QueryString": nq.query_string,
+                    "NamedQueryId": nq.id,
+                    "WorkGroup": nq.workgroup,
                 }
             }
         )
 
-    def list_data_catalogs(self) -> str:
+    def list_data_catalogs(self):
         return json.dumps(
             {"DataCatalogsSummary": self.athena_backend.list_data_catalogs()}
         )
 
-    def get_data_catalog(self) -> str:
+    def get_data_catalog(self):
         name = self._get_param("Name")
         return json.dumps({"DataCatalog": self.athena_backend.get_data_catalog(name)})
 
-    def create_data_catalog(self) -> Union[Tuple[str, Dict[str, int]], str]:
+    def create_data_catalog(self):
         name = self._get_param("Name")
         catalog_type = self._get_param("Type")
         description = self._get_param("Description")

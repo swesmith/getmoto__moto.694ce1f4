@@ -1,6 +1,5 @@
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional
 
 from moto.core.base_backend import BackendDict, BaseBackend
 from moto.core.common_models import BaseModel
@@ -15,25 +14,19 @@ class TaggableResourceMixin:
     # This mixing was copied from Redshift when initially implementing
     # Athena. TBD if it's worth the overhead.
 
-    def __init__(
-        self,
-        account_id: str,
-        region_name: str,
-        resource_name: str,
-        tags: List[Dict[str, str]],
-    ):
+    def __init__(self, account_id, region_name, resource_name, tags):
         self.region = region_name
         self.resource_name = resource_name
         self.tags = tags or []
-        self.arn = f"arn:{get_partition(region_name)}:athena:{region_name}:{account_id}:{resource_name}"
+        self.arn = f"arn:aws:athena:{region_name}:{account_id}:{resource_name}"
 
-    def create_tags(self, tags: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    def create_tags(self, tags):
         new_keys = [tag_set["Key"] for tag_set in tags]
         self.tags = [tag_set for tag_set in self.tags if tag_set["Key"] not in new_keys]
         self.tags.extend(tags)
         return self.tags
 
-    def delete_tags(self, tag_keys: List[str]) -> List[Dict[str, str]]:
+    def delete_tags(self, tag_keys):
         self.tags = [tag_set for tag_set in self.tags if tag_set["Key"] not in tag_keys]
         return self.tags
 
@@ -42,21 +35,9 @@ class WorkGroup(TaggableResourceMixin, BaseModel):
     resource_type = "workgroup"
     state = "ENABLED"
 
-    def __init__(
-        self,
-        athena_backend: "AthenaBackend",
-        name: str,
-        configuration: Dict[str, Any],
-        description: str,
-        tags: List[Dict[str, str]],
-    ):
+    def __init__(self, athena_backend, name, configuration, description, tags):
         self.region_name = athena_backend.region_name
-        super().__init__(
-            athena_backend.account_id,
-            self.region_name,
-            f"workgroup/{name}",
-            tags,
-        )
+        super().__init__(athena_backend.account_id, self.region_name, f"workgroup/{name}", tags)
         self.athena_backend = athena_backend
         self.name = name
         self.description = description
@@ -78,22 +59,9 @@ class WorkGroup(TaggableResourceMixin, BaseModel):
 
 
 class DataCatalog(TaggableResourceMixin, BaseModel):
-    def __init__(
-        self,
-        athena_backend: "AthenaBackend",
-        name: str,
-        catalog_type: str,
-        description: str,
-        parameters: str,
-        tags: List[Dict[str, str]],
-    ):
+    def __init__(self, athena_backend, name, catalog_type, description, parameters, tags):
         self.region_name = athena_backend.region_name
-        super().__init__(
-            athena_backend.account_id,
-            self.region_name,
-            f"datacatalog/{name}",
-            tags,
-        )
+        super().__init__(athena_backend.account_id, self.region_name, f"datacatalog/{name}", tags)
         self.athena_backend = athena_backend
         self.name = name
         self.type = catalog_type
@@ -102,14 +70,7 @@ class DataCatalog(TaggableResourceMixin, BaseModel):
 
 
 class Execution(BaseModel):
-    def __init__(
-        self,
-        query: str,
-        context: str,
-        config: Dict[str, Any],
-        workgroup: Optional[WorkGroup],
-        execution_parameters: Optional[List[str]],
-    ):
+    def __init__(self, query, context, config, workgroup, execution_parameters):
         self.id = str(mock_random.uuid4())
         self.query = query
         self.context = context
@@ -126,11 +87,11 @@ class Execution(BaseModel):
 
 
 class QueryResults(BaseModel):
-    def __init__(self, rows: List[Dict[str, Any]], column_info: List[Dict[str, str]]):
+    def __init__(self, rows, column_info):
         self.rows = rows
         self.column_info = column_info
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self):
         return {
             "ResultSet": {
                 "Rows": self.rows,
@@ -140,14 +101,7 @@ class QueryResults(BaseModel):
 
 
 class NamedQuery(BaseModel):
-    def __init__(
-        self,
-        name: str,
-        description: str,
-        database: str,
-        query_string: str,
-        workgroup: WorkGroup,
-    ):
+    def __init__(self, name, description, database, query_string, workgroup):
         self.id = str(mock_random.uuid4())
         self.name = name
         self.description = description
@@ -157,13 +111,7 @@ class NamedQuery(BaseModel):
 
 
 class PreparedStatement(BaseModel):
-    def __init__(
-        self,
-        statement_name: str,
-        workgroup: WorkGroup,
-        query_statement: str,
-        description: str,
-    ):
+    def __init__(self, statement_name, workgroup, query_statement, description):
         self.statement_name = statement_name
         self.workgroup = workgroup
         self.query_statement = query_statement
@@ -181,15 +129,15 @@ class AthenaBackend(BaseBackend):
         }
     }
 
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.work_groups: Dict[str, WorkGroup] = {}
-        self.executions: Dict[str, Execution] = {}
-        self.named_queries: Dict[str, NamedQuery] = {}
-        self.data_catalogs: Dict[str, DataCatalog] = {}
-        self.query_results: Dict[str, QueryResults] = {}
-        self.query_results_queue: List[QueryResults] = []
-        self.prepared_statements: Dict[str, PreparedStatement] = {}
+        self.work_groups = {}
+        self.executions = {}
+        self.named_queries = {}
+        self.data_catalogs = {}
+        self.query_results = {}
+        self.query_results_queue = []
+        self.prepared_statements = {}
 
         # Initialise with the primary workgroup
         self.create_work_group(
@@ -202,20 +150,14 @@ class AthenaBackend(BaseBackend):
             tags=[],
         )
 
-    def create_work_group(
-        self,
-        name: str,
-        configuration: Dict[str, Any],
-        description: str,
-        tags: List[Dict[str, str]],
-    ) -> Optional[WorkGroup]:
+    def create_work_group(self, name, configuration, description, tags):
         if name in self.work_groups:
             return None
         work_group = WorkGroup(self, name, configuration, description, tags)
         self.work_groups[name] = work_group
         return work_group
 
-    def list_work_groups(self) -> List[Dict[str, Any]]:
+    def list_work_groups(self):
         return [
             {
                 "Name": wg.name,
@@ -226,7 +168,7 @@ class AthenaBackend(BaseBackend):
             for wg in self.work_groups.values()
         ]
 
-    def get_work_group(self, name: str) -> Optional[Dict[str, Any]]:
+    def get_work_group(self, name):
         if name not in self.work_groups:
             return None
         wg = self.work_groups[name]
@@ -238,17 +180,10 @@ class AthenaBackend(BaseBackend):
             "CreationTime": time.time(),
         }
 
-    def delete_work_group(self, name: str) -> None:
+    def delete_work_group(self, name):
         self.work_groups.pop(name, None)
 
-    def start_query_execution(
-        self,
-        query: str,
-        context: str,
-        config: Dict[str, Any],
-        workgroup: str,
-        execution_parameters: Optional[List[str]],
-    ) -> str:
+    def start_query_execution(self, query, context, config, workgroup, execution_parameters):
         execution = Execution(
             query=query,
             context=context,
@@ -262,16 +197,16 @@ class AthenaBackend(BaseBackend):
 
         return execution.id
 
-    def _store_predefined_query_results(self, exec_id: str) -> None:
+    def _store_predefined_query_results(self, exec_id):
         if exec_id not in self.query_results and self.query_results_queue:
             self.query_results[exec_id] = self.query_results_queue.pop(0)
 
             self._store_query_result_in_s3(exec_id)
 
-    def get_query_execution(self, exec_id: str) -> Execution:
+    def get_query_execution(self, exec_id):
         return self.executions[exec_id]
 
-    def list_query_executions(self, workgroup: Optional[str]) -> Dict[str, Execution]:
+    def list_query_executions(self, workgroup):
         if workgroup is not None:
             return {
                 exec_id: execution
@@ -280,7 +215,7 @@ class AthenaBackend(BaseBackend):
             }
         return self.executions
 
-    def get_query_results(self, exec_id: str) -> QueryResults:
+    def get_query_results(self, exec_id):
         """
         Queries are not executed by Moto, so this call will always return 0 rows by default.
 
@@ -337,7 +272,7 @@ class AthenaBackend(BaseBackend):
         )
         return results
 
-    def _store_query_result_in_s3(self, exec_id: str) -> None:
+    def _store_query_result_in_s3(self, exec_id):
         try:
             output_location = self.executions[exec_id].config["OutputLocation"]
             bucket, key = bucket_and_name_from_url(output_location)
@@ -362,18 +297,11 @@ class AthenaBackend(BaseBackend):
             # OutputLocation may not exist
             pass
 
-    def stop_query_execution(self, exec_id: str) -> None:
+    def stop_query_execution(self, exec_id):
         execution = self.executions[exec_id]
         execution.status = "CANCELLED"
 
-    def create_named_query(
-        self,
-        name: str,
-        description: str,
-        database: str,
-        query_string: str,
-        workgroup: str,
-    ) -> str:
+    def create_named_query(self, name, description, database, query_string, workgroup):
         nq = NamedQuery(
             name=name,
             description=description,
@@ -384,16 +312,16 @@ class AthenaBackend(BaseBackend):
         self.named_queries[nq.id] = nq
         return nq.id
 
-    def get_named_query(self, query_id: str) -> Optional[NamedQuery]:
+    def get_named_query(self, query_id):
         return self.named_queries[query_id] if query_id in self.named_queries else None
 
-    def list_data_catalogs(self) -> List[Dict[str, str]]:
+    def list_data_catalogs(self):
         return [
             {"CatalogName": dc.name, "Type": dc.type}
             for dc in self.data_catalogs.values()
         ]
 
-    def get_data_catalog(self, name: str) -> Optional[Dict[str, str]]:
+    def get_data_catalog(self, name):
         if name not in self.data_catalogs:
             return None
         dc = self.data_catalogs[name]
@@ -404,14 +332,7 @@ class AthenaBackend(BaseBackend):
             "Parameters": dc.parameters,
         }
 
-    def create_data_catalog(
-        self,
-        name: str,
-        catalog_type: str,
-        description: str,
-        parameters: str,
-        tags: List[Dict[str, str]],
-    ) -> Optional[DataCatalog]:
+    def create_data_catalog(self, name, catalog_type, description, parameters, tags):
         if name in self.data_catalogs:
             return None
         data_catalog = DataCatalog(
@@ -421,19 +342,13 @@ class AthenaBackend(BaseBackend):
         return data_catalog
 
     @paginate(pagination_model=PAGINATION_MODEL)
-    def list_named_queries(self, work_group: str) -> List[str]:
+    def list_named_queries(self, work_group):
         named_query_ids = [
             q.id for q in self.named_queries.values() if q.workgroup.name == work_group
         ]
         return named_query_ids
 
-    def create_prepared_statement(
-        self,
-        statement_name: str,
-        workgroup: WorkGroup,
-        query_statement: str,
-        description: str,
-    ) -> None:
+    def create_prepared_statement(self, statement_name, workgroup, query_statement, description):
         ps = PreparedStatement(
             statement_name=statement_name,
             workgroup=workgroup,
@@ -443,9 +358,7 @@ class AthenaBackend(BaseBackend):
         self.prepared_statements[ps.statement_name] = ps
         return None
 
-    def get_prepared_statement(
-        self, statement_name: str, work_group: WorkGroup
-    ) -> Optional[PreparedStatement]:
+    def get_prepared_statement(self, statement_name, work_group):
         if statement_name in self.prepared_statements:
             ps = self.prepared_statements[statement_name]
             if ps.workgroup == work_group:
