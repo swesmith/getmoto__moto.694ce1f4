@@ -2364,12 +2364,6 @@ class RDSBackend(BaseBackend):
         self, db_instance_identifier: str, db_kwargs: Dict[str, Any]
     ) -> DBInstance:
         database = self.describe_db_instances(db_instance_identifier)[0]
-        if "new_db_instance_identifier" in db_kwargs:
-            del self.databases[db_instance_identifier]
-            db_instance_identifier = db_kwargs["db_instance_identifier"] = (
-                db_kwargs.pop("new_db_instance_identifier")
-            )
-            self.databases[db_instance_identifier] = database
         preferred_backup_window = db_kwargs.get(
             "preferred_backup_window", database.preferred_backup_window
         )
@@ -2399,7 +2393,6 @@ class RDSBackend(BaseBackend):
             "active"  # already set the final state in the background
         )
         return initial_state
-
     def reboot_db_instance(self, db_instance_identifier: str) -> DBInstance:
         return self.describe_db_instances(db_instance_identifier)[0]
 
