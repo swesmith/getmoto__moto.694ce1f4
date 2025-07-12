@@ -614,18 +614,6 @@ class FakeApplicationAutoscalingPolicy(BaseModel):
         cloudwatch: CloudWatchBackend = cloudwatch_backends[account_id][region_name]
         cloudwatch.delete_alarms([a.name for a in self.alarms])
 
-    @staticmethod
-    def formulate_key(
-        service_namespace: str,
-        resource_id: str,
-        scalable_dimension: str,
-        policy_name: str,
-    ) -> str:
-        return (
-            f"{service_namespace}\t{resource_id}\t{scalable_dimension}\t{policy_name}"
-        )
-
-
 class FakeScheduledAction(BaseModel):
     def __init__(
         self,
