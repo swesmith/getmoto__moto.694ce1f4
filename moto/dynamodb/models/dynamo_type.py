@@ -1,6 +1,6 @@
 import base64
 import copy
-from decimal import Decimal
+import decimal
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
@@ -101,14 +101,9 @@ class DynamoType(object):
         if self.type != other.type:
             raise TypeError("Different types of operandi is not allowed.")
         if self.is_number():
-            self_value: Union[Decimal, int] = (
-                Decimal(self.value) if "." in self.value else int(self.value)
-            )
-            other_value: Union[Decimal, int] = (
-                Decimal(other.value) if "." in other.value else int(other.value)
-            )
-            total = self_value + other_value
-            return DynamoType({DDBType.NUMBER: f"{total}"})
+            self_value = float(self.value) if "." in self.value else int(self.value)
+            other_value = float(other.value) if "." in other.value else int(other.value)
+            return DynamoType({DDBType.NUMBER: f"{self_value + other_value}"})
         else:
             raise IncorrectDataType()
 
