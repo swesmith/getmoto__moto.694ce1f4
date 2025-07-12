@@ -76,9 +76,7 @@ class FakeUserAccessLoggingSettings(BaseModel):
         account_id: str,
     ):
         self.user_access_logging_settings_id = str(uuid.uuid4())
-        self.arn = self.arn_formatter(
-            self.user_access_logging_settings_id, account_id, region_name
-        )
+        self.arn = self.arn_formatter(self.user_access_logging_settings_id, account_id, region_name)
         self.client_token = client_token
         self.kinesis_stream_arn = kinesis_stream_arn
         self.associated_portal_arns: List[str] = []
@@ -367,110 +365,6 @@ class WorkSpacesWebBackend(BaseBackend):
         network_settings_object.associated_portal_arns.append(portal_arn)
         portal_object.network_settings_arn = network_settings_arn
         return network_settings_arn, portal_arn
-
-    def create_user_settings(
-        self,
-        additional_encryption_context: Any,
-        client_token: Any,
-        cookie_synchronization_configuration: Any,
-        copy_allowed: Any,
-        customer_managed_key: Any,
-        deep_link_allowed: Any,
-        disconnect_timeout_in_minutes: Any,
-        download_allowed: Any,
-        idle_disconnect_timeout_in_minutes: Any,
-        paste_allowed: Any,
-        print_allowed: Any,
-        tags: Any,
-        upload_allowed: Any,
-    ) -> str:
-        user_settings_object = FakeUserSettings(
-            additional_encryption_context,
-            client_token,
-            cookie_synchronization_configuration,
-            copy_allowed,
-            customer_managed_key,
-            deep_link_allowed,
-            disconnect_timeout_in_minutes,
-            download_allowed,
-            idle_disconnect_timeout_in_minutes,
-            paste_allowed,
-            print_allowed,
-            upload_allowed,
-            self.region_name,
-            self.account_id,
-        )
-        self.user_settings[user_settings_object.arn] = user_settings_object
-        if tags:
-            self.tag_resource(client_token, user_settings_object.arn, tags)
-        return user_settings_object.arn
-
-    def get_user_settings(self, user_settings_arn: str) -> Dict[str, Any]:
-        return self.user_settings[user_settings_arn].to_dict()
-
-    def delete_user_settings(self, user_settings_arn: str) -> None:
-        self.user_settings.pop(user_settings_arn)
-
-    def create_user_access_logging_settings(
-        self, client_token: Any, kinesis_stream_arn: Any, tags: Any
-    ) -> str:
-        user_access_logging_settings_object = FakeUserAccessLoggingSettings(
-            client_token, kinesis_stream_arn, self.region_name, self.account_id
-        )
-        self.user_access_logging_settings[user_access_logging_settings_object.arn] = (
-            user_access_logging_settings_object
-        )
-        if tags:
-            self.tag_resource(
-                client_token, user_access_logging_settings_object.arn, tags
-            )
-        return user_access_logging_settings_object.arn
-
-    def get_user_access_logging_settings(
-        self, user_access_logging_settings_arn: str
-    ) -> Dict[str, Any]:
-        return self.user_access_logging_settings[
-            user_access_logging_settings_arn
-        ].to_dict()
-
-    def delete_user_access_logging_settings(
-        self, user_access_logging_settings_arn: str
-    ) -> None:
-        self.user_access_logging_settings.pop(user_access_logging_settings_arn)
-
-    def associate_user_settings(
-        self, portal_arn: str, user_settings_arn: str
-    ) -> Tuple[str, str]:
-        user_settings_object = self.user_settings[user_settings_arn]
-        portal_object = self.portals[portal_arn]
-        user_settings_object.associated_portal_arns.append(portal_arn)
-        portal_object.user_settings_arn = user_settings_arn
-        return portal_arn, user_settings_arn
-
-    def associate_user_access_logging_settings(
-        self, portal_arn: str, user_access_logging_settings_arn: str
-    ) -> Tuple[str, str]:
-        user_access_logging_settings_object = self.user_access_logging_settings[
-            user_access_logging_settings_arn
-        ]
-        portal_object = self.portals[portal_arn]
-        user_access_logging_settings_object.associated_portal_arns.append(portal_arn)
-        portal_object.user_access_logging_settings_arn = (
-            user_access_logging_settings_arn
-        )
-        return portal_arn, user_access_logging_settings_arn
-
-    def list_user_settings(self) -> List[Dict[str, str]]:
-        return [
-            {"userSettingsArn": user_settings.arn}
-            for user_settings in self.user_settings.values()
-        ]
-
-    def list_user_access_logging_settings(self) -> List[Dict[str, str]]:
-        return [
-            {"userAccessLoggingSettingsArn": user_access_logging_settings.arn}
-            for user_access_logging_settings in self.user_access_logging_settings.values()
-        ]
 
     def tag_resource(self, client_token: str, resource_arn: str, tags: Any) -> None:
         self.tagger.tag_resource(resource_arn, tags)
