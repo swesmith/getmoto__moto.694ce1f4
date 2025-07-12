@@ -301,7 +301,6 @@ SERVICE_NAMES = Union[
     "Literal['redshift']",
     "Literal['redshift-data']",
     "Literal['rekognition']",
-    "Literal['resiliencehub']",
     "Literal['resource-groups']",
     "Literal['resourcegroupstaggingapi']",
     "Literal['robomaker']",
@@ -342,6 +341,7 @@ SERVICE_NAMES = Union[
     "Literal['workspaces']",
     "Literal['workspaces-web']",
     "Literal['xray']",
+    "Literal['s3tables']",
 ]
 
 
@@ -648,21 +648,11 @@ def get_backend(
     name: "Literal['redshift-data']",
 ) -> "BackendDict[RedshiftDataAPIServiceBackend]": ...
 @overload
-def get_backend(
-    name: "Literal['rekognition']",
-) -> "BackendDict[RekognitionBackend]": ...
+def get_backend(name: "Literal['rekognition']") -> "BackendDict[RekognitionBackend]": ...
 @overload
-def get_backend(
-    name: "Literal['resiliencehub']",
-) -> "BackendDict[ResilienceHubBackend]": ...
+def get_backend(name: "Literal['resource-groups']") -> "BackendDict[ResourceGroupsBackend]": ...
 @overload
-def get_backend(
-    name: "Literal['resource-groups']",
-) -> "BackendDict[ResourceGroupsBackend]": ...
-@overload
-def get_backend(
-    name: "Literal['resourcegroupstaggingapi']",
-) -> "BackendDict[ResourceGroupsTaggingAPIBackend]": ...
+def get_backend(name: "Literal['resourcegroupstaggingapi']") -> "BackendDict[ResourceGroupsTaggingAPIBackend]": ...
 @overload
 def get_backend(name: "Literal['robomaker']") -> "BackendDict[RoboMakerBackend]": ...
 @overload
