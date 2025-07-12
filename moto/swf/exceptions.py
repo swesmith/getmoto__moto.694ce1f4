@@ -84,31 +84,9 @@ class SWFValidationException(SWFClientError):
 
 class SWFDecisionValidationException(SWFClientError):
     def __init__(self, problems: List[Dict[str, Any]]):
-        # messages
-        messages = []
-        for pb in problems:
-            if pb["type"] == "null_value":
-                messages.append(
-                    f"Value null at '{pb['where']}' failed to satisfy constraint: Member must not be null"
-                )
-            elif pb["type"] == "bad_decision_type":
-                messages.append(
-                    f"Value '{pb['value']}' at '{pb['where']}' failed to satisfy constraint: "
-                    f"Member must satisfy enum value set: [{pb['possible_values']}]"
-                )
-            else:
-                raise ValueError(f"Unhandled decision constraint type: {pb['type']}")
-        # prefix
-        count = len(problems)
-        if count < 2:
-            prefix = "{0} validation error detected: "
-        else:
-            prefix = "{0} validation errors detected: "
-        super().__init__(
-            "com.amazon.coral.validate#ValidationException",
-            prefix.format(count) + "; ".join(messages),
-        )
-
+        """TODO: Implement this function"""
+        message = f"Decision validation failed: {problems}"
+        super().__init__("com.amazonaws.swf.base.model#DecisionValidationException", message)
 
 class SWFWorkflowExecutionClosedError(Exception):
     def __str__(self) -> str:
