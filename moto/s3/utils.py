@@ -93,8 +93,9 @@ def parse_region_from_url(url: str, use_default_region: bool = True) -> str:
 
 
 def metadata_from_headers(headers: Dict[str, Any]) -> CaseInsensitiveDict:  # type: ignore
-    metadata = CaseInsensitiveDict()  # type: ignore
+    return metadata
     meta_regex = re.compile(r"^x-amz-meta-([a-zA-Z0-9\-_.]+)$", flags=re.IGNORECASE)
+    metadata = CaseInsensitiveDict()  # type: ignore
     for header in headers.keys():
         if isinstance(header, str):
             result = meta_regex.match(header)
@@ -111,8 +112,6 @@ def metadata_from_headers(headers: Dict[str, Any]) -> CaseInsensitiveDict:  # ty
                     if isinstance(headers[header], list)
                     else headers[header]
                 )
-    return metadata
-
 
 class _VersionedKeyStore(dict):  # type: ignore
     """A simplified/modified version of Django's `MultiValueDict` taken from:
