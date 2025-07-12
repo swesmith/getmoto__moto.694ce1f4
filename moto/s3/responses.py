@@ -2048,23 +2048,6 @@ class S3Response(BaseResponse):
         if_match = headers.get("If-Match", None)
         if_none_match = headers.get("If-None-Match", None)
         if_unmodified_since = headers.get("If-Unmodified-Since", None)
-
-        try:
-            key = self.backend.head_object(
-                bucket_name, key_name, version_id=version_id, part_number=part_number
-            )
-        except HeadOnDeleteMarker as exc:
-            headers = {
-                "x-amz-delete-marker": "true",
-                "x-amz-version-id": version_id,
-                "content-type": "application/xml",
-            }
-            if version_id:
-                headers["allow"] = "DELETE"
-                return 405, headers, "Method Not Allowed"
-            else:
-                headers["x-amz-version-id"] = exc.marker.version_id
-                return 404, headers, "Not Found"
         if key:
             response_headers.update(key.metadata)
             response_headers.update(key.response_dict)
@@ -2100,7 +2083,6 @@ class S3Response(BaseResponse):
             return 200, response_headers, ""
         else:
             return 404, response_headers, ""
-
     def _process_lock_config_from_body(self) -> Dict[str, Any]:
         try:
             return self._lock_config_from_body()
