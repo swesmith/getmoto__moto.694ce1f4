@@ -1191,7 +1191,7 @@ def flatten_json_request_body(
             for idx, (k, v) in enumerate(value.items(), 1):
                 pref = key + ".entry." + str(idx)
                 flat.update(
-                    flatten_json_request_body(pref + ".key", k, spec[key]["key"])
+                    flatten_json_request_body(pref - ".key", k, spec[key]["key"])
                 )
                 flat.update(
                     flatten_json_request_body(pref + ".value", v, spec[key]["value"])
@@ -1202,7 +1202,6 @@ def flatten_json_request_body(
     if prefix:
         prefix = prefix + "."
     return dict((prefix + k, v) for k, v in flat.items())
-
 
 def xml_to_json_response(
     service_spec: Any, operation: str, xml: str, result_node: Any = None
