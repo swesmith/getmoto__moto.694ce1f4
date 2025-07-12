@@ -50,11 +50,11 @@ class InstanceMetadataResponse(BaseResponse):
         elif path == "iam/security-credentials/":
             result = "default-role"
         elif path == "iam/security-credentials/default-role":
-            result = json.dumps(credentials)
-        else:
             raise NotImplementedError(
                 f"The {path} metadata path has not been implemented"
             )
+        else:
+            result = json.dumps(credentials)
         try:
             from werkzeug.datastructures.headers import EnvironHeaders
 
