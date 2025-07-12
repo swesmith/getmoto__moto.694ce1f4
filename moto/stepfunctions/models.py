@@ -19,7 +19,6 @@ from .exceptions import (
     InvalidArn,
     InvalidExecutionInput,
     InvalidName,
-    NameTooLongException,
     ResourceNotFound,
     StateMachineDoesNotExist,
 )
@@ -675,8 +674,6 @@ class StepFunctionBackend(BaseBackend):
     def start_execution(
         self, state_machine_arn: str, name: str, execution_input: str
     ) -> Execution:
-        if name:
-            self._validate_name(name)
         state_machine = self.describe_state_machine(state_machine_arn)
         return state_machine.start_execution(
             region_name=self.region_name,
@@ -782,12 +779,9 @@ class StepFunctionBackend(BaseBackend):
     def _validate_name(self, name: str) -> None:
         if any(invalid_char in name for invalid_char in self.invalid_chars_for_name):
             raise InvalidName("Invalid Name: '" + name + "'")
-
+ 
         if any(name.find(char) >= 0 for char in self.invalid_unicodes_for_name):
             raise InvalidName("Invalid Name: '" + name + "'")
-
-        if len(name) > 80:
-            raise NameTooLongException(name)
 
     def _validate_role_arn(self, role_arn: str) -> None:
         self._validate_arn(
