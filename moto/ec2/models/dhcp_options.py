@@ -104,16 +104,21 @@ class DHCPOptionsSetBackend:
         return options
 
     def delete_dhcp_options_set(self, options_id: Optional[str]) -> None:
-        if not (options_id and options_id.startswith("dopt-")):
+        """Delete a DHCP Options Set"""
+        if not options_id:
             raise MalformedDHCPOptionsIdError(options_id)
-
-        if options_id in self.dhcp_options_sets:
-            if self.dhcp_options_sets[options_id].vpc:
-                raise DependencyViolationError("Cannot delete assigned DHCP options.")
-            self.dhcp_options_sets.pop(options_id)
-        else:
+        
+        if options_id not in self.dhcp_options_sets:
             raise InvalidDHCPOptionsIdError(options_id)
-
+        
+        dhcp_options_set = self.dhcp_options_sets[options_id]
+    
+        if dhcp_options_set.vpc:
+            raise DependencyViolationError(
+                "The DHCP Options Set cannot be deleted as it is in use by a VPC"
+            )
+        
+        del self.dhcp_options_sets[options_id]
     def describe_dhcp_options(
         self, dhcp_options_ids: Optional[List[str]] = None, filters: Any = None
     ) -> List[DHCPOptionsSet]:
