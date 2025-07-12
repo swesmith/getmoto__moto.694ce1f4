@@ -522,7 +522,6 @@ class WorkflowExecution(BaseModel):
                 cause=_cause,
                 decision_task_completed_event_id=event_id,
             )
-            self.should_schedule_decision_next = True
 
         activity_type: ActivityType = self.domain.get_type(  # type: ignore[assignment]
             "activity",
@@ -564,9 +563,7 @@ class WorkflowExecution(BaseModel):
             "startToCloseTimeout",
             "heartbeatTimeout",
         ]:
-            default_key = "default_task_" + camelcase_to_underscores(_type)
             default_value = getattr(activity_type, default_key)
-            timeouts[_type] = attributes.get(_type, default_value)
             if not timeouts[_type]:
                 error_key = default_key.replace("default_task_", "default_")
                 fail_schedule_activity_task(
@@ -598,9 +595,7 @@ class WorkflowExecution(BaseModel):
             timeouts=timeouts,
         )
         self.domain.add_to_activity_task_list(task_list, task)
-        self.open_counts["openActivityTasks"] += 1
         self.latest_activity_task_timestamp = unix_time()
-
     def _find_activity_task(self, task_token: str) -> ActivityTask:
         for task in self.activity_tasks:
             if task.task_token == task_token:
