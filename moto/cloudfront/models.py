@@ -134,8 +134,10 @@ class CustomOriginConfig:
         self.keep_alive = config.get("OriginKeepaliveTimeout") or 5
         self.protocol_policy = config.get("OriginProtocolPolicy")
         self.read_timeout = config.get("OriginReadTimeout") or 30
-        protocols = config.get("OriginSslProtocols", {}).get("Items") or {}
-        self.ssl_protocols = protocols.get("SslProtocol") or []
+        self.ssl_protocols = (
+            config.get("OriginSslProtocols", {}).get("Items", {}).get("SslProtocol")
+            or []
+        )
         if isinstance(self.ssl_protocols, str):
             self.ssl_protocols = [self.ssl_protocols]
 
@@ -399,7 +401,15 @@ class CloudFrontBackend(BaseBackend):
             raise NoSuchDistribution
         dist = self.distributions[_id]
 
-        dist.distribution_config = DistributionConfig(dist_config)
+        aliases = dist_config["Aliases"]["Items"]["CNAME"]
+        origin = dist_config["Origins"]["Items"]["Origin"]
+        dist.distribution_config.config = dist_config
+        dist.distribution_config.aliases = aliases
+        dist.distribution_config.origins = (
+            [Origin(o) for o in origin]
+            if isinstance(origin, list)
+            else [Origin(origin)]
+        )
         self.distributions[_id] = dist
         dist.advance()
         return dist, dist.location, dist.etag
