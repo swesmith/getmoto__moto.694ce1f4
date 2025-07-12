@@ -62,11 +62,12 @@ class EventBridgeSchedulerResponse(BaseResponse):
         return "{}"
 
     def update_schedule(self) -> str:
-        group_name = self._get_param("GroupName")
+        group_name = self._get_param("groupName")
         name = self.uri.split("?")[0].split("/")[-1]
         description = self._get_param("Description")
         end_date = self._get_param("EndDate")
         flexible_time_window = self._get_param("FlexibleTimeWindow")
+        group_name = group_name  # Retaining original variable from above
         kms_key_arn = self._get_param("KmsKeyArn")
         schedule_expression = self._get_param("ScheduleExpression")
         schedule_expression_timezone = self._get_param("ScheduleExpressionTimezone")
