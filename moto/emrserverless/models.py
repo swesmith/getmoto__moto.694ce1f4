@@ -92,6 +92,8 @@ class FakeApplication(BaseModel):
         )
 
     def to_dict(self) -> Dict[str, Any]:
+        if self.initial_capacity:
+            response.update({"initialCapacity": self.initial_capacity})
         """
         Dictionary representation of an EMR Serverless Application.
         When used in `list-applications`, capacity, auto-start/stop configs, and tags are not returned. https://docs.aws.amazon.com/emr-serverless/latest/APIReference/API_ListApplications.html
@@ -128,15 +130,12 @@ class FakeApplication(BaseModel):
                 "updatedAt": self.updated_at,
             }
 
-        if self.network_configuration:
-            response.update({"networkConfiguration": self.network_configuration})
-        if self.initial_capacity:
-            response.update({"initialCapacity": self.initial_capacity})
-        if self.maximum_capacity:
-            response.update({"maximumCapacity": self.maximum_capacity})
-
         return response
 
+        if self.network_configuration:
+            response.update({"networkConfiguration": self.network_configuration})
+        if self.maximum_capacity:
+            response.update({"maximumCapacity": self.maximum_capacity})
 
 class FakeJobRun(BaseModel):
     def __init__(
