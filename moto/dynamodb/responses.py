@@ -570,19 +570,14 @@ class DynamoHandler(BaseResponse):
     def get_item(self) -> str:
         name = self.body["TableName"]
         table = self.dynamodb_backend.get_table(name)
-        key = self.body["Key"]
         empty_keys = [k for k, v in key.items() if not next(iter(v.values()))]
         if empty_keys:
             raise KeyIsEmptyStringException(empty_keys[0])
-
-        projection_expression = self._get_projection_expression()
         attributes_to_get = self.body.get("AttributesToGet")
         if projection_expression and attributes_to_get:
             raise MockValidationException(
                 "Can not use both expression and non-expression parameters in the same request: Non-expression parameters: {AttributesToGet} Expression parameters: {ProjectionExpression}"
             )
-
-        expression_attribute_names = self.body.get("ExpressionAttributeNames")
         if expression_attribute_names == {}:
             if projection_expression is None:
                 raise MockValidationException(
@@ -597,9 +592,6 @@ class DynamoHandler(BaseResponse):
             raise ProvidedKeyDoesNotExist
 
         expression_attribute_names = expression_attribute_names or {}
-        projection_expressions = self._adjust_projection_expression(
-            projection_expression, expression_attribute_names
-        )
 
         item = self.dynamodb_backend.get_item(name, key, projection_expressions)
         if item:
@@ -608,7 +600,6 @@ class DynamoHandler(BaseResponse):
         else:
             # Item not found
             return dynamo_json_dump({})
-
     def batch_get_item(self) -> str:
         table_batches = self.body["RequestItems"]
 
