@@ -4,10 +4,10 @@ import re
 from moto.core.responses import BaseResponse
 
 from .exceptions import InvalidRepositoryNameException
-from .models import CodeCommitBackend, codecommit_backends
+from .models import codecommit_backends
 
 
-def _is_repository_name_valid(repository_name: str) -> bool:
+def _is_repository_name_valid(repository_name):
     name_regex = re.compile(r"[\w\.-]+")
     result = name_regex.split(repository_name)
     if len(result) > 0:
@@ -18,14 +18,14 @@ def _is_repository_name_valid(repository_name: str) -> bool:
 
 
 class CodeCommitResponse(BaseResponse):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(service_name="codecommit")
 
     @property
-    def codecommit_backend(self) -> CodeCommitBackend:
+    def codecommit_backend(self):
         return codecommit_backends[self.current_account][self.region]
 
-    def create_repository(self) -> str:
+    def create_repository(self):
         if not _is_repository_name_valid(self._get_param("repositoryName")):
             raise InvalidRepositoryNameException()
 
@@ -36,7 +36,7 @@ class CodeCommitResponse(BaseResponse):
 
         return json.dumps({"repositoryMetadata": repository_metadata})
 
-    def get_repository(self) -> str:
+    def get_repository(self):
         if not _is_repository_name_valid(self._get_param("repositoryName")):
             raise InvalidRepositoryNameException()
 
@@ -46,7 +46,7 @@ class CodeCommitResponse(BaseResponse):
 
         return json.dumps({"repositoryMetadata": repository_metadata})
 
-    def delete_repository(self) -> str:
+    def delete_repository(self):
         if not _is_repository_name_valid(self._get_param("repositoryName")):
             raise InvalidRepositoryNameException()
 

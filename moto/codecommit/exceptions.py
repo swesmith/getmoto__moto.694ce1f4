@@ -4,26 +4,26 @@ from moto.core.exceptions import JsonRESTError
 class RepositoryNameExistsException(JsonRESTError):
     code = 400
 
-    def __init__(self, repository_name: str):
+    def __init__(self, repository_name):
         super().__init__(
             "RepositoryNameExistsException",
-            f"Repository named {repository_name} already exists",
+            "Repository named {0} already exists".format(repository_name),
         )
 
 
 class RepositoryDoesNotExistException(JsonRESTError):
     code = 400
 
-    def __init__(self, repository_name: str):
+    def __init__(self, repository_name):
         super().__init__(
-            "RepositoryDoesNotExistException", f"{repository_name} does not exist"
+            "RepositoryDoesNotExistException", "{0} does not exist".format(repository_name)
         )
 
 
 class InvalidRepositoryNameException(JsonRESTError):
     code = 400
 
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(
             "InvalidRepositoryNameException",
             "The repository name is not valid. Repository names can be any valid "
