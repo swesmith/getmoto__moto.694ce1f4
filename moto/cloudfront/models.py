@@ -1,6 +1,5 @@
 import string
-from typing import Any, Dict, Iterable, List, Optional, Tuple
-
+from datetime import datetime
 from moto.core.base_backend import BackendDict, BaseBackend
 from moto.core.common_models import BaseModel
 from moto.core.utils import iso_8601_datetime_with_milliseconds
@@ -20,7 +19,7 @@ from .exceptions import (
 )
 
 
-def random_id(uppercase: bool = True, length: int = 13) -> str:
+def random_id(uppercase=True, length=13):
     ascii_set = string.ascii_uppercase if uppercase else string.ascii_lowercase
     chars = list(range(10)) + list(ascii_set)
     resource_id = random.choice(ascii_set) + "".join(
@@ -30,28 +29,28 @@ def random_id(uppercase: bool = True, length: int = 13) -> str:
 
 
 class ActiveTrustedSigners:
-    def __init__(self) -> None:
+    def __init__(self):
         self.enabled = False
         self.quantity = 0
-        self.signers: List[Any] = []
+        self.signers = []
 
 
 class ActiveTrustedKeyGroups:
-    def __init__(self) -> None:
+    def __init__(self):
         self.enabled = False
         self.quantity = 0
-        self.kg_key_pair_ids: List[Any] = []
+        self.kg_key_pair_ids = []
 
 
 class LambdaFunctionAssociation:
-    def __init__(self) -> None:
+    def __init__(self):
         self.arn = ""
         self.event_type = ""
         self.include_body = False
 
 
 class ForwardedValues:
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config):
         self.query_string = config.get("QueryString", "false")
         self.cookie_forward = config.get("Cookies", {}).get("Forward") or "none"
         self.whitelisted_names = (
@@ -60,9 +59,9 @@ class ForwardedValues:
         self.whitelisted_names = self.whitelisted_names.get("Name") or []
         if isinstance(self.whitelisted_names, str):
             self.whitelisted_names = [self.whitelisted_names]
-        self.headers: List[Any] = []
-        self.query_string_cache_keys: List[Any] = []
-        self.cookies: List[Dict[str, Any]] = config.get("Cookies") or []
+        self.headers = []
+        self.query_string_cache_keys = []
+        self.cookies = config.get("Cookies") or []
 
 
 class TrustedKeyGroups:
@@ -74,10 +73,10 @@ class TrustedKeyGroups:
 
 
 class DefaultCacheBehaviour:
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config):
         self.target_origin_id = config["TargetOriginId"]
         self.trusted_signers_enabled = False
-        self.trusted_signers: List[Any] = []
+        self.trusted_signers = []
         self.trusted_key_groups = TrustedKeyGroups(config.get("TrustedKeyGroups") or {})
         self.viewer_protocol_policy = config["ViewerProtocolPolicy"]
         methods = config.get("AllowedMethods", {})
@@ -89,8 +88,8 @@ class DefaultCacheBehaviour:
         )
         self.smooth_streaming = config.get("SmoothStreaming") or True
         self.compress = config.get("Compress", "true").lower() == "true"
-        self.lambda_function_associations: List[Any] = []
-        self.function_associations: List[Any] = []
+        self.lambda_function_associations = []
+        self.function_associations = []
         self.field_level_encryption_id = config.get("FieldLevelEncryptionId") or ""
         self.forwarded_values = ForwardedValues(config.get("ForwardedValues", {}))
         self.min_ttl = config.get("MinTTL") or 0
@@ -100,20 +99,18 @@ class DefaultCacheBehaviour:
 
 
 class CacheBehaviour(DefaultCacheBehaviour):
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config):
         super().__init__(config)
-        self.path_pattern: str = config.get("PathPattern", "")
+        self.path_pattern = config.get("PathPattern", "")
         methods = config.get("AllowedMethods", {})
-        self.cached_methods: List[str] = (
-            methods.get("CachedMethods", {}).get("Items", {}).get("Method", [])
-        )
-        self.allowed_methods: List[str] = methods.get("Items", {}).get("Method", [])
+        self.cached_methods = methods.get("CachedMethods", {}).get("Items", {}).get("Method", [])
+        self.allowed_methods = methods.get("Items", {}).get("Method", [])
         self.cache_policy_id = config.get("CachePolicyId", "")
         self.origin_request_policy_id = config.get("OriginRequestPolicyId", "")
 
 
 class Logging:
-    def __init__(self, config: Dict[str, Any]) -> None:
+    def __init__(self, config):
         self.enabled = config.get("Enabled") or False
         self.include_cookies = config.get("IncludeCookies") or False
         self.bucket = config.get("Bucket") or ""
@@ -121,14 +118,14 @@ class Logging:
 
 
 class ViewerCertificate:
-    def __init__(self) -> None:
+    def __init__(self):
         self.cloud_front_default_certificate = True
         self.min_protocol_version = "TLSv1"
         self.certificate_source = "cloudfront"
 
 
 class CustomOriginConfig:
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config):
         self.http_port = config.get("HTTPPort")
         self.https_port = config.get("HTTPSPort")
         self.keep_alive = config.get("OriginKeepaliveTimeout") or 5
@@ -141,7 +138,7 @@ class CustomOriginConfig:
 
 
 class Origin:
-    def __init__(self, origin: Dict[str, Any]):
+    def __init__(self, origin):
         self.id = origin["Id"]
         self.domain_name = origin["DomainName"]
         self.origin_path = origin.get("OriginPath") or ""
@@ -170,29 +167,25 @@ class Origin:
 
 
 class GeoRestrictions:
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config):
         config = config.get("GeoRestriction") or {}
         self._type = config.get("RestrictionType", "none")
         self.restrictions = (config.get("Items") or {}).get("Location") or []
 
 
 class DistributionConfig:
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config):
         self.config = config
-        self.aliases = ((config.get("Aliases") or {}).get("Items") or {}).get(
-            "CNAME"
-        ) or []
+        self.aliases = ((config.get("Aliases") or {}).get("Items") or {}).get("CNAME") or []
         if isinstance(self.aliases, str):
             self.aliases = [self.aliases]
         self.comment = config.get("Comment") or ""
-        self.default_cache_behavior = DefaultCacheBehaviour(
-            config["DefaultCacheBehavior"]
-        )
-        self.cache_behaviors: List[Any] = []
+        self.default_cache_behavior = DefaultCacheBehaviour(config["DefaultCacheBehavior"])
+        self.cache_behaviors = []
         if config.get("CacheBehaviors", {}).get("Items"):
             for _, v in config.get("CacheBehaviors", {}).get("Items").items():
                 self.cache_behaviors.append(CacheBehaviour(v))
-        self.custom_error_responses: List[Any] = []
+        self.custom_error_responses = []
         self.logging = Logging(config.get("Logging") or {})
         self.enabled = config.get("Enabled") or False
         self.viewer_certificate = ViewerCertificate()
@@ -203,9 +196,7 @@ class DistributionConfig:
             self.origins = [self.origins]
 
         # This check happens before any other Origins-validation
-        if self.default_cache_behavior.target_origin_id not in [
-            o["Id"] for o in self.origins
-        ]:
+        if self.default_cache_behavior.target_origin_id not in [o["Id"] for o in self.origins]:
             raise OriginDoesNotExist
 
         self.origins = [Origin(o) for o in self.origins]
@@ -217,19 +208,25 @@ class DistributionConfig:
 
 
 class Distribution(BaseModel, ManagedState):
-    def __init__(self, account_id: str, region_name: str, config: Dict[str, Any]):
-        # Configured ManagedState
-        super().__init__(
-            "cloudfront::distribution", transitions=[("InProgress", "Deployed")]
+    @staticmethod
+    def random_id(uppercase=True):
+        ascii_set = string.ascii_uppercase if uppercase else string.ascii_lowercase
+        chars = list(range(10)) + list(ascii_set)
+        resource_id = random.choice(ascii_set) + "".join(
+            str(random.choice(chars)) for _ in range(13 - 1)
         )
-        # Configure internal properties
+        return resource_id
+
+    def __init__(self, account_id, config):
+        # Configured ManagedState
+        super().__init__("cloudfront::distribution", transitions=[("InProgress", "Deployed")])
         self.distribution_id = random_id()
-        self.arn = f"arn:{get_partition(region_name)}:cloudfront:{account_id}:distribution/{self.distribution_id}"
+        self.arn = f"arn:cloudfront:{account_id}:distribution/{self.distribution_id}"
         self.distribution_config = DistributionConfig(config)
         self.active_trusted_signers = ActiveTrustedSigners()
         self.active_trusted_key_groups = ActiveTrustedKeyGroups()
-        self.origin_groups: List[Any] = []
-        self.alias_icp_recordals: List[Any] = []
+        self.origin_groups = []
+        self.alias_icp_recordals = []
         self.last_modified_time = "2021-11-27T10:34:26.802Z"
         self.in_progress_invalidation_batches = 0
         self.has_active_trusted_key_groups = False
@@ -237,12 +234,12 @@ class Distribution(BaseModel, ManagedState):
         self.etag = random_id()
 
     @property
-    def location(self) -> str:
+    def location(self):
         return f"https://cloudfront.amazonaws.com/2020-05-31/distribution/{self.distribution_id}"
 
 
 class OriginAccessControl(BaseModel):
-    def __init__(self, config_dict: Dict[str, str]):
+    def __init__(self, config_dict):
         self.id = random_id()
         self.name = config_dict.get("Name")
         self.description = config_dict.get("Description")
@@ -251,7 +248,7 @@ class OriginAccessControl(BaseModel):
         self.origin_type = config_dict.get("OriginAccessControlOriginType")
         self.etag = random_id()
 
-    def update(self, config: Dict[str, str]) -> None:
+    def update(self, config):
         if "Name" in config:
             self.name = config["Name"]
         if "Description" in config:
@@ -265,9 +262,16 @@ class OriginAccessControl(BaseModel):
 
 
 class Invalidation(BaseModel):
-    def __init__(
-        self, distribution: Distribution, paths: Dict[str, Any], caller_ref: str
-    ):
+    @staticmethod
+    def random_id(uppercase=True):
+        ascii_set = string.ascii_uppercase if uppercase else string.ascii_lowercase
+        chars = list(range(10)) + list(ascii_set)
+        resource_id = random.choice(ascii_set) + "".join(
+            str(random.choice(chars)) for _ in range(13 - 1)
+        )
+        return resource_id
+
+    def __init__(self, distribution, paths, caller_ref):
         self.invalidation_id = random_id()
         self.create_time = iso_8601_datetime_with_milliseconds()
         self.distribution = distribution
@@ -277,12 +281,12 @@ class Invalidation(BaseModel):
         self.caller_ref = caller_ref
 
     @property
-    def location(self) -> str:
+    def location(self):
         return self.distribution.location + f"/invalidation/{self.invalidation_id}"
 
 
 class PublicKey(BaseModel):
-    def __init__(self, caller_ref: str, name: str, encoded_key: str):
+    def __init__(self, caller_ref, name, encoded_key):
         self.id = random_id(length=14)
         self.caller_ref = caller_ref
         self.name = name
@@ -299,7 +303,7 @@ class PublicKey(BaseModel):
 
 
 class KeyGroup(BaseModel):
-    def __init__(self, name: str, items: List[str]):
+    def __init__(self, name, items):
         self.id = random_id(length=14)
         self.name = name
         self.items = items
@@ -310,18 +314,22 @@ class KeyGroup(BaseModel):
 
 
 class CloudFrontBackend(BaseBackend):
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.distributions: Dict[str, Distribution] = dict()
-        self.invalidations: Dict[str, List[Invalidation]] = dict()
-        self.origin_access_controls: Dict[str, OriginAccessControl] = dict()
-        self.public_keys: Dict[str, PublicKey] = dict()
-        self.key_groups: Dict[str, KeyGroup] = dict()
+        self.distributions = dict()
+        self.invalidations = dict()
+        self.origin_access_controls = dict()
+        self.public_keys = dict()
+        self.key_groups = dict()
         self.tagger = TaggingService()
 
-    def create_distribution(
-        self, distribution_config: Dict[str, Any], tags: List[Dict[str, str]]
-    ) -> Tuple[Distribution, str, str]:
+        from moto.moto_api import state_manager
+
+        state_manager.register_default_transition(
+            "cloudfront::distribution", transition={"progression": "manual", "times": 1}
+        )
+
+    def create_distribution(self, distribution_config, tags):
         """
         Not all configuration options are supported yet.  Please raise an issue if
         we're not persisting/returning the correct attributes for your
@@ -330,33 +338,31 @@ class CloudFrontBackend(BaseBackend):
         # We'll always call dist_with_tags, as the incoming request is the same
         return self.create_distribution_with_tags(distribution_config, tags)
 
-    def create_distribution_with_tags(
-        self, distribution_config: Dict[str, Any], tags: List[Dict[str, str]]
-    ) -> Tuple[Distribution, str, str]:
-        dist = Distribution(self.account_id, self.region_name, distribution_config)
+    def create_distribution_with_tags(self, distribution_config, tags):
+        dist = Distribution(self.account_id, distribution_config)
         caller_reference = dist.distribution_config.caller_reference
         existing_dist = self._distribution_with_caller_reference(caller_reference)
-        if existing_dist is not None:
+        if existing_dist:
             raise DistributionAlreadyExists(existing_dist.distribution_id)
         self.distributions[dist.distribution_id] = dist
         self.tagger.tag_resource(dist.arn, tags)
         return dist, dist.location, dist.etag
 
-    def get_distribution(self, distribution_id: str) -> Tuple[Distribution, str]:
+    def get_distribution(self, distribution_id):
         if distribution_id not in self.distributions:
             raise NoSuchDistribution
         dist = self.distributions[distribution_id]
         dist.advance()
         return dist, dist.etag
 
-    def get_distribution_config(self, distribution_id: str) -> Tuple[Distribution, str]:
+    def get_distribution_config(self, distribution_id):
         if distribution_id not in self.distributions:
             raise NoSuchDistribution
         dist = self.distributions[distribution_id]
         dist.advance()
         return dist, dist.etag
 
-    def delete_distribution(self, distribution_id: str, if_match: bool) -> None:
+    def delete_distribution(self, distribution_id, if_match):
         """
         The IfMatch-value is ignored - any value is considered valid.
         Calling this function without a value is invalid, per AWS' behaviour
@@ -367,7 +373,7 @@ class CloudFrontBackend(BaseBackend):
             raise NoSuchDistribution
         del self.distributions[distribution_id]
 
-    def list_distributions(self) -> Iterable[Distribution]:
+    def list_distributions(self):
         """
         Pagination is not supported yet.
         """
@@ -375,18 +381,14 @@ class CloudFrontBackend(BaseBackend):
             dist.advance()
         return self.distributions.values()
 
-    def _distribution_with_caller_reference(
-        self, reference: str
-    ) -> Optional[Distribution]:
+    def _distribution_with_caller_reference(self, reference):
         for dist in self.distributions.values():
             config = dist.distribution_config
             if config.caller_reference == reference:
                 return dist
-        return None
+        return False
 
-    def update_distribution(
-        self, dist_config: Dict[str, Any], _id: str, if_match: bool
-    ) -> Tuple[Distribution, str, str]:
+    def update_distribution(self, dist_config, _id, if_match):
         """
         The IfMatch-value is ignored - any value is considered valid.
         Calling this function without a value is invalid, per AWS' behaviour
@@ -404,9 +406,7 @@ class CloudFrontBackend(BaseBackend):
         dist.advance()
         return dist, dist.location, dist.etag
 
-    def create_invalidation(
-        self, dist_id: str, paths: Dict[str, Any], caller_ref: str
-    ) -> Invalidation:
+    def create_invalidation(self, dist_id, paths, caller_ref):
         dist, _ = self.get_distribution(dist_id)
         invalidation = Invalidation(dist, paths, caller_ref)
         try:
@@ -416,43 +416,26 @@ class CloudFrontBackend(BaseBackend):
 
         return invalidation
 
-    def list_invalidations(self, dist_id: str) -> Iterable[Invalidation]:
+    def list_invalidations(self, dist_id):
         """
         Pagination is not yet implemented
         """
-        return self.invalidations.get(dist_id) or []
+        return self.invalidations.get(dist_id) or {}
 
-    def get_invalidation(self, dist_id: str, id: str) -> Invalidation:
-        if dist_id not in self.distributions:
-            raise NoSuchDistribution
-        try:
-            invalidations = self.invalidations[dist_id]
-            if invalidations:
-                for invalidation in invalidations:
-                    if invalidation.invalidation_id == id:
-                        return invalidation
-        except KeyError:
-            pass
-        raise NoSuchInvalidation
-
-    def list_tags_for_resource(self, resource: str) -> Dict[str, List[Dict[str, str]]]:
+    def list_tags_for_resource(self, resource):
         return self.tagger.list_tags_for_resource(resource)
 
-    def create_origin_access_control(
-        self, config_dict: Dict[str, str]
-    ) -> OriginAccessControl:
+    def create_origin_access_control(self, config_dict):
         control = OriginAccessControl(config_dict)
         self.origin_access_controls[control.id] = control
         return control
 
-    def get_origin_access_control(self, control_id: str) -> OriginAccessControl:
+    def get_origin_access_control(self, control_id):
         if control_id not in self.origin_access_controls:
             raise NoSuchOriginAccessControl
         return self.origin_access_controls[control_id]
 
-    def update_origin_access_control(
-        self, control_id: str, config: Dict[str, str]
-    ) -> OriginAccessControl:
+    def update_origin_access_control(self, control_id, config):
         """
         The IfMatch-parameter is not yet implemented
         """
@@ -460,49 +443,47 @@ class CloudFrontBackend(BaseBackend):
         control.update(config)
         return control
 
-    def list_origin_access_controls(self) -> Iterable[OriginAccessControl]:
+    def list_origin_access_controls(self):
         """
         Pagination is not yet implemented
         """
         return self.origin_access_controls.values()
 
-    def delete_origin_access_control(self, control_id: str) -> None:
+    def delete_origin_access_control(self, control_id):
         """
         The IfMatch-parameter is not yet implemented
         """
         self.origin_access_controls.pop(control_id)
 
-    def create_public_key(
-        self, caller_ref: str, name: str, encoded_key: str
-    ) -> PublicKey:
+    def create_public_key(self, caller_ref, name, encoded_key):
         key = PublicKey(name=name, caller_ref=caller_ref, encoded_key=encoded_key)
         self.public_keys[key.id] = key
         return key
 
-    def get_public_key(self, key_id: str) -> PublicKey:
+    def get_public_key(self, key_id):
         return self.public_keys[key_id]
 
-    def delete_public_key(self, key_id: str) -> None:
+    def delete_public_key(self, key_id):
         """
         IfMatch is not yet implemented - deletion always succeeds
         """
         self.public_keys.pop(key_id, None)
 
-    def list_public_keys(self) -> List[PublicKey]:
+    def list_public_keys(self):
         """
         Pagination is not yet implemented
         """
         return list(self.public_keys.values())
 
-    def create_key_group(self, name: str, items: List[str]) -> KeyGroup:
+    def create_key_group(self, name, items):
         key_group = KeyGroup(name=name, items=items)
         self.key_groups[key_group.id] = key_group
         return key_group
 
-    def get_key_group(self, group_id: str) -> KeyGroup:
+    def get_key_group(self, group_id):
         return self.key_groups[group_id]
 
-    def list_key_groups(self) -> List[KeyGroup]:
+    def list_key_groups(self):
         """
         Pagination is not yet implemented
         """

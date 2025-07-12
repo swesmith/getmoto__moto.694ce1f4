@@ -1,37 +1,53 @@
-from typing import Any, Dict
+import xmltodict
 from urllib.parse import unquote
 
-import xmltodict
-
-from moto.core.responses import TYPE_RESPONSE, BaseResponse
-
-from .models import CloudFrontBackend, cloudfront_backends
+from moto.core.responses import BaseResponse
+from .models import cloudfront_backends
 
 XMLNS = "http://cloudfront.amazonaws.com/doc/2020-05-31/"
 
 
 class CloudFrontResponse(BaseResponse):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(service_name="cloudfront")
 
-    def _get_xml_body(self) -> Dict[str, Any]:
-        return xmltodict.parse(self.body, dict_constructor=dict, force_list="Path")
+    def _get_xml_body(self):
+        return xmltodict.parse(self.body, dict_constructor=dict)
 
     @property
-    def backend(self) -> CloudFrontBackend:
-        return cloudfront_backends[self.current_account][self.partition]
+    def backend(self):
+        return cloudfront_backends[self.current_account]["global"]
 
-    def create_distribution(self) -> TYPE_RESPONSE:
+    def distributions(self, request, full_url, headers):
+        self.setup_class(request, full_url, headers)
+        if request.method == "POST":
+            return self.create_distribution()
+        if request.method == "GET":
+            return self.list_distributions()
+
+    def invalidation(self, request, full_url, headers):
+        self.setup_class(request, full_url, headers)
+        if request.method == "POST":
+            return self.create_invalidation()
+        if request.method == "GET":
+            return self.list_invalidations()
+
+    def tags(self, request, full_url, headers):
+        self.setup_class(request, full_url, headers)
+        if request.method == "GET":
+            return self.list_tags_for_resource()
+
+    def create_distribution(self):
         params = self._get_xml_body()
         if "DistributionConfigWithTags" in params:
             config = params.get("DistributionConfigWithTags")
-            tags = (config.get("Tags", {}).get("Items") or {}).get("Tag", [])  # type: ignore[union-attr]
+            tags = (config.get("Tags", {}).get("Items") or {}).get("Tag", [])
             if not isinstance(tags, list):
                 tags = [tags]
         else:
             config = params
             tags = []
-        distribution_config = config.get("DistributionConfig")  # type: ignore[union-attr]
+        distribution_config = config.get("DistributionConfig")
         distribution, location, e_tag = self.backend.create_distribution(
             distribution_config=distribution_config,
             tags=tags,
@@ -41,40 +57,34 @@ class CloudFrontResponse(BaseResponse):
         headers = {"ETag": e_tag, "Location": location}
         return 200, headers, response
 
-    def list_distributions(self) -> TYPE_RESPONSE:
+    def list_distributions(self):
         distributions = self.backend.list_distributions()
         template = self.response_template(LIST_TEMPLATE)
         response = template.render(distributions=distributions)
         return 200, {}, response
 
-    def delete_distribution(self) -> TYPE_RESPONSE:
-        distribution_id = self.path.split("/")[-1]
-        if_match = self._get_param("If-Match")
-        self.backend.delete_distribution(distribution_id, if_match)
-        return 204, {"status": 204}, ""
+    def individual_distribution(self, request, full_url, headers):
+        self.setup_class(request, full_url, headers)
+        distribution_id = full_url.split("/")[-1]
+        if request.method == "DELETE":
+            if_match = self._get_param("If-Match")
+            self.backend.delete_distribution(distribution_id, if_match)
+            return 204, {"status": 204}, ""
+        elif request.method == "GET":
+            dist, etag = self.backend.get_distribution(distribution_id)
+            template = self.response_template(GET_DISTRIBUTION_TEMPLATE)
+            response = template.render(distribution=dist, xmlns=XMLNS)
+            return 200, {"ETag": etag}, response
 
-    def get_distribution(self) -> TYPE_RESPONSE:
-        distribution_id = self.path.split("/")[-1]
-        dist, etag = self.backend.get_distribution(distribution_id)
-        template = self.response_template(GET_DISTRIBUTION_TEMPLATE)
-        response = template.render(distribution=dist, xmlns=XMLNS)
-        return 200, {"ETag": etag}, response
-
-    def get_distribution_config(self) -> TYPE_RESPONSE:
-        dist_id = self.path.split("/")[-2]
-        distribution_config, etag = self.backend.get_distribution_config(dist_id)
-        template = self.response_template(GET_DISTRIBUTION_CONFIG_TEMPLATE)
-        response = template.render(distribution=distribution_config, xmlns=XMLNS)
-        return 200, {"ETag": etag}, response
-
-    def update_distribution(self) -> TYPE_RESPONSE:
-        dist_id = self.path.split("/")[-2]
+    def update_distribution(self, request, full_url, headers):
+        self.setup_class(request, full_url, headers)
         params = self._get_xml_body()
-        dist_config = params.get("DistributionConfig")
-        if_match = self.headers["If-Match"]
+        distribution_config = params.get("DistributionConfig")
+        dist_id = full_url.split("/")[-2]
+        if_match = headers["If-Match"]
 
         dist, location, e_tag = self.backend.update_distribution(
-            dist_config=dist_config,  # type: ignore[arg-type]
+            dist_config=distribution_config,
             _id=dist_id,
             if_match=if_match,
         )
@@ -83,19 +93,19 @@ class CloudFrontResponse(BaseResponse):
         headers = {"ETag": e_tag, "Location": location}
         return 200, headers, response
 
-    def create_invalidation(self) -> TYPE_RESPONSE:
+    def create_invalidation(self):
         dist_id = self.path.split("/")[-2]
         params = self._get_xml_body()["InvalidationBatch"]
         paths = ((params.get("Paths") or {}).get("Items") or {}).get("Path") or []
         caller_ref = params.get("CallerReference")
 
-        invalidation = self.backend.create_invalidation(dist_id, paths, caller_ref)  # type: ignore[arg-type]
+        invalidation = self.backend.create_invalidation(dist_id, paths, caller_ref)
         template = self.response_template(CREATE_INVALIDATION_TEMPLATE)
         response = template.render(invalidation=invalidation, xmlns=XMLNS)
 
         return 200, {"Location": invalidation.location}, response
 
-    def list_invalidations(self) -> TYPE_RESPONSE:
+    def list_invalidations(self):
         dist_id = self.path.split("/")[-2]
         invalidations = self.backend.list_invalidations(dist_id)
         template = self.response_template(INVALIDATIONS_TEMPLATE)
@@ -103,16 +113,7 @@ class CloudFrontResponse(BaseResponse):
 
         return 200, {}, response
 
-    def get_invalidation(self) -> TYPE_RESPONSE:
-        pathItems = self.path.split("/")
-        dist_id = pathItems[-3]
-        id = pathItems[-1]
-        invalidation = self.backend.get_invalidation(dist_id, id)
-        template = self.response_template(GET_INVALIDATION_TEMPLATE)
-        response = template.render(invalidation=invalidation, xmlns=XMLNS)
-        return 200, {}, response
-
-    def list_tags_for_resource(self) -> TYPE_RESPONSE:
+    def list_tags_for_resource(self):
         resource = unquote(self._get_param("Resource"))
         tags = self.backend.list_tags_for_resource(resource=resource)["Tags"]
         template = self.response_template(TAGS_TEMPLATE)
