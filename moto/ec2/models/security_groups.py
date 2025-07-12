@@ -472,15 +472,24 @@ class SecurityGroup(TaggedEC2Resource, CloudFormationModel):
                 return True
         return False
 
-    def matches_filter(self, key: str, filter_value: Any) -> Any:
+    def matches_filter(self, key: str, filter_value: Any) -> bool:
+        """
+        Check if this security group matches the given filter.
+    
+        Args:
+            key: The filter key
+            filter_value: The filter value
+        
+        Returns:
+            True if the security group matches the filter, False otherwise
+        """
         if is_tag_filter(key):
-            tag_value = self.get_filter_value(key)
-            if isinstance(filter_value, list):
-                return tag_filter_matches(self, key, filter_value)
-            return tag_value in filter_value
-        else:
-            return self.filters[key](filter_value)
-
+            return tag_filter_matches(self.get_tags(), key, filter_value)
+    
+        if key in self.filters:
+            return self.filters[key](self, filter_value)
+    
+        return False
     def matches_filters(self, filters: Any) -> bool:
         for key, value in filters.items():
             if not self.matches_filter(key, value):
