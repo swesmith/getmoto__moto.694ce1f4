@@ -56,16 +56,8 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
         return s3_backends[self.account_id][self.partition]
 
     @property
-    def ec2_backend(self) -> Any:  # type: ignore[misc]
-        return ec2_backends[self.account_id][self.region_name]
-
-    @property
     def efs_backend(self) -> EFSBackend:
         return efs_backends[self.account_id][self.region_name]
-
-    @property
-    def elb_backend(self) -> ELBBackend:
-        return elb_backends[self.account_id][self.region_name]
 
     @property
     def elbv2_backend(self) -> ELBv2Backend:
@@ -100,10 +92,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
         return glacier_backends[self.account_id][self.region_name]
 
     @property
-    def emr_backend(self) -> ElasticMapReduceBackend:
-        return emr_backends[self.account_id][self.region_name]
-
-    @property
     def redshift_backend(self) -> RedshiftBackend:
         return redshift_backends[self.account_id][self.region_name]
 
@@ -122,10 +110,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
     @property
     def secretsmanager_backend(self) -> SecretsManagerBackend:
         return secretsmanager_backends[self.account_id][self.region_name]
-
-    @property
-    def sns_backend(self) -> SNSBackend:
-        return sns_backends[self.account_id][self.region_name]
 
     @property
     def ssm_backend(self) -> SimpleSystemManagerBackend:
@@ -1096,7 +1080,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
             else:
                 missing_resources.append(arn)
         return {arn: missing_error for arn in missing_resources}
-
     # def untag_resources(self, resource_arn_list, tag_keys):
     #     return failed_resources_map
 
