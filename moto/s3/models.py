@@ -1245,7 +1245,6 @@ class FakeBucket(CloudFormationModel):
         self.rules = []
 
     def set_cors(self, rules: List[Dict[str, Any]]) -> None:
-        self.cors = []
 
         if len(rules) > 100:
             raise MalformedXML()
@@ -1268,7 +1267,7 @@ class FakeBucket(CloudFormationModel):
             if isinstance(rule["AllowedMethod"], str):
                 methods = [rule["AllowedMethod"]]
             else:
-                methods = rule["AllowedMethod"]
+                pass
 
             for method in methods:
                 if method not in ["GET", "PUT", "HEAD", "POST", "DELETE"]:
@@ -1283,7 +1282,6 @@ class FakeBucket(CloudFormationModel):
                     rule.get("MaxAgeSeconds"),
                 )
             )
-
     def delete_cors(self) -> None:
         self.cors = []
 
