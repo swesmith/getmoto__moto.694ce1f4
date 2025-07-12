@@ -105,20 +105,10 @@ class KinesisVideoBackend(BaseBackend):
         """
         return [_.to_dict() for _ in self.streams.values()]
 
-    def delete_stream(self, stream_arn: str) -> None:
-        """
-        The CurrentVersion-parameter is not yet implemented
-        """
-        stream = self.streams.get(stream_arn)
-        if stream is None:
-            raise ResourceNotFoundException()
-        del self.streams[stream_arn]
-
     def get_data_endpoint(
         self, stream_name: str, stream_arn: str, api_name: str
     ) -> str:
         stream = self._get_stream(stream_name, stream_arn)
         return stream.get_data_endpoint(api_name)
-
 
 kinesisvideo_backends = BackendDict(KinesisVideoBackend, "kinesisvideo")
