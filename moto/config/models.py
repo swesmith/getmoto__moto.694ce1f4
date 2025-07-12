@@ -1039,7 +1039,6 @@ class ConfigBackend(BaseBackend):
         self, names: List[str], token: str, limit: Optional[int]
     ) -> Dict[str, Any]:
         limit = DEFAULT_PAGE_SIZE if not limit or limit < 0 else limit
-        agg_list = []
         result: Dict[str, Any] = {"ConfigurationAggregators": []}
 
         if names:
@@ -1067,8 +1066,6 @@ class ConfigBackend(BaseBackend):
             if not self.config_aggregators.get(token):
                 raise InvalidNextTokenException()
 
-            start = sorted_aggregators.index(token)
-
         # Get the list of items to collect:
         agg_list = sorted_aggregators[start : (start + limit)]
         result["ConfigurationAggregators"] = [
@@ -1079,7 +1076,6 @@ class ConfigBackend(BaseBackend):
             result["NextToken"] = sorted_aggregators[start + limit]
 
         return result
-
     def delete_configuration_aggregator(self, config_aggregator: str) -> None:
         if not self.config_aggregators.get(config_aggregator):
             raise NoSuchConfigurationAggregatorException()
