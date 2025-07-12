@@ -1,6 +1,5 @@
-from typing import Any, Dict, List, Optional
-
-from moto.core.common_models import CloudFormationModel
+from datetime import datetime
+from moto.core import CloudFormationModel
 from moto.core.utils import iso_8601_datetime_with_milliseconds, utcnow
 
 from ..utils import random_nat_gateway_id, random_private_ip
@@ -10,16 +9,17 @@ from .core import TaggedEC2Resource
 class NatGateway(CloudFormationModel, TaggedEC2Resource):
     def __init__(
         self,
-        backend: Any,
-        subnet_id: str,
-        allocation_id: str,
-        tags: Optional[Dict[str, str]] = None,
-        connectivity_type: str = "public",
+        backend,
+        subnet_id,
+        allocation_id,
+        tags=None,
+        connectivity_type="public",
+        address_set=None,
     ):
         # public properties
         self.id = random_nat_gateway_id()
         self.subnet_id = subnet_id
-        self.address_set: List[Dict[str, Any]] = []
+        self.address_set = address_set or []
         self.state = "available"
         self.private_ip = random_private_ip()
         self.connectivity_type = connectivity_type
@@ -41,31 +41,36 @@ class NatGateway(CloudFormationModel, TaggedEC2Resource):
         self.vpc_id = self.ec2_backend.get_subnet(subnet_id).vpc_id
 
     @property
-    def physical_resource_id(self) -> str:
+    def physical_resource_id(self):
         return self.id
 
     @property
-    def create_time(self) -> str:
+    def create_time(self):
         return iso_8601_datetime_with_milliseconds(self._created_at)
 
-    @staticmethod
-    def cloudformation_name_type() -> str:
-        return ""
+    @property
+    def network_interface_id(self):
+        return self._eni.id
+
+    @property
+    def public_ip(self):
+        if self.allocation_id:
+            eips = self._backend.address_by_allocation([self.allocation_id])
+        return eips[0].public_ip if self.allocation_id else None
 
     @staticmethod
-    def cloudformation_type() -> str:
+    def cloudformation_name_type():
+        return None
+
+    @staticmethod
+    def cloudformation_type():
         # https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-ec2-natgateway.html
         return "AWS::EC2::NatGateway"
 
     @classmethod
-    def create_from_cloudformation_json(  # type: ignore[misc]
-        cls,
-        resource_name: str,
-        cloudformation_json: Any,
-        account_id: str,
-        region_name: str,
-        **kwargs: Any,
-    ) -> "NatGateway":
+    def create_from_cloudformation_json(
+        cls, resource_name, cloudformation_json, account_id, region_name, **kwargs
+    ):
         from ..models import ec2_backends
 
         ec2_backend = ec2_backends[account_id][region_name]
@@ -77,12 +82,10 @@ class NatGateway(CloudFormationModel, TaggedEC2Resource):
 
 
 class NatGatewayBackend:
-    def __init__(self) -> None:
-        self.nat_gateways: Dict[str, NatGateway] = {}
+    def __init__(self):
+        self.nat_gateways = {}
 
-    def describe_nat_gateways(
-        self, filters: Any, nat_gateway_ids: Optional[List[str]]
-    ) -> List[NatGateway]:
+    def describe_nat_gateways(self, filters, nat_gateway_ids):
         nat_gateways = list(self.nat_gateways.values())
 
         if nat_gateway_ids:
@@ -116,19 +119,13 @@ class NatGatewayBackend:
 
         return nat_gateways
 
-    def create_nat_gateway(
-        self,
-        subnet_id: str,
-        allocation_id: str,
-        tags: Optional[Dict[str, str]] = None,
-        connectivity_type: str = "public",
-    ) -> NatGateway:
+    def create_nat_gateway(self, subnet_id, allocation_id, tags=None, connectivity_type="public"):
         nat_gateway = NatGateway(
             self, subnet_id, allocation_id, tags, connectivity_type
         )
-        address_set: Dict[str, Any] = {}
+        address_set = {}
         if allocation_id:
-            eips = self.address_by_allocation([allocation_id])  # type: ignore[attr-defined]
+            eips = self.address_by_allocation([allocation_id])
             eip = eips[0] if len(eips) > 0 else None
             if eip:
                 address_set["allocationId"] = allocation_id
@@ -140,7 +137,7 @@ class NatGatewayBackend:
         self.nat_gateways[nat_gateway.id] = nat_gateway
         return nat_gateway
 
-    def delete_nat_gateway(self, nat_gateway_id: str) -> NatGateway:
-        nat_gw: NatGateway = self.nat_gateways.get(nat_gateway_id)  # type: ignore
+    def delete_nat_gateway(self, nat_gateway_id):
+        nat_gw = self.nat_gateways.get(nat_gateway_id)
         nat_gw.state = "deleted"
         return nat_gw
