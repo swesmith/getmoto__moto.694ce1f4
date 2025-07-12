@@ -4,7 +4,10 @@ import typing
 from collections import defaultdict
 from copy import copy
 from datetime import datetime, timedelta
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from typing import Any, Dict, List, Tuple, Optional, Iterable, Set
 
 from moto.core.base_backend import BackendDict, BaseBackend
 from moto.core.common_models import BaseModel, CloudFormationModel
@@ -101,7 +104,7 @@ class Key(CloudFormationModel):
         self.origin = origin
         self.key_manager = "CUSTOMER"
         self.key_spec = key_spec or "SYMMETRIC_DEFAULT"
-        self.private_key = generate_private_key(self.key_spec)
+        self.private_key = generate_private_key()
         self.arn = (
             f"arn:{get_partition(region)}:kms:{region}:{account_id}:key/{self.id}"
         )
@@ -704,7 +707,14 @@ class KmsBackend(BaseBackend):
         self.__ensure_valid_sign_and_verify_key(key)
         self.__ensure_valid_signing_algorithm(key, signing_algorithm)
 
-        signature = key.private_key.sign(message, signing_algorithm)
+        # TODO: support more than one hardcoded algorithm based on KeySpec
+        signature = key.private_key.sign(
+            message,
+            padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH
+            ),
+            hashes.SHA256(),
+        )
 
         return key.arn, signature, signing_algorithm
 
@@ -722,27 +732,31 @@ class KmsBackend(BaseBackend):
         self.__ensure_valid_sign_and_verify_key(key)
         self.__ensure_valid_signing_algorithm(key, signing_algorithm)
 
-        if signing_algorithm not in key.signing_algorithms:
-            raise ValidationException(
-                (
-                    "1 validation error detected: Value '{signing_algorithm}' at 'SigningAlgorithm' failed "
-                    "to satisfy constraint: Member must satisfy enum value set: "
-                    "{valid_sign_algorithms}"
-                ).format(
-                    signing_algorithm=signing_algorithm,
-                    valid_sign_algorithms=key.signing_algorithms,
-                )
-            )
+        public_key = key.private_key.public_key()
 
-        return (
-            key.arn,
-            key.private_key.verify(message, signature, signing_algorithm),
-            signing_algorithm,
-        )
+        try:
+            # TODO: support more than one hardcoded algorithm based on KeySpec
+            public_key.verify(
+                signature,
+                message,
+                padding.PSS(
+                    mgf=padding.MGF1(hashes.SHA256()),
+                    salt_length=padding.PSS.MAX_LENGTH,
+                ),
+                hashes.SHA256(),
+            )
+            return key.arn, True, signing_algorithm
+        except InvalidSignature:
+            return key.arn, False, signing_algorithm
 
     def get_public_key(self, key_id: str) -> Tuple[Key, bytes]:
         key = self.describe_key(key_id)
-        return key, key.private_key.public_key()
+        public_key = key.private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.DER,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+
+        return key, public_key
 
     def rotate_key_on_demand(self, key_id: str) -> str:
         key: Key = self.keys[self.get_key_id(key_id)]
