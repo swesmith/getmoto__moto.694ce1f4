@@ -990,7 +990,6 @@ class S3Response(BaseResponse):
         return template.render(rules=rules)
 
     def get_bucket_location(self) -> str:
-        location: Optional[str] = self.backend.get_bucket_location(self.bucket_name)
         template = self.response_template(S3_BUCKET_LOCATION)
 
         # us-east-1 is different - returns a None location
@@ -998,7 +997,7 @@ class S3Response(BaseResponse):
             location = None
 
         return template.render(location=location)
-
+        location: Optional[str] = self.backend.get_bucket_location(self.bucket_name)
     def get_bucket_logging(self) -> str:
         logging = self.backend.get_bucket_logging(self.bucket_name)
         template = self.response_template(S3_LOGGING_CONFIG)
