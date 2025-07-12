@@ -67,14 +67,15 @@ class CloudFrontResponse(BaseResponse):
         response = template.render(distribution=distribution_config, xmlns=XMLNS)
         return 200, {"ETag": etag}, response
 
-    def update_distribution(self) -> TYPE_RESPONSE:
-        dist_id = self.path.split("/")[-2]
+    def update_distribution(self, request: Any, full_url: str, headers: Any) -> TYPE_RESPONSE:
+        self.setup_class(request, full_url, headers)
         params = self._get_xml_body()
-        dist_config = params.get("DistributionConfig")
-        if_match = self.headers["If-Match"]
+        distribution_config = params.get("DistributionConfig")
+        dist_id = full_url.split("/")[-2]
+        if_match = headers["If-Match"]
 
         dist, location, e_tag = self.backend.update_distribution(
-            dist_config=dist_config,  # type: ignore[arg-type]
+            dist_config=distribution_config,  # type: ignore[arg-type]
             _id=dist_id,
             if_match=if_match,
         )
@@ -614,7 +615,7 @@ DISTRIBUTION_TEMPLATE = (
       </Items>
     </ActiveTrustedKeyGroups>
     <DistributionConfig>
-      """
+      """ 
     + DIST_CONFIG_TEMPLATE
     + """
     </DistributionConfig>
@@ -849,4 +850,4 @@ LIST_KEY_GROUPS_TEMPLATE = """<?xml version="1.0"?>
     {% endfor %}
   </Items>
   {% endif %}
-</KeyGroupList>"""
+</KeyGroupList>
