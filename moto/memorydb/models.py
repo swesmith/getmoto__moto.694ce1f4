@@ -168,11 +168,11 @@ class MemoryDBCluster(BaseModel):
         if security_group_ids is not None:
             self.security_group_ids = security_group_ids
         if maintenance_window is not None:
-            self.maintenance_window = maintenance_window
+            pass
         if sns_topic_arn is not None:
             self.sns_topic_arn = sns_topic_arn
         if sns_topic_status is not None:
-            self.sns_topic_status = sns_topic_status
+            pass
         if parameter_group_name is not None:
             self.parameter_group_name = parameter_group_name
         if snapshot_window is not None:
@@ -185,13 +185,11 @@ class MemoryDBCluster(BaseModel):
             self.engine_version = engine_version
         if replica_configuration is not None:
             self.num_replicas_per_shard = replica_configuration["ReplicaCount"]
-            self.shards = self.get_shard_details()  # update shards and nodes
         if shard_configuration is not None:
             self.num_shards = shard_configuration["ShardCount"]
             self.shards = self.get_shard_details()  # update shards and nodes
         if acl_name is not None:
             self.acl_name = acl_name
-
     def to_dict(self) -> Dict[str, Any]:
         dct = {
             "Name": self.cluster_name,
