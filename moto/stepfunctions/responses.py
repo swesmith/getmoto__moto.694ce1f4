@@ -26,20 +26,24 @@ class StepFunctionResponse(BaseResponse):
             return stepfunctions_backends[self.current_account][self.region]
 
     def create_state_machine(self) -> TYPE_RESPONSE:
-        name = self._get_param("name")
-        definition = self._get_param("definition")
-        roleArn = self._get_param("roleArn")
-        tags = self._get_param("tags")
-        publish = self._get_param("publish")
-        encryptionConfiguration = self._get_param("encryptionConfiguration")
-        loggingConfiguration = self._get_param("loggingConfiguration")
-        tracingConfiguration = self._get_param("tracingConfiguration")
-        version_description = self._get_param("versionDescription")
 
         if version_description and not publish:
             raise ValidationException(
                 "Version description can only be set when publish is true"
             )
+        loggingConfiguration = self._get_param("loggingConfiguration")
+        version_description = self._get_param("versionDescription")
+        tracingConfiguration = self._get_param("tracingConfiguration")
+        if state_machine.latest_version:
+            response["stateMachineVersionArn"] = state_machine.latest_version.arn
+        name = self._get_param("name")
+        encryptionConfiguration = self._get_param("encryptionConfiguration")
+        publish = self._get_param("publish")
+        response = {
+            "creationDate": state_machine.creation_date,
+            "stateMachineArn": state_machine.arn,
+        }
+        definition = self._get_param("definition")
 
         state_machine = self.stepfunction_backend.create_state_machine(
             name=name,
@@ -52,14 +56,9 @@ class StepFunctionResponse(BaseResponse):
             encryptionConfiguration=encryptionConfiguration,
             version_description=version_description,
         )
-        response = {
-            "creationDate": state_machine.creation_date,
-            "stateMachineArn": state_machine.arn,
-        }
-        if state_machine.latest_version:
-            response["stateMachineVersionArn"] = state_machine.latest_version.arn
         return 200, {}, json.dumps(response)
-
+        tags = self._get_param("tags")
+        roleArn = self._get_param("roleArn")
     def list_state_machines(self) -> TYPE_RESPONSE:
         max_results = self._get_int_param("maxResults")
         next_token = self._get_param("nextToken")
