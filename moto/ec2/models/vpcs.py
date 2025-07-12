@@ -893,73 +893,89 @@ class VPCBackend:
                     )
         return association_set
 
-    def create_vpc_endpoint(
-        self,
-        vpc_id: str,
-        service_name: str,
-        endpoint_type: Optional[str],
-        policy_document: Optional[str],
-        route_table_ids: List[str],
-        subnet_ids: Optional[List[str]] = None,
-        network_interface_ids: Optional[List[str]] = None,
-        dns_entries: Optional[Dict[str, str]] = None,
-        client_token: Optional[str] = None,
-        security_group_ids: Optional[List[str]] = None,
-        tags: Optional[Dict[str, str]] = None,
-        private_dns_enabled: Optional[bool] = None,
-    ) -> VPCEndPoint:
-        vpc_endpoint_id = random_vpc_ep_id()
-
-        # validates if vpc is present or not.
-        self.get_vpc(vpc_id)
+    def create_vpc_endpoint(self, vpc_id: str, service_name: str, endpoint_type: 
+        Optional[str], policy_document: Optional[str], route_table_ids: List[
+        str], subnet_ids: Optional[List[str]]=None, network_interface_ids: 
+        Optional[List[str]]=None, dns_entries: Optional[Dict[str, str]]=None, 
+        client_token: Optional[str]=None, security_group_ids: Optional[List[str
+        ]]=None, tags: Optional[Dict[str, str]]=None, private_dns_enabled: 
+        Optional[bool]=None) -> VPCEndPoint:
+        """Create a VPC endpoint for a specified service."""
+        # Validate VPC exists
+        if vpc_id not in self.vpcs:
+            raise InvalidVPCIdError(vpc_id)
+    
+        # Validate service name
+        if not any(service_name in service["ServiceName"] 
+                   for service in self._collect_default_endpoint_services(
+                       self.account_id, self.region_name)):
+            raise InvalidServiceName(service_name)
+    
+        # Set default endpoint type if not provided
+        if not endpoint_type:
+            endpoint_type = "Gateway"
+    
+        # Generate endpoint ID
+        endpoint_id = random_vpc_ep_id()
+    
+        # Create DNS entries if not provided
+        if not dns_entries and endpoint_type.lower() == "interface":
+            dns_entries = create_dns_entries(service_name, self.region_name)
+    
+        # Create destination prefix list ID for Gateway endpoints
         destination_prefix_list_id = None
-
-        if endpoint_type and endpoint_type.lower() == "interface":
+        if endpoint_type.lower() == "gateway":
+            destination_prefix_list_id = f"pl-{random_private_ip().replace('.', '')}"
+        
+            # Add routes to route tables for Gateway endpoints
+            for route_table_id in route_table_ids:
+                self.create_route(
+                    route_table_id, 
+                    destination_cidr_block=None,
+                    gateway_id=None,
+                    vpc_peering_connection_id=None,
+                    network_interface_id=None,
+                    instance_id=None,
+                    vpc_endpoint_id=endpoint_id,
+                    destination_prefix_list_id=destination_prefix_list_id
+                )
+    
+        # Create network interfaces for Interface endpoints if subnet_ids provided
+        if endpoint_type.lower() == "interface" and subnet_ids:
             network_interface_ids = []
-            for subnet_id in subnet_ids or []:
-                self.get_subnet(subnet_id)  # type: ignore[attr-defined]
-                eni = self.create_network_interface(subnet_id, random_private_ip())  # type: ignore[attr-defined]
+            for subnet_id in subnet_ids:
+                # Create a network interface for each subnet
+                eni = self.create_network_interface(
+                    subnet_id, 
+                    private_ip_address=None,
+                    security_group_ids=security_group_ids,
+                    description=f"VPC Endpoint Interface {endpoint_id}"
+                )
                 network_interface_ids.append(eni.id)
-
-            dns_entries = create_dns_entries(service_name, vpc_endpoint_id)
-
-        else:
-            # considering gateway if type is not mentioned.
-            for prefix_list in self.managed_prefix_lists.values():  # type: ignore[attr-defined]
-                if prefix_list.prefix_list_name == service_name:
-                    destination_prefix_list_id = prefix_list.id
-
-        vpc_end_point = VPCEndPoint(
-            self,
-            vpc_endpoint_id,
-            vpc_id,
-            service_name,
-            endpoint_type,
-            policy_document,
-            route_table_ids,
-            subnet_ids,
-            network_interface_ids,
-            dns_entries=[dns_entries] if dns_entries else None,
+    
+        # Create the VPC endpoint
+        vpc_endpoint = VPCEndPoint(
+            ec2_backend=self,
+            endpoint_id=endpoint_id,
+            vpc_id=vpc_id,
+            service_name=service_name,
+            endpoint_type=endpoint_type,
+            policy_document=policy_document,
+            route_table_ids=route_table_ids,
+            subnet_ids=subnet_ids,
+            network_interface_ids=network_interface_ids,
+            dns_entries=dns_entries,
             client_token=client_token,
             security_group_ids=security_group_ids,
             tags=tags,
             private_dns_enabled=private_dns_enabled,
-            destination_prefix_list_id=destination_prefix_list_id,
+            destination_prefix_list_id=destination_prefix_list_id
         )
-
-        self.vpc_end_points[vpc_endpoint_id] = vpc_end_point
-
-        if destination_prefix_list_id:
-            for route_table_id in route_table_ids:
-                self.create_route(  # type: ignore[attr-defined]
-                    route_table_id,
-                    None,
-                    gateway_id=vpc_endpoint_id,
-                    destination_prefix_list_id=destination_prefix_list_id,
-                )
-
-        return vpc_end_point
-
+    
+        # Store the endpoint
+        self.vpc_end_points[endpoint_id] = vpc_endpoint
+    
+        return vpc_endpoint
     def modify_vpc_endpoint(
         self,
         vpc_id: str,
