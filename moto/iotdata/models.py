@@ -70,14 +70,12 @@ class FakeShadow(BaseModel):
 
     @classmethod
     def parse_payload(cls, desired: Any, reported: Any) -> Any:  # type: ignore[misc]
-        if not desired and not reported:
-            delta = None
-        elif reported is None and desired:
-            delta = desired
-        elif desired and reported:
-            delta = cls._compute_delta_dict(desired, reported)
+        if desired is None:
+            delta = reported
+        elif reported is None:
+            delta = jsondiff.diff(desired, reported)
         else:
-            delta = None
+            delta = jsondiff.diff(desired, reported)
         return delta
 
     @classmethod
@@ -154,11 +152,11 @@ class FakeShadow(BaseModel):
             return {"timestamp": self.timestamp, "version": self.version}
         delta = self.parse_payload(self.desired, self.reported)
         payload = {}
-        if self.desired:
+        if self.desired is not None:
             payload["desired"] = self.desired
-        if self.reported:
+        if self.reported is not None:
             payload["reported"] = self.reported
-        if include_delta and delta:
+        if include_delta and (delta is not None and len(delta.keys()) != 0):
             payload["delta"] = delta
 
         metadata = {}
@@ -239,9 +237,11 @@ class IoTDataPlaneBackend(BaseBackend):
     def publish(self, topic: str, payload: bytes) -> None:
         self.published_payloads.append((topic, payload))
 
-    def list_named_shadows_for_thing(self, thing_name: str) -> List[str]:
+    def list_named_shadows_for_thing(self, thing_name: str) -> List[FakeShadow]:
         thing = self.iot_backend.describe_thing(thing_name)
-        return [name for name in thing.thing_shadows.keys() if name is not None]
+        return [
+            shadow for name, shadow in thing.thing_shadows.items() if name is not None
+        ]
 
 
 iotdata_backends = BackendDict(IoTDataPlaneBackend, "iot-data")
