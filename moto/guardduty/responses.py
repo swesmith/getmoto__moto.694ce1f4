@@ -1,5 +1,4 @@
 import json
-from urllib.parse import unquote
 
 from moto.core.responses import BaseResponse
 
@@ -10,9 +9,8 @@ class GuardDutyResponse(BaseResponse):
     def __init__(self) -> None:
         super().__init__(service_name="guardduty")
 
-    @property
-    def guardduty_backend(self) -> GuardDutyBackend:
-        return guardduty_backends[self.current_account][self.region]
+    def guardduty_backend(self):
+        return guardduty_backends[self.region]
 
     def create_filter(self) -> str:
         detector_id = self.path.split("/")[-2]
