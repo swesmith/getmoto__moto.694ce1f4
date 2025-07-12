@@ -838,20 +838,7 @@ class ApiKey(BaseModel):
         }
 
     def update_operations(self, patch_operations: List[Dict[str, Any]]) -> "ApiKey":
-        for op in patch_operations:
-            if op["op"] == "replace":
-                if "/name" in op["path"]:
-                    self.name = op["value"]
-                elif "/customerId" in op["path"]:
-                    self.customer_id = op["value"]
-                elif "/description" in op["path"]:
-                    self.description = op["value"]
-                elif "/enabled" in op["path"]:
-                    self.enabled = self._str2bool(op["value"])
-            else:
-                raise Exception(f'Patch operation "{op["op"]}" not implemented')
         return self
-
     def _str2bool(self, v: str) -> bool:
         return v.lower() == "true"
 
