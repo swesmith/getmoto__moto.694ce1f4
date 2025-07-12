@@ -4,8 +4,8 @@ from collections import OrderedDict
 from enum import Enum, unique
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
-from moto.core.base_backend import BackendDict, BaseBackend
-from moto.core.common_models import BaseModel
+from moto.core import BaseBackend, BaseModel
+from moto.core.utils import BackendDict
 from moto.ecs import ecs_backends
 from moto.moto_api._internal import mock_random
 from moto.utilities.utils import ARN_PARTITION_REGEX, get_partition
@@ -76,7 +76,6 @@ class ApplicationAutoscalingBackend(BaseBackend):
         self.ecs_backend = ecs_backends[account_id][region_name]
         self.targets: Dict[str, Dict[str, FakeScalableTarget]] = OrderedDict()
         self.policies: Dict[str, FakeApplicationAutoscalingPolicy] = {}
-        self.scheduled_actions: List[FakeScheduledAction] = list()
 
     def describe_scalable_targets(
         self, namespace: str, r_ids: Union[None, List[str]], dimension: Union[None, str]
@@ -247,97 +246,6 @@ class ApplicationAutoscalingBackend(BaseBackend):
             raise AWSValidationException(
                 f"No scaling policy found for service namespace: {service_namespace}, resource ID: {resource_id}, scalable dimension: {scalable_dimension}, policy name: {policy_name}"
             )
-
-    def delete_scheduled_action(
-        self,
-        service_namespace: str,
-        scheduled_action_name: str,
-        resource_id: str,
-        scalable_dimension: str,
-    ) -> None:
-        self.scheduled_actions = [
-            a
-            for a in self.scheduled_actions
-            if not (
-                a.service_namespace == service_namespace
-                and a.scheduled_action_name == scheduled_action_name
-                and a.resource_id == resource_id
-                and a.scalable_dimension == scalable_dimension
-            )
-        ]
-
-    def describe_scheduled_actions(
-        self,
-        scheduled_action_names: str,
-        service_namespace: str,
-        resource_id: str,
-        scalable_dimension: str,
-    ) -> List["FakeScheduledAction"]:
-        """
-        Pagination is not yet implemented
-        """
-        result = [
-            a
-            for a in self.scheduled_actions
-            if a.service_namespace == service_namespace
-        ]
-        if scheduled_action_names:
-            result = [
-                a for a in result if a.scheduled_action_name in scheduled_action_names
-            ]
-        if resource_id:
-            result = [a for a in result if a.resource_id == resource_id]
-        if scalable_dimension:
-            result = [a for a in result if a.scalable_dimension == scalable_dimension]
-        return result
-
-    def put_scheduled_action(
-        self,
-        service_namespace: str,
-        schedule: str,
-        timezone: str,
-        scheduled_action_name: str,
-        resource_id: str,
-        scalable_dimension: str,
-        start_time: str,
-        end_time: str,
-        scalable_target_action: str,
-    ) -> None:
-        existing_action = next(
-            (
-                a
-                for a in self.scheduled_actions
-                if a.service_namespace == service_namespace
-                and a.scheduled_action_name == scheduled_action_name
-                and a.resource_id == resource_id
-                and a.scalable_dimension == scalable_dimension
-            ),
-            None,
-        )
-        if existing_action:
-            existing_action.update(
-                schedule,
-                timezone,
-                scheduled_action_name,
-                start_time,
-                end_time,
-                scalable_target_action,
-            )
-        else:
-            action = FakeScheduledAction(
-                service_namespace,
-                schedule,
-                timezone,
-                scheduled_action_name,
-                resource_id,
-                scalable_dimension,
-                start_time,
-                end_time,
-                scalable_target_action,
-                self.account_id,
-                self.region_name,
-            )
-            self.scheduled_actions.append(action)
 
 
 def _target_params_are_valid(namespace: str, r_id: str, dimension: str) -> bool:
@@ -608,22 +516,24 @@ class FakeApplicationAutoscalingPolicy(BaseModel):
         alarms.append(alarm2)
         return alarms
 
-    def delete_alarms(self, account_id: str, region_name: str) -> None:
-        from moto.cloudwatch.models import CloudWatchBackend, cloudwatch_backends
-
-        cloudwatch: CloudWatchBackend = cloudwatch_backends[account_id][region_name]
-        cloudwatch.delete_alarms([a.name for a in self.alarms])
-
-    @staticmethod
-    def formulate_key(
+    def delete_scaling_policy(
+        self,
+        policy_name: str,
         service_namespace: str,
         resource_id: str,
         scalable_dimension: str,
-        policy_name: str,
-    ) -> str:
-        return (
-            f"{service_namespace}\t{resource_id}\t{scalable_dimension}\t{policy_name}"
+    ) -> None:
+        policy_key = FakeApplicationAutoscalingPolicy.formulate_key(
+            service_namespace, resource_id, scalable_dimension, policy_name
         )
+        if policy_key in self.policies:
+            policy = self.policies[policy_key]
+            policy.delete_alarms(self.account_id, self.region_name)
+            del self.policies[policy_key]
+        else:
+            raise AWSValidationException(
+                f"No scaling policy found for service namespace: {service_namespace}, resource ID: {resource_id}, scalable dimension: {scalable_dimension}, policy name: {policy_name}"
+            )
 
 
 class FakeScheduledAction(BaseModel):
@@ -674,6 +584,4 @@ class FakeScheduledAction(BaseModel):
         self.end_time = end_time
 
 
-applicationautoscaling_backends = BackendDict(
-    ApplicationAutoscalingBackend, "application-autoscaling"
-)
+applicationautoscaling_backends = BackendDict(ApplicationAutoscalingBackend, "application-autoscaling")
