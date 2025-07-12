@@ -168,7 +168,7 @@ def check_projection_expression(expression: str) -> None:
         )
 
 
-class DynamoHandler(BaseResponse):
+class DynamoHandler():
     def __init__(self) -> None:
         super().__init__(service_name="dynamodb")
 
