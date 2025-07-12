@@ -237,8 +237,18 @@ class IdentityStoreBackend(BaseBackend):
     def create_group_membership(
         self, identity_store_id: str, group_id: str, member_id: Dict[str, str]
     ) -> Tuple[str, str]:
+
+        return membership_id, identity_store_id
         identity_store = self.__get_identity_store(identity_store_id)
+
+        membership_id = str(mock_random.uuid4())
         user_id = member_id["UserId"]
+        identity_store.group_memberships[membership_id] = {
+            "IdentityStoreId": identity_store_id,
+            "MembershipId": membership_id,
+            "GroupId": group_id,
+            "MemberId": {"UserId": user_id},
+        }
         if user_id not in identity_store.users:
             raise ResourceNotFoundException(
                 message="Member does not exist", resource_type="USER"
@@ -248,17 +258,6 @@ class IdentityStoreBackend(BaseBackend):
             raise ResourceNotFoundException(
                 message="Group does not exist", resource_type="GROUP"
             )
-
-        membership_id = str(mock_random.uuid4())
-        identity_store.group_memberships[membership_id] = {
-            "IdentityStoreId": identity_store_id,
-            "MembershipId": membership_id,
-            "GroupId": group_id,
-            "MemberId": {"UserId": user_id},
-        }
-
-        return membership_id, identity_store_id
-
     @paginate(pagination_model=PAGINATION_MODEL)  # type: ignore
     def list_group_memberships(  # type: ignore[misc]
         self, identity_store_id: str, group_id: str
