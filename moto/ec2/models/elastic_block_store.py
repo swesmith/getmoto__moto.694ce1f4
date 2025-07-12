@@ -274,15 +274,15 @@ class EBSBackend:
 
     def create_volume(
         self,
-        size: int,
-        zone_name: str,
-        snapshot_id: Optional[str] = None,
-        encrypted: bool = False,
-        kms_key_id: Optional[str] = None,
-        volume_type: Optional[str] = None,
-        iops: Optional[int] = None,
+        size,
+        zone_name,
+        snapshot_id=None,
+        encrypted=False,
+        kms_key_id=None,
+        volume_type=None,
+        iops=None,
         throughput: Optional[int] = None,
-    ) -> Volume:
+    ):
         if kms_key_id and not encrypted:
             raise InvalidParameterDependency("KmsKeyId", "Encrypted")
         if encrypted and not kms_key_id:
@@ -419,27 +419,11 @@ class EBSBackend:
         volume.attachment = None
         return old_attachment
 
-    def create_snapshot(
-        self,
-        volume_id: str,
-        description: str,
-        owner_id: Optional[str] = None,
-        from_ami: Optional[str] = None,
-    ) -> Snapshot:
+    def create_snapshot(self, volume_id, description, owner_id=None, from_ami=None):
         snapshot_id = random_snapshot_id()
         volume = self.get_volume(volume_id)
-        params = {
-            "ec2_backend": self,
-            "snapshot_id": snapshot_id,
-            "volume": volume,
-            "description": description,
-            "encrypted": volume.encrypted,
-        }
-        if owner_id:
-            params["owner_id"] = owner_id
-        if from_ami:
-            params["from_ami"] = from_ami
-        snapshot = Snapshot(**params)  # type: ignore[arg-type]
+        params = [self, snapshot_id, volume, description, volume.encrypted]
+        snapshot = Snapshot(*params)
         self.snapshots[snapshot_id] = snapshot
         return snapshot
 

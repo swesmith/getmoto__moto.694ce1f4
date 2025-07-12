@@ -6,7 +6,7 @@ from ..exceptions import FilterNotImplementedError
 
 
 class TaggedEC2Resource(BaseModel):
-    def get_tags(self) -> List[Dict[str, str]]:
+    def get_tags(self):
         tags = []
         if self.id:  # type: ignore[attr-defined]
             tags = self.ec2_backend.describe_tags(filters={"resource-id": [self.id]})  # type: ignore[attr-defined]
@@ -15,7 +15,7 @@ class TaggedEC2Resource(BaseModel):
     def add_tag(self, key: str, value: str) -> None:
         self.ec2_backend.create_tags([self.id], {key: value})  # type: ignore[attr-defined]
 
-    def add_tags(self, tag_map: Dict[str, str]) -> None:
+    def add_tags(self, tag_map):
         for key, value in tag_map.items():
             self.ec2_backend.create_tags([self.id], {key: value})  # type: ignore[attr-defined]
 

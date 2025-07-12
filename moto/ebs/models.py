@@ -1,19 +1,15 @@
 """EBSBackend class with methods for supported APIs."""
 
-from typing import Any, Dict, List, Optional, Tuple
-
 from moto.core.base_backend import BackendDict, BaseBackend
 from moto.core.common_models import BaseModel
 from moto.core.utils import unix_time
-from moto.ec2.models import EC2Backend, ec2_backends
+from moto.ec2 import ec2_backends
 from moto.ec2.models.elastic_block_store import Snapshot
 from moto.moto_api._internal import mock_random
 
 
 class Block(BaseModel):
-    def __init__(
-        self, block_data: str, checksum: str, checksum_algorithm: str, data_length: str
-    ):
+    def __init__(self, block_data, checksum, checksum_algorithm, data_length):
         self.block_data = block_data
         self.checksum = checksum
         self.checksum_algorithm = checksum_algorithm
@@ -22,7 +18,7 @@ class Block(BaseModel):
 
 
 class EBSSnapshot(BaseModel):
-    def __init__(self, account_id: str, snapshot: Snapshot):
+    def __init__(self, account_id, snapshot: Snapshot):
         self.account_id = account_id
         self.snapshot_id = snapshot.id
         self.status = "pending"
@@ -34,20 +30,13 @@ class EBSSnapshot(BaseModel):
         ]
         self.description = snapshot.description
 
-        self.blocks: Dict[str, Block] = dict()
+        self.blocks = dict()
 
-    def put_block(
-        self,
-        block_idx: str,
-        block_data: str,
-        checksum: str,
-        checksum_algorithm: str,
-        data_length: str,
-    ) -> None:
+    def put_block(self, block_idx, block_data, checksum, checksum_algorithm, data_length):
         block = Block(block_data, checksum, checksum_algorithm, data_length)
         self.blocks[block_idx] = block
 
-    def to_json(self) -> Dict[str, Any]:
+    def to_json(self):
         return {
             "SnapshotId": self.snapshot_id,
             "OwnerId": self.account_id,
@@ -63,17 +52,15 @@ class EBSSnapshot(BaseModel):
 class EBSBackend(BaseBackend):
     """Implementation of EBS APIs."""
 
-    def __init__(self, region_name: str, account_id: str):
+    def __init__(self, region_name, account_id):
         super().__init__(region_name, account_id)
-        self.snapshots: Dict[str, EBSSnapshot] = dict()
+        self.snapshots = dict()
 
     @property
-    def ec2_backend(self) -> EC2Backend:
+    def ec2_backend(self):
         return ec2_backends[self.account_id][self.region_name]
 
-    def start_snapshot(
-        self, volume_size: int, tags: Optional[List[Dict[str, str]]], description: str
-    ) -> EBSSnapshot:
+    def start_snapshot(self, volume_size, tags, description):
         """
         The following parameters are not yet implemented: ParentSnapshotId, ClientToken, Encrypted, KmsKeyArn, Timeout
         """
@@ -83,27 +70,20 @@ class EBSBackend(BaseBackend):
             volume_id=vol.id, description=description
         )
         if tags:
-            snapshot.add_tags({tag["Key"]: tag["Value"] for tag in tags})
+            tags = {tag["Key"]: tag["Value"] for tag in tags}
+            snapshot.add_tags(tags)
         ebs_snapshot = EBSSnapshot(account_id=self.account_id, snapshot=snapshot)
         self.snapshots[ebs_snapshot.snapshot_id] = ebs_snapshot
         return ebs_snapshot
 
-    def complete_snapshot(self, snapshot_id: str) -> Dict[str, str]:
+    def complete_snapshot(self, snapshot_id):
         """
         The following parameters are not yet supported: ChangedBlocksCount, Checksum, ChecksumAlgorithm, ChecksumAggregationMethod
         """
         self.snapshots[snapshot_id].status = "completed"
         return {"Status": "completed"}
 
-    def put_snapshot_block(
-        self,
-        snapshot_id: str,
-        block_index: str,
-        block_data: str,
-        checksum: str,
-        checksum_algorithm: str,
-        data_length: str,
-    ) -> Tuple[str, str]:
+    def put_snapshot_block(self, snapshot_id, block_index, block_data, checksum, checksum_algorithm, data_length):
         """
         The following parameters are currently not taken into account: DataLength, Progress.
         The Checksum and ChecksumAlgorithm are taken at face-value, but no validation takes place.
@@ -114,24 +94,20 @@ class EBSBackend(BaseBackend):
         )
         return checksum, checksum_algorithm
 
-    def get_snapshot_block(self, snapshot_id: str, block_index: str) -> Block:
+    def get_snapshot_block(self, snapshot_id, block_index):
         """
         The BlockToken-parameter is not yet implemented
         """
         snapshot = self.snapshots[snapshot_id]
         return snapshot.blocks[block_index]
 
-    def list_changed_blocks(
-        self, first_snapshot_id: str, second_snapshot_id: str
-    ) -> Tuple[Dict[str, Tuple[str, Optional[str]]], EBSSnapshot]:
+    def list_changed_blocks(self, first_snapshot_id, second_snapshot_id):
         """
         The following parameters are not yet implemented: NextToken, MaxResults, StartingBlockIndex
         """
         snapshot1 = self.snapshots[first_snapshot_id]
         snapshot2 = self.snapshots[second_snapshot_id]
-        changed_blocks: Dict[
-            str, Tuple[str, Optional[str]]
-        ] = {}  # {idx: (token1, token2), ..}
+        changed_blocks = dict()  # {idx: (token1, token2), ..}
         for idx in snapshot1.blocks:
             block1 = snapshot1.blocks[idx]
             if idx in snapshot2.blocks:
@@ -143,7 +119,7 @@ class EBSBackend(BaseBackend):
 
         return changed_blocks, snapshot1
 
-    def list_snapshot_blocks(self, snapshot_id: str) -> EBSSnapshot:
+    def list_snapshot_blocks(self, snapshot_id):
         """
         The following parameters are not yet implemented: NextToken, MaxResults, StartingBlockIndex
         """

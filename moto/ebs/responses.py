@@ -1,25 +1,20 @@
 """Handles incoming ebs requests, invokes methods, returns responses."""
-
 import json
-from typing import Any
-
-from moto.core.common_types import TYPE_RESPONSE
 from moto.core.responses import BaseResponse
-
-from .models import EBSBackend, ebs_backends
+from .models import ebs_backends
 
 
 class EBSResponse(BaseResponse):
     """Handler for EBS requests and responses."""
 
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(service_name="ebs")
 
     def setup_class(self, request: Any, full_url: str, headers: Any) -> None:  # type: ignore
         super().setup_class(request, full_url, headers, use_raw_body=True)
 
     @property
-    def ebs_backend(self) -> EBSBackend:
+    def ebs_backend(self):
         """Return backend instance specific for this region."""
         return ebs_backends[self.current_account][self.region]
 
@@ -63,7 +58,7 @@ class EBSResponse(BaseResponse):
         }
         return 201, resp_headers, "{}"
 
-    def get_snapshot_block(self) -> TYPE_RESPONSE:
+    def get_snapshot_block(self):
         snapshot_id = self.path.split("/")[-3]
         block_index = self.path.split("/")[-1]
         block = self.ebs_backend.get_snapshot_block(
