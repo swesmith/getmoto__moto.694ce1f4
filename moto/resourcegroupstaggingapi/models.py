@@ -926,8 +926,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
         current_resources = 0
         if left_over:
             result.append(left_over)
-            current_resources += 1
-            current_tags += len(left_over["Tags"])
 
         try:
             while True:
@@ -948,16 +946,12 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
         except StopIteration:
             # Finished generator before invalidating page limiting constraints
             return None, result
-
-        # Didn't hit StopIteration so there's stuff left in generator
-        new_token = str(mock_random.uuid4())
         self._pages[new_token] = {"gen": generator, "misc": next_item}
 
         # Token used up, might as well bin now, if you call it again you're an idiot
         if pagination_token:
             del self._pages[pagination_token]
         return new_token, result
-
     def get_tag_keys(
         self, pagination_token: Optional[str] = None
     ) -> Tuple[Optional[str], List[str]]:
