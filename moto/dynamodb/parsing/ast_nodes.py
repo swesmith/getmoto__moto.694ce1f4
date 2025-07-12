@@ -8,7 +8,7 @@ from moto.dynamodb.models import DynamoType
 from ..exceptions import (
     DuplicateUpdateExpression,
     MockValidationException,
-    TooManyClauses,
+    TooManyAddClauses,
 )
 from ..utils import extract_duplicates
 
@@ -30,19 +30,12 @@ class Node(metaclass=abc.ABCMeta):
 
     def validate(self, limit_set_actions: bool = False) -> None:
         if self.type == "UpdateExpression":
-            add_clauses = self.find_clauses([UpdateExpressionAddClause])
-            remove_clauses = self.find_clauses([UpdateExpressionRemoveClause])
-
-            # Only allow single ADD/REMOVE clauses
-            if len(add_clauses) > 1:
-                raise TooManyClauses("ADD")
-            if len(remove_clauses) > 1:
-                raise TooManyClauses("REMOVE")
-
+            nr_of_clauses = len(self.find_clauses([UpdateExpressionAddClause]))
+            if nr_of_clauses > 1:
+                raise TooManyAddClauses()
             add_actions = self.find_clauses([UpdateExpressionAddAction])
             delete_actions = self.find_clauses([UpdateExpressionDeleteAction])
             set_actions = self.find_clauses([UpdateExpressionSetAction])
-
             # Cannot ADD/DELETE to the same path
             add_paths = [a.get_value() for a in add_actions]
             delete_paths = [a.get_value() for a in delete_actions]
@@ -196,12 +189,8 @@ class UpdateExpressionRemoveAction(UpdateExpressionAction):
     """
 
     def __lt__(self, other):
-        self_value = self.get_value()
-        other_value = other.get_value()
-        if isinstance(self_value, int) and isinstance(other_value, int):
-            return self_value < other_value
-        else:
-            return str(self_value) < str(other_value)
+        self_value = self._get_value()
+        return self_value < other._get_value()
 
 
 class UpdateExpressionAddActions(UpdateExpressionClause):
