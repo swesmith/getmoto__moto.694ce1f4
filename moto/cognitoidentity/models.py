@@ -119,19 +119,12 @@ class CognitoIdentityBackend(BaseBackend):
             pool.allow_unauthenticated_identities = allow_unauthenticated
         if login_providers is not None:
             pool.supported_login_providers = login_providers
-        if provider_name:
-            pool.developer_provider_name = provider_name
-        if provider_arns is not None:
-            pool.open_id_connect_provider_arns = provider_arns
         if identity_providers is not None:
             pool.cognito_identity_providers = identity_providers
         if saml_providers is not None:
             pool.saml_provider_arns = saml_providers
-        if tags:
-            pool.tags = tags
 
         return pool.to_json()
-
     def get_id(self, identity_pool_id: str) -> str:
         identity_id = {"IdentityId": get_random_identity_id(self.region_name)}
         self.pools_identities[identity_pool_id]["Identities"].append(identity_id)
