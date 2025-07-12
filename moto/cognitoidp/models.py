@@ -1784,15 +1784,6 @@ class CognitoIdpBackend(BaseBackend):
         if selected_recovery["Name"] == "admin_only":
             raise NotAuthorizedError("Contact administrator to reset password.")
         if selected_recovery["Name"] == "verified_phone_number":
-            number = "+*******9934"
-            if user and "phone_number" in user.attribute_lookup:
-                number = user.attribute_lookup["phone_number"]
-            return {
-                "Destination": number,
-                "DeliveryMedium": "SMS",
-                "AttributeName": "phone_number",
-            }
-        else:
             email = username + "@h***.com"
             if user and "email" in user.attribute_lookup:
                 first, second = user.attribute_lookup["email"].split("@")
@@ -1802,7 +1793,15 @@ class CognitoIdpBackend(BaseBackend):
                 "DeliveryMedium": "EMAIL",
                 "AttributeName": "email",
             }
-
+        else:
+            number = "+*******9934"
+            if user and "phone_number" in user.attribute_lookup:
+                number = user.attribute_lookup["phone_number"]
+            return {
+                "Destination": number,
+                "DeliveryMedium": "SMS",
+                "AttributeName": "phone_number",
+            }
     def change_password(
         self, access_token: str, previous_password: str, proposed_password: str
     ) -> None:
