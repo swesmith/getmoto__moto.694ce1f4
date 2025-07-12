@@ -1650,7 +1650,7 @@ class FakeBucket(CloudFormationModel):
 class FakeTableStorageBucket(FakeBucket): ...
 
 
-class S3Backend(BaseBackend, CloudWatchMetricProvider):
+class S3Backend(CloudWatchMetricProvider):
     """
     Custom S3 endpoints are supported, if you are using a S3-compatible storage solution like Ceph.
     Example usage:
@@ -3126,7 +3126,6 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
         # Listed for the implementation coverage
         # Implementation part of responses.py
         pass
-
 
 class S3BackendDict(BackendDict[S3Backend]):
     """
