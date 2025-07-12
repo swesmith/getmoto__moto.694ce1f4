@@ -275,10 +275,6 @@ class DynamoHandler(BaseResponse):
         # Validate KeySchema
         for idx, _key in enumerate(key_schema, start=1):
             key_type = _key["KeyType"]
-            if key_type not in ["HASH", "RANGE"]:
-                raise UnknownKeyType(
-                    key_type=key_type, position=f"keySchema.{idx}.member.keyType"
-                )
         if len(key_schema) > 2:
             key_elements = [
                 f"KeySchemaElement(attributeName={key.get('AttributeName')}, keyType={key['KeyType']})"
@@ -287,12 +283,6 @@ class DynamoHandler(BaseResponse):
             provided_keys = ", ".join(key_elements)
             err = f"1 validation error detected: Value '[{provided_keys}]' at 'keySchema' failed to satisfy constraint: Member must have length less than or equal to 2"
             raise MockValidationException(err)
-
-        # Validate Global Indexes
-        if global_indexes == []:
-            raise MockValidationException(
-                "One or more parameter values were invalid: List of GlobalSecondaryIndexes is empty"
-            )
         for idx, g_idx in enumerate(global_indexes or [], start=1):
             for idx2, _key in enumerate(g_idx["KeySchema"], start=1):
                 key_type = _key["KeyType"]
@@ -329,9 +319,6 @@ class DynamoHandler(BaseResponse):
         actual_attrs = [item["AttributeName"] for item in attr]
         actual_attrs.sort()
         has_index = global_indexes is not None or local_secondary_indexes is not None
-        if actual_attrs != expected_attrs:
-            self._throw_attr_error(actual_attrs, expected_attrs, has_index)
-
     def _throw_attr_error(
         self, actual_attrs: List[str], expected_attrs: List[str], indexes: bool
     ) -> None:
