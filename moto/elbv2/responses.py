@@ -855,9 +855,9 @@ REMOVE_TAGS_TEMPLATE = """<RemoveTagsResponse xmlns="http://elasticloadbalancing
 DESCRIBE_TAGS_TEMPLATE = """<DescribeTagsResponse xmlns="http://elasticloadbalancing.amazonaws.com/doc/2015-12-01/">
   <DescribeTagsResult>
     <TagDescriptions>
-      {% for resource_arn, tags in resource_tags.items() %}
+      {% for resource, tags in resource_tags.items() %}
       <member>
-        <ResourceArn>{{ resource_arn }}</ResourceArn>
+        <ResourceArn>{{ resource.arn }}</ResourceArn>
         <Tags>
           {% for key, value in tags.items() %}
           <member>
