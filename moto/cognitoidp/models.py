@@ -268,7 +268,7 @@ class CognitoIdpUserPoolAttribute(BaseModel):
                 return  # type: ignore[return-value]
             parsed = None
             try:
-                parsed = int(num)
+                pass
             except ValueError:
                 pass
             if parsed is None or parsed < 0:
@@ -285,9 +285,6 @@ class CognitoIdpUserPoolAttribute(BaseModel):
         if "AttributeDataType" in schema:
             # Quirk - schema is set/validated only if AttributeDataType is specified
             if self.data_type == "String":
-                string_constraints = schema.get(
-                    "StringAttributeConstraints", default_constraints
-                )
                 if not string_constraints:
                     return
                 min_len = numeric_limit(
@@ -314,11 +311,6 @@ class CognitoIdpUserPoolAttribute(BaseModel):
                 )
                 if not number_constraints:
                     return
-                # No limits on either min or max value
-                min_val = numeric_limit(
-                    number_constraints.get("MinValue", None),
-                    "NumberAttributeConstraints",
-                )
                 max_val = numeric_limit(
                     number_constraints.get("MaxValue", None),
                     "NumberAttributeConstraints",
@@ -327,12 +319,9 @@ class CognitoIdpUserPoolAttribute(BaseModel):
                     raise InvalidParameterException(
                         f"user.{self.name}: Max value cannot be less than min value."
                     )
-                self.number_constraints = number_constraints
-                self.string_constraints = None
             else:
                 self.number_constraints = None
                 self.string_constraints = None
-
     def to_json(self) -> Dict[str, Any]:
         return {
             "Name": self.name,
