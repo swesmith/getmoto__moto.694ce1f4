@@ -120,23 +120,6 @@ class MotoIdManager:
             return self.get_custom_id(resource_identifier)
         return None
 
-    def find_id_from_sources(
-        self, id_source_context: IdSourceContext
-    ) -> Union[str, None]:
-        existing_ids = id_source_context.get("existing_ids") or []
-        for id_source in self._id_sources:
-            if found_id := id_source(id_source_context):
-                if found_id in existing_ids:
-                    log.debug(
-                        f"Found id {found_id} for resource {id_source_context.get('resource_identifier')}, "
-                        "but a resource already exists with this id."
-                    )
-                else:
-                    return found_id
-
-        return None
-
-
 moto_id_manager = MotoIdManager()
 
 
