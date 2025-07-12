@@ -53,7 +53,7 @@ class TimestreamTable(BaseModel):
             self.schema = schema
 
     def write_records(self, records: List[Dict[str, Any]]) -> None:
-        self.records.extend(records)
+        self.records.append(records)
 
     def description(self) -> Dict[str, Any]:
         return {
