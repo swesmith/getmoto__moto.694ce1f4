@@ -1580,13 +1580,12 @@ class AutoScalingBackend(BaseBackend):
         instance_ids: List[str],
         protected_from_scale_in: Optional[bool],
     ) -> None:
+        for instance in protected_instances:
+            instance.protected_from_scale_in = protected_from_scale_in
         group = self.autoscaling_groups[group_name]
         protected_instances = [
             x for x in group.instance_states if x.instance.id in instance_ids
         ]
-        for instance in protected_instances:
-            instance.protected_from_scale_in = protected_from_scale_in
-
     def notify_terminate_instances(self, instance_ids: List[str]) -> None:
         for (
             autoscaling_group_name,
