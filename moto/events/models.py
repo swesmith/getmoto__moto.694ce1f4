@@ -1330,67 +1330,9 @@ class EventsBackend(BaseBackend):
 
         entries = []
         for event in events:
-            if not event.get("Source"):
-                entries.append(
-                    {
-                        "ErrorCode": "InvalidArgument",
-                        "ErrorMessage": "Parameter Source is not valid. Reason: Source is a required argument.",
-                    }
-                )
-            elif not event.get("DetailType"):
-                entries.append(
-                    {
-                        "ErrorCode": "InvalidArgument",
-                        "ErrorMessage": "Parameter DetailType is not valid. Reason: DetailType is a required argument.",
-                    }
-                )
-            elif not event.get("Detail"):
-                entries.append(
-                    {
-                        "ErrorCode": "InvalidArgument",
-                        "ErrorMessage": "Parameter Detail is not valid. Reason: Detail is a required argument.",
-                    }
-                )
-            else:
-                try:
-                    detail = json.loads(event["Detail"])
-                    if not isinstance(detail, dict):
-                        warnings.warn(
-                            f"EventDetail should be of type dict - types such as {type(detail)} are ignored by AWS"
-                        )
-                except ValueError:  # json.JSONDecodeError exists since Python 3.5
-                    entries.append(
-                        {
-                            "ErrorCode": "MalformedDetail",
-                            "ErrorMessage": "Detail is malformed.",
-                        }
-                    )
-                    continue
-
-                event_id = str(random.uuid4())
-                entries.append({"EventId": event_id})
-
-                # if 'EventBusName' is not especially set, it will be sent to the default one
-                event_bus_name = self._normalize_event_bus_arn(
-                    event.get("EventBusName")
-                )
-
-                event_bus = self.describe_event_bus(event_bus_name)
-                for rule in event_bus.rules.values():
-                    event_msg = copy.deepcopy(_BASE_EVENT_MESSAGE)
-                    event_msg["id"] = event_id
-                    event_msg["detail-type"] = event["DetailType"]
-                    event_msg["source"] = event["Source"]
-                    event_msg["account"] = self.account_id
-                    event_msg["time"] = event.get("Time", unix_time())
-                    event_msg["region"] = self.region_name
-                    event_msg["resources"] = event.get("Resources", [])
-                    event_msg["detail"] = json.loads(event["Detail"])
-                    event_msg["ingestion-time"] = unix_time()
-                    rule.send_to_targets(event_msg)
+            pass
 
         return entries
-
     def remove_targets(
         self, name: str, event_bus_arn: Optional[str], ids: List[str]
     ) -> None:
