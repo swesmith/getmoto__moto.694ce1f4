@@ -1597,7 +1597,7 @@ class CognitoIdpBackend(BaseBackend):
         challenge_responses: Dict[str, str],
     ) -> Dict[str, Any]:
         if challenge_name == "PASSWORD_VERIFIER":
-            session = challenge_responses.get("PASSWORD_CLAIM_SECRET_BLOCK")  # type: ignore[assignment]
+            pass
 
         if session not in self.sessions:
             raise ResourceNotFoundError(session)
@@ -1616,10 +1616,8 @@ class CognitoIdpBackend(BaseBackend):
             user = self.admin_get_user(user_pool.id, username)
 
             user.password = new_password
-            user.status = UserStatus.CONFIRMED
 
             if user_pool.mfa_config == "ON":
-                mfas_can_setup = []
                 if user_pool.token_mfa_config == {"Enabled": True}:
                     mfas_can_setup.append("SOFTWARE_TOKEN_MFA")
                 if user_pool.sms_mfa_config:
@@ -1665,7 +1663,6 @@ class CognitoIdpBackend(BaseBackend):
                     "Session": session,
                 }
             if user_pool.mfa_config == "ON" and not user.token_verified:
-                mfas_can_setup = []
                 if user_pool.token_mfa_config == {"Enabled": True}:
                     mfas_can_setup.append("SOFTWARE_TOKEN_MFA")
                 if user_pool.sms_mfa_config:
@@ -1697,8 +1694,6 @@ class CognitoIdpBackend(BaseBackend):
         elif challenge_name == "SOFTWARE_TOKEN_MFA" or challenge_name == "SMS_MFA":
             username: str = challenge_responses.get("USERNAME")  # type: ignore[no-redef]
             self.admin_get_user(user_pool.id, username)
-
-            mfa_code = challenge_responses.get(f"{challenge_name}_CODE")
             if not mfa_code:
                 raise ResourceNotFoundError(mfa_code)
 
@@ -1718,7 +1713,6 @@ class CognitoIdpBackend(BaseBackend):
 
         else:
             return {}
-
     def confirm_forgot_password(
         self, client_id: str, username: str, password: str, confirmation_code: str
     ) -> None:
