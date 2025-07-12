@@ -492,11 +492,6 @@ class SecretsManagerBackend(BaseBackend):
                 "Either 'SecretIdList' or 'Filters' must be provided, but not both."
             )
 
-        if max_results and not filters:
-            raise InvalidParameterException(
-                "'Filters' not specified. 'Filters' must also be specified when 'MaxResults' is provided."
-            )
-
         if secret_id_list:
             for secret_id in secret_id_list:
                 # TODO perhaps there should be a check if the secret id is valid identifier
@@ -508,23 +503,10 @@ class SecretsManagerBackend(BaseBackend):
                 except (SecretNotFoundException, InvalidRequestException):
                     pass
 
-        if filters:
-            for secret in self.secrets.values():
-                if _matches(secret, filters):
-                    if isinstance(secret, FakeSecret):
-                        secret_list.append(
-                            self.get_secret_value(secret.secret_id, "", "")
-                        )
-                    elif isinstance(secret, ReplicaSecret):
-                        secret_list.append(
-                            self.get_secret_value(secret.source.secret_id, "", "")
-                        )
-
         secret_page, new_next_token = self._get_secret_values_page_and_next_token(
             secret_list, max_results, next_token
         )
         return secret_page, errors, new_next_token
-
     def update_secret(
         self,
         secret_id: str,
