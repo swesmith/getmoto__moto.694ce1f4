@@ -1,12 +1,12 @@
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 DEFAULT_TRANSITION = {"progression": "immediate"}
 
 
 class StateManager:
-    def __init__(self) -> None:
-        self._default_transitions: Dict[str, Dict[str, Any]] = dict()
-        self._transitions: Dict[str, Dict[str, Any]] = dict()
+    def __init__(self):
+        self._default_transitions = dict()
+        self._transitions = dict()
 
     def register_default_transition(
         self, model_name: str, transition: Dict[str, Any]
@@ -17,7 +17,7 @@ class StateManager:
         """
         self._default_transitions[model_name] = transition
 
-    def set_transition(self, model_name: str, transition: Dict[str, Any]) -> None:
+    def set_transition(self, model_name, transition):
         """
         Set a transition for a specific model. Any transition added here will take precedence over the default transition that was registered.
 
@@ -25,14 +25,14 @@ class StateManager:
         """
         self._transitions[model_name] = transition
 
-    def unset_transition(self, model_name: str) -> None:
+    def unset_transition(self, model_name):
         """
         Unset (remove) a custom transition that was set. This is a safe and idempotent operation.
         The default transition that was registered will not be altered by this operation.
         """
         self._transitions.pop(model_name, None)
 
-    def get_transition(self, model_name: str) -> Dict[str, Any]:
+    def get_transition(self, model_name):
         """
         Return the configuration for a specific model. This will return a user-specified configuration, a default configuration of none exists, or the default transition if none exists.
         """
@@ -42,5 +42,5 @@ class StateManager:
             return self._default_transitions[model_name]
         return DEFAULT_TRANSITION
 
-    def get_registered_models(self) -> List[str]:
+    def get_registered_models(self):
         return list(self._default_transitions.keys())

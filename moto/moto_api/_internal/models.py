@@ -12,25 +12,25 @@ class MotoAPIBackend(BaseBackend):
         self.proxy_urls_to_passthrough: Set[str] = set()
         self.proxy_hosts_to_passthrough: Set[str] = set()
 
-    def reset(self) -> None:
+    def reset(self):
         region_name = self.region_name
         account_id = self.account_id
 
         BackendDict.reset()
         reset_model_data()
-        self.__init__(region_name, account_id)  # type: ignore[misc]
+        self.__init__(region_name, account_id)
 
-    def get_transition(self, model_name: str) -> Dict[str, Any]:
+    def get_transition(self, model_name):
         from moto.moto_api import state_manager
 
         return state_manager.get_transition(model_name)
 
-    def set_transition(self, model_name: str, transition: Dict[str, Any]) -> None:
+    def set_transition(self, model_name, transition):
         from moto.moto_api import state_manager
 
         state_manager.set_transition(model_name, transition)
 
-    def unset_transition(self, model_name: str) -> None:
+    def unset_transition(self, model_name):
         from moto.moto_api import state_manager
 
         state_manager.unset_transition(model_name)

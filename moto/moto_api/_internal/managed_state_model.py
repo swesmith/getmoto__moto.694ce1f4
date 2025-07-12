@@ -29,7 +29,7 @@ class ManagedState:
         self._tick += 1
 
     @property
-    def status(self) -> Optional[str]:
+    def status(self):
         """
         Transitions the status as appropriate before returning
         """
@@ -53,15 +53,15 @@ class ManagedState:
         return self._status
 
     @status.setter
-    def status(self, value: str) -> None:
+    def status(self, value):
         self._status = value
 
-    def _get_next_status(self, previous: Optional[str]) -> Optional[str]:
+    def _get_next_status(self, previous):
         return next(
             (nxt for prev, nxt in self._transitions if previous == prev), previous
         )
 
-    def _get_last_status(self, previous: Optional[str]) -> Optional[str]:
+    def _get_last_status(self, previous):
         next_state = self._get_next_status(previous)
         while next_state != previous:
             previous = next_state

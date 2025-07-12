@@ -1,21 +1,13 @@
 import json
-from typing import Any, Dict, List
-
 from botocore.awsrequest import AWSPreparedRequest
 
 from moto import settings
 from moto.core import DEFAULT_ACCOUNT_ID
-from moto.core.common_types import TYPE_RESPONSE
 from moto.core.responses import ActionAuthenticatorMixin, BaseResponse
 
 
 class MotoAPIResponse(BaseResponse):
-    def reset_response(
-        self,
-        request: Any,
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,  # pylint: disable=unused-argument
-    ) -> TYPE_RESPONSE:
+    def reset_response(self, request, full_url, headers):  # pylint: disable=unused-argument
         if request.method == "POST":
             from .models import moto_api_backend
 
@@ -23,12 +15,7 @@ class MotoAPIResponse(BaseResponse):
             return 200, {}, json.dumps({"status": "ok"})
         return 400, {}, json.dumps({"Error": "Need to POST to reset Moto"})
 
-    def reset_auth_response(
-        self,
-        request: Any,
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,  # pylint: disable=unused-argument
-    ) -> TYPE_RESPONSE:
+    def reset_auth_response(self, request, full_url, headers):  # pylint: disable=unused-argument
         if request.method == "POST":
             previous_initial_no_auth_action_count = (
                 settings.INITIAL_NO_AUTH_ACTION_COUNT
@@ -49,22 +36,17 @@ class MotoAPIResponse(BaseResponse):
             )
         return 400, {}, json.dumps({"Error": "Need to POST to reset Moto Auth"})
 
-    def model_data(
-        self,
-        request: Any,  # pylint: disable=unused-argument
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,  # pylint: disable=unused-argument
-    ) -> TYPE_RESPONSE:
-        from moto.core.model_instances import model_data
+    def model_data(self, request, full_url, headers):  # pylint: disable=unused-argument
+        from moto.core.base_backend import model_data
 
-        results: Dict[str, Dict[str, List[Any]]] = {}
+        results = {}
         for service in sorted(model_data):
             models = model_data[service]
             results[service] = {}
             for name in sorted(models):
                 model = models[name]
                 results[service][name] = []
-                for instance in model.instances:  # type: ignore[attr-defined]
+                for instance in model.instances:
                     inst_result = {}
                     for attr in dir(instance):
                         if not attr.startswith("_"):
@@ -77,22 +59,12 @@ class MotoAPIResponse(BaseResponse):
                     results[service][name].append(inst_result)
         return 200, {"Content-Type": "application/javascript"}, json.dumps(results)
 
-    def dashboard(
-        self,
-        request: Any,  # pylint: disable=unused-argument
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,  # pylint: disable=unused-argument
-    ) -> str:
+    def dashboard(self, request, full_url, headers):  # pylint: disable=unused-argument
         from flask import render_template
 
         return render_template("dashboard.html")
 
-    def get_transition(
-        self,
-        request: Any,
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,  # pylint: disable=unused-argument
-    ) -> TYPE_RESPONSE:
+    def get_transition(self, request, full_url, headers):  # pylint: disable=unused-argument
         from .models import moto_api_backend
 
         qs_dict = dict(
@@ -104,36 +76,30 @@ class MotoAPIResponse(BaseResponse):
 
         return 200, {}, json.dumps(resp)
 
-    def set_transition(
-        self,
-        request: Any,
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,
-    ) -> TYPE_RESPONSE:
+    def set_transition(self, request, full_url, headers):  # pylint: disable=unused-argument
         from .models import moto_api_backend
 
-        body = self._get_body(headers, request)
+        request_body_size = int(headers["Content-Length"])
+        body = request.environ["wsgi.input"].read(request_body_size).decode("utf-8")
+        body = json.loads(body)
         model_name = body["model_name"]
         transition = body["transition"]
 
         moto_api_backend.set_transition(model_name, transition)
         return 201, {}, ""
 
-    def unset_transition(
-        self,
-        request: Any,
-        full_url: str,  # pylint: disable=unused-argument
-        headers: Any,
-    ) -> TYPE_RESPONSE:
+    def unset_transition(self, request, full_url, headers):  # pylint: disable=unused-argument
         from .models import moto_api_backend
 
-        body = self._get_body(headers, request)
+        request_body_size = int(headers["Content-Length"])
+        body = request.environ["wsgi.input"].read(request_body_size).decode("utf-8")
+        body = json.loads(body)
         model_name = body["model_name"]
 
         moto_api_backend.unset_transition(model_name)
         return 201, {}, ""
 
-    def seed(self, req: Any, full_url: str, headers: Any) -> TYPE_RESPONSE:
+    def seed(self, req, full_url, headers):
         self.setup_class(req, full_url, headers)
         from . import mock_random
 

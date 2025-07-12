@@ -2,7 +2,7 @@ import base64
 import io
 import json
 import os
-from typing import Any, Optional, Tuple, Union
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 import requests
@@ -10,12 +10,12 @@ from botocore.awsrequest import AWSPreparedRequest
 
 
 class Recorder:
-    def __init__(self) -> None:
+    def __init__(self):
         self._location = str(os.environ.get("MOTO_RECORDER_FILEPATH", "moto_recording"))
         self._os_enabled = bool(os.environ.get("MOTO_ENABLE_RECORDING", False))
         self._user_enabled = self._os_enabled
 
-    def _record_request(self, request: Any, body: Optional[bytes] = None) -> None:
+    def _record_request(self, request: Any, body: Optional[bytes] = None):
         """
         Record the current request
         """
@@ -37,15 +37,15 @@ class Recorder:
                     body = request.body.read()  # type: ignore
                 else:
                     body = request.body  # type: ignore
-                body_str, body_encoded = self._encode_body(body)
+                body, body_encoded = self._encode_body(body=request.body)
             else:
                 try:
                     request_body = None
                     request_body_size = int(request.headers["Content-Length"])
                     request_body = request.environ["wsgi.input"].read(request_body_size)
-                    body_str, body_encoded = self._encode_body(body=request_body)
+                    body, body_encoded = self._encode_body(body=request_body)
                 except (AttributeError, KeyError):
-                    body_str = ""
+                    body = ""
                     body_encoded = False
                 finally:
                     if request_body is not None:
@@ -53,15 +53,15 @@ class Recorder:
                             request_body = request_body.encode("utf-8")
                         request.environ["wsgi.input"] = io.BytesIO(request_body)
         else:
-            body_str, body_encoded = self._encode_body(body)
-        entry.update({"body": body_str, "body_encoded": body_encoded})
+            body, body_encoded = self._encode_body(body)
+        entry.update({"body": body, "body_encoded": body_encoded})
 
         filepath = self._location
         with open(filepath, "a+") as file:
             file.write(json.dumps(entry))
             file.write("\n")
 
-    def _encode_body(self, body: Any) -> Tuple[str, bool]:
+    def _encode_body(self, body):
         body_encoded = False
         try:
             if isinstance(body, io.BytesIO):
@@ -73,7 +73,7 @@ class Recorder:
             body = None
         return body, body_encoded
 
-    def reset_recording(self) -> None:
+    def reset_recording(self):
         """
         Resets the recording. This will erase any requests made previously.
         """
@@ -81,16 +81,16 @@ class Recorder:
         with open(filepath, "w"):
             pass
 
-    def start_recording(self) -> None:
+    def start_recording(self):
         """
         Start the recording, and append incoming requests to the log.
         """
         self._user_enabled = True
 
-    def stop_recording(self) -> None:
+    def stop_recording(self):
         self._user_enabled = False
 
-    def upload_recording(self, data: Union[str, bytes]) -> None:
+    def upload_recording(self, data):
         """
         Replaces the current log. Remember to replay the recording afterwards.
         """
@@ -100,7 +100,7 @@ class Recorder:
         with open(filepath, "bw") as file:
             file.write(data)
 
-    def download_recording(self) -> str:
+    def download_recording(self):
         """
         Download the current recording. The result can be uploaded afterwards.
         """
@@ -108,7 +108,7 @@ class Recorder:
         with open(filepath, "r") as file:
             return file.read()
 
-    def replay_recording(self, target_host: Optional[str] = None) -> None:
+    def replay_recording(self, target_host=None):
         """
         Replays the current log, i.e. replay all requests that were made after the recorder was started.
         Download the recording if you want to manually verify the correct requests will be replayed.
