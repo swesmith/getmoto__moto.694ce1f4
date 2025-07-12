@@ -1736,10 +1736,12 @@ class S3Backend(BaseBackend, CloudWatchMetricProvider):
         #
         # Second, go through the list of instances
         # It may contain FakeKeys created earlier, which are no longer tracked
-        for mp in FakeMultipart.instances:  # type: ignore
-            mp.dispose()
-        for key in FakeKey.instances:  # type: ignore
-            key.dispose()
+        for bucket in self.buckets.values():
+            for key in bucket.keys.values():
+                if isinstance(key, FakeKey):
+                    key.dispose()
+            for mp in bucket.multiparts.values():
+                mp.dispose()
         super().reset()
 
     def log_incoming_request(self, request: Any, bucket_name: str) -> None:
