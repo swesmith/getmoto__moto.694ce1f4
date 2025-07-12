@@ -57,14 +57,6 @@ class CognitoIdentityBackend(BaseBackend):
         self.identity_pools: Dict[str, CognitoIdentityPool] = OrderedDict()
         self.pools_identities: Dict[str, Dict[str, Any]] = {}
 
-    def describe_identity_pool(self, identity_pool_id: str) -> str:
-        identity_pool = self.identity_pools.get(identity_pool_id, None)
-
-        if not identity_pool:
-            raise ResourceNotFoundError(identity_pool_id)
-
-        return identity_pool.to_json()
-
     def create_identity_pool(
         self,
         identity_pool_name: str,
@@ -137,22 +129,6 @@ class CognitoIdentityBackend(BaseBackend):
         self.pools_identities[identity_pool_id]["Identities"].append(identity_id)
         return json.dumps(identity_id)
 
-    def get_credentials_for_identity(self, identity_id: str) -> str:
-        duration = 90
-        now = utcnow()
-        expiration = now + datetime.timedelta(seconds=duration)
-        return json.dumps(
-            {
-                "Credentials": {
-                    "AccessKeyId": "TESTACCESSKEY12345",
-                    "Expiration": expiration.timestamp(),
-                    "SecretKey": "ABCSECRETKEY",
-                    "SessionToken": "ABC12345",
-                },
-                "IdentityId": identity_id,
-            }
-        )
-
     def get_open_id_token_for_developer_identity(self, identity_id: str) -> str:
         return json.dumps(
             {
@@ -161,36 +137,9 @@ class CognitoIdentityBackend(BaseBackend):
             }
         )
 
-    def get_open_id_token(self, identity_id: str) -> str:
-        return json.dumps(
-            {
-                "IdentityId": identity_id,
-                "Token": get_random_identity_id(self.region_name),
-            }
-        )
-
-    def list_identities(self, identity_pool_id: str) -> str:
-        """
-        The MaxResults-parameter has not yet been implemented
-        """
-        return json.dumps(self.pools_identities[identity_pool_id])
-
-    def list_identity_pools(self) -> str:
-        """
-        The MaxResults-parameter has not yet been implemented
-        """
-        return json.dumps(
-            {
-                "IdentityPools": [
-                    json.loads(pool.to_json()) for pool in self.identity_pools.values()
-                ]
-            }
-        )
-
     def delete_identity_pool(self, identity_pool_id: str) -> None:
         self.describe_identity_pool(identity_pool_id)
 
         del self.identity_pools[identity_pool_id]
-
 
 cognitoidentity_backends = BackendDict(CognitoIdentityBackend, "cognito-identity")
