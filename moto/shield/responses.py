@@ -85,11 +85,3 @@ class ShieldResponse(BaseResponse):
             tag_keys=tag_keys,
         )
         return "{}"
-
-    def create_subscription(self) -> str:
-        self.shield_backend.create_subscription()
-        return "{}"
-
-    def describe_subscription(self) -> str:
-        subscription = self.shield_backend.describe_subscription()
-        return json.dumps(dict(Subscription=subscription.to_dict()))
