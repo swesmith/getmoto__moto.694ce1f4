@@ -485,7 +485,6 @@ class SecretsManagerBackend(BaseBackend):
         max_results: Optional[int] = None,
         next_token: Optional[str] = None,
     ) -> Tuple[List[Dict[str, Any]], List[Any], Optional[str]]:
-        secret_list = []
         errors: List[Any] = []
         if secret_id_list and filters:
             raise InvalidParameterException(
@@ -519,12 +518,7 @@ class SecretsManagerBackend(BaseBackend):
                         secret_list.append(
                             self.get_secret_value(secret.source.secret_id, "", "")
                         )
-
-        secret_page, new_next_token = self._get_secret_values_page_and_next_token(
-            secret_list, max_results, next_token
-        )
         return secret_page, errors, new_next_token
-
     def update_secret(
         self,
         secret_id: str,
