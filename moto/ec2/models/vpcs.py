@@ -391,14 +391,6 @@ class VPCEndPoint(TaggedEC2Resource, CloudFormationModel):
                 if rt_id not in remove_route_tables
             ]
 
-    def get_filter_value(
-        self, filter_name: str, method_name: Optional[str] = None
-    ) -> Any:
-        if filter_name in ("vpc-endpoint-type", "vpc_endpoint_type"):
-            return self.endpoint_type
-        else:
-            return super().get_filter_value(filter_name, "DescribeVpcs")
-
     @property
     def owner_id(self) -> str:
         return self.ec2_backend.account_id
