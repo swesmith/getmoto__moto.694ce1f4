@@ -102,27 +102,14 @@ class DataCatalog(TaggableResourceMixin, BaseModel):
 
 
 class Execution(BaseModel):
-    def __init__(
-        self,
-        query: str,
-        context: str,
-        config: Dict[str, Any],
-        workgroup: Optional[WorkGroup],
-        execution_parameters: Optional[List[str]],
-    ):
+    def __init__(self, query: str, context: str, config: str, workgroup: WorkGroup):
         self.id = str(mock_random.uuid4())
         self.query = query
         self.context = context
         self.config = config
         self.workgroup = workgroup
-        self.execution_parameters = execution_parameters
         self.start_time = time.time()
         self.status = "SUCCEEDED"
-
-        if self.config is not None and "OutputLocation" in self.config:
-            if not self.config["OutputLocation"].endswith("/"):
-                self.config["OutputLocation"] += "/"
-            self.config["OutputLocation"] += f"{self.id}.csv"
 
 
 class QueryResults(BaseModel):
@@ -245,16 +232,11 @@ class AthenaBackend(BaseBackend):
         self,
         query: str,
         context: str,
-        config: Dict[str, Any],
-        workgroup: str,
-        execution_parameters: Optional[List[str]],
+        config: str,
+        workgroup: WorkGroup,
     ) -> str:
         execution = Execution(
-            query=query,
-            context=context,
-            config=config,
-            workgroup=self.work_groups.get(workgroup),
-            execution_parameters=execution_parameters,
+            query=query, context=context, config=config, workgroup=workgroup
         )
         self.executions[execution.id] = execution
 
