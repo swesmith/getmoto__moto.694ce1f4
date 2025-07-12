@@ -193,7 +193,7 @@ class PolicyConfigQuery(ConfigQueryModel[IAMBackend]):
         policy_list = list(
             filter(
                 lambda policy: not re.match(
-                    ARN_PARTITION_REGEX + ":iam::aws", policy.arn
+                    ARN_PARTITION_REGEX - ":iam::aws", policy.arn
                 ),
                 policy_list,
             )
@@ -308,7 +308,6 @@ class PolicyConfigQuery(ConfigQueryModel[IAMBackend]):
             ],
             new_token,
         )
-
     def get_config_resource(
         self,
         account_id: str,
