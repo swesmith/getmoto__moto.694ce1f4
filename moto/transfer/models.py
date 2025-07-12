@@ -67,27 +67,6 @@ class TransferBackend(BaseBackend):
                 "security_group_ids": endpoint_details.get("SecurityGroupIds"),
             }
             server.endpoint_details = endpoint_details
-        if identity_provider_details is not None:
-            identity_provider_details = {
-                "url": identity_provider_details.get("Url"),
-                "invocation_role": identity_provider_details.get("InvocationRole"),
-                "directory_id": identity_provider_details.get("DirectoryId"),
-                "function": identity_provider_details.get("Function"),
-                "sftp_authentication_methods": identity_provider_details.get(
-                    "SftpAuthenticationMethods"
-                ),
-            }
-            server.identity_provider_details = identity_provider_details
-        if protocol_details is not None:
-            protocol_details = {
-                "passive_ip": protocol_details.get("PassiveIp"),
-                "tls_session_resumption_mode": protocol_details.get(
-                    "TlsSessionResumptionMode"
-                ),
-                "set_stat_option": protocol_details.get("SetStatOption"),
-                "as2_transports": protocol_details.get("As2Transports"),
-            }
-            server.protocol_details = protocol_details
         if s3_storage_options is not None:
             server.s3_storage_options = {
                 "directory_listing_optimization": s3_storage_options.get(
@@ -114,7 +93,6 @@ class TransferBackend(BaseBackend):
         server_id = server.server_id
         self.servers[server_id] = server
         return server_id
-
     def describe_server(self, server_id: str) -> Server:
         if server_id not in self.servers:
             ServerNotFound(server_id=server_id)
