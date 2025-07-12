@@ -633,7 +633,7 @@ class LambdaFunction(CloudFormationModel, DockerModel):
 
         self.description = spec.get("Description", "")
         self.memory_size = spec.get("MemorySize", 128)
-        self.package_type = spec.get("PackageType", "Zip")
+        self.package_type = spec.get("PackageType", None)
         self.publish = spec.get("Publish", False)  # this is ignored currently
         self.timeout = spec.get("Timeout", 3)
         self.layers: List[LayerDataType] = self._get_layers_data(spec.get("Layers", []))
