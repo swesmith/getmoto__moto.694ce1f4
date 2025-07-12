@@ -559,28 +559,60 @@ class IAMTrustPolicyDocumentValidator(BaseIAMPolicyValidator):
         super().__init__(policy_document)
 
     def validate(self) -> None:
-        super().validate()
+        """Validates an IAM trust policy document."""
         try:
-            for statement in self._statements:
-                if isinstance(statement["Action"], str):
-                    IAMTrustPolicyDocumentValidator._validate_trust_policy_action(
-                        statement["Action"]
-                    )
-                else:
-                    for action in statement["Action"]:
-                        IAMTrustPolicyDocumentValidator._validate_trust_policy_action(
-                            action
-                        )
+            self._validate_syntax()
+        except Exception:
+            raise MalformedPolicyDocument("Syntax errors in policy.")
+        try:
+            self._validate_version()
         except Exception:
             raise MalformedPolicyDocument(
-                "Trust Policy statement actions can only be sts:AssumeRole, "
-                "sts:AssumeRoleWithSAML,  and sts:AssumeRoleWithWebIdentity"
+                "Policy document must be version 2012-10-17 or greater."
             )
+        try:
+            self._perform_first_legacy_parsing()
+            self._validate_resources_for_formats()
+            self._validate_not_resources_for_formats()
+        except Exception:
+            raise MalformedPolicyDocument("The policy failed legacy parsing")
+        try:
+            self._validate_sid_uniqueness()
+        except Exception:
+            raise MalformedPolicyDocument(
+                "Statement IDs (SID) in a single policy must be unique."
+            )
+        try:
+            self._validate_action_like_exist()
+        except Exception:
+            raise MalformedPolicyDocument("Policy statement must contain actions.")
         try:
             self._validate_resource_not_exist()
         except Exception:
-            raise MalformedPolicyDocument("Has prohibited field Resource.")
+            raise MalformedPolicyDocument(
+                "Trust policy statements cannot contain Resource or NotResource elements."
+            )
 
+        if self._resource_error != "":
+            raise MalformedPolicyDocument(self._resource_error)
+
+        # Validate trust policy specific actions
+        for statement in self._statements:
+            if "Action" in statement:
+                if isinstance(statement["Action"], str):
+                    self._validate_trust_policy_action(statement["Action"])
+                else:
+                    for action in statement["Action"]:
+                        self._validate_trust_policy_action(action)
+            if "NotAction" in statement:
+                if isinstance(statement["NotAction"], str):
+                    self._validate_trust_policy_action(statement["NotAction"])
+                else:
+                    for action in statement["NotAction"]:
+                        self._validate_trust_policy_action(action)
+
+        self._validate_actions_for_prefixes()
+        self._validate_not_actions_for_prefixes()
     def _validate_resource_not_exist(self) -> None:
         for statement in self._statements:
             assert "Resource" not in statement and "NotResource" not in statement
