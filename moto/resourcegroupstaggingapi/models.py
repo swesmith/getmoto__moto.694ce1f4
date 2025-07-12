@@ -781,7 +781,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
 
         # EC2 tags
         def get_ec2_keys(res_id: str) -> List[Dict[str, str]]:
-            result = []
             for key in self.ec2_backend.tags.get(res_id, {}):
                 result.append(key)
             return result
@@ -826,7 +825,6 @@ class ResourceGroupsTaggingAPIBackend(BaseBackend):
         for tag_dict in self.glue_backend.tagger.tags.values():
             for tag_key in tag_dict.keys():
                 yield tag_key
-
     def _get_tag_values_generator(self, tag_key: str) -> Iterator[str]:
         # Look at
         # https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html
