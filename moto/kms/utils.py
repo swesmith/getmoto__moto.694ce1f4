@@ -6,8 +6,7 @@ import os
 import struct
 from abc import ABCMeta, abstractmethod
 from collections import namedtuple
-from enum import Enum
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Tuple
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.backends import default_backend
@@ -54,71 +53,6 @@ RESERVED_ALIASE_TARGET_KEY_IDS = {
 }
 
 RESERVED_ALIASES = list(RESERVED_ALIASE_TARGET_KEY_IDS.keys())
-
-
-class KeySpec(str, Enum):
-    # Asymmetric key specs
-    RSA_2048 = "RSA_2048"
-    RSA_3072 = "RSA_3072"
-    RSA_4096 = "RSA_4096"
-    ECC_NIST_P256 = "ECC_NIST_P256"
-    ECC_SECG_P256K1 = "ECC_SECG_P256K1"
-    ECC_NIST_P384 = "ECC_NIST_P384"
-    ECC_NIST_P521 = "ECC_NIST_P521"
-    SM2 = "SM2"  # China Regions only
-    # Symmetric key specs
-    SYMMETRIC_DEFAULT = "SYMMETRIC_DEFAULT"
-    HMAC_224 = "HMAC_224"
-    HMAC_256 = "HMAC_256"
-    HMAC_284 = "HMAC_384"
-    HMAC_512 = "HMAC_512"
-
-    @classmethod
-    def key_specs(self) -> List[str]:
-        return sorted([item.value for item in KeySpec])
-
-    @classmethod
-    def rsa_key_specs(self) -> List[str]:
-        return [spec for spec in self.key_specs() if spec.startswith("RSA")]
-
-    @classmethod
-    def ecc_key_specs(self) -> List[str]:
-        return [spec for spec in self.key_specs() if spec.startswith("ECC")]
-
-    @classmethod
-    def hmac_key_specs(self) -> List[str]:
-        return [spec for spec in self.key_specs() if spec.startswith("HMAC")]
-
-
-class SigningAlgorithm(str, Enum):
-    # sigingin algorithms for RSA key spec
-    RSASSA_PSS_SHA_256 = "RSASSA_PSS_SHA_256"
-    RSASSA_PSS_SHA_384 = "RSASSA_PSS_SHA_384"
-    RSASSA_PSS_SHA_512 = "RSASSA_PSS_SHA_512"
-    RSASSA_PKCS1_V1_5_SHA_256 = "RSASSA_PKCS1_V1_5_SHA_256"
-    RSASSA_PKCS1_V1_5_SHA_384 = "RSASSA_PKCS1_V1_5_SHA_384"
-    RSASSA_PKCS1_V1_5_SHA_512 = "RSASSA_PKCS1_V1_5_SHA_512"
-    # sigining algorithms for ECC_NIST_P256, P256K1 spec
-    ECDSA_SHA_256 = "ECDSA_SHA_256"
-    # siginging algorithm for ECC_NIST_P384
-    ECDSA_SHA_384 = "ECDSA_SHA_384"
-    # sigining algorithm for ECC_NIST_P512
-    ECDSA_SHA_512 = "ECDSA_SHA_512"
-    # sigining algorithm for SM2
-    SM2DSA = "SM2DSA"
-
-    @classmethod
-    def signing_algorithms(self) -> List[str]:
-        return sorted([item.value for item in SigningAlgorithm])
-
-    @classmethod
-    def rsa_signing_algorithms(self) -> List[str]:
-        return [algo for algo in self.signing_algorithms() if algo.startswith("RSASSA")]
-
-    @classmethod
-    def ecc_signing_algorithms(self) -> List[str]:
-        return [algo for algo in self.signing_algorithms() if algo.startswith("ECDSA")]
-
 
 def generate_key_id(multi_region: bool = False) -> str:
     key = str(mock_random.uuid4())
