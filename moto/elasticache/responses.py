@@ -6,7 +6,7 @@ from .exceptions import (
     PasswordTooShort,
 )
 from .models import ElastiCacheBackend, elasticache_backends
-from .utils import VALID_AUTH_MODE_KEYS, VALID_ENGINE_TYPES, AuthenticationTypes
+from .utils import AuthenticationTypes
 
 
 class ElastiCacheResponse(BaseResponse):
@@ -24,7 +24,7 @@ class ElastiCacheResponse(BaseResponse):
         params = self._get_params()
         user_id = params.get("UserId")
         user_name = params.get("UserName")
-        engine = params.get("Engine", "").lower()
+        engine = params.get("Engine")
         passwords = params.get("Passwords", [])
         no_password_required = self._get_bool_param("NoPasswordRequired")
         authentication_mode = params.get("AuthenticationMode")
@@ -40,16 +40,11 @@ class ElastiCacheResponse(BaseResponse):
         if passwords:
             authentication_type = AuthenticationTypes.PASSWORD.value
 
-        if engine not in VALID_ENGINE_TYPES:
-            raise InvalidParameterValueException(
-                f'Unknown parameter for Engine: "{engine}", must be one of: {", ".join(VALID_ENGINE_TYPES)}'
-            )
-
         if authentication_mode:
             for key in authentication_mode.keys():
-                if key not in VALID_AUTH_MODE_KEYS:
+                if key not in ["Type", "Passwords"]:
                     raise InvalidParameterValueException(
-                        f'Unknown parameter in AuthenticationMode: "{key}", must be one of: {", ".join(VALID_AUTH_MODE_KEYS)}'
+                        f'Unknown parameter in AuthenticationMode: "{key}", must be one of: Type, Passwords'
                     )
 
             authentication_type = authentication_mode.get("Type")
