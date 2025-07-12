@@ -11,10 +11,8 @@ class ScheduleExists(JsonRESTError):
 class ScheduleNotFound(JsonRESTError):
     code = 404
 
-    def __init__(self, name: str) -> None:
-        super().__init__(
-            "ResourceNotFoundException", f"Schedule {name} does not exist."
-        )
+    def __init__(self) -> None:
+        super().__init__("ResourceNotFoundException", "Schedule not found")
 
 
 class ScheduleGroupNotFound(JsonRESTError):
