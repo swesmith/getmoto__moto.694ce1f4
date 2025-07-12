@@ -13,13 +13,8 @@ from moto.utilities.paginator import paginate
 from moto.utilities.tagging_service import TaggingService
 from moto.utilities.utils import ARN_PARTITION_REGEX, PARTITION_NAMES
 
-from .exceptions import (
-    WAFNonexistentItemException,
-    WAFOptimisticLockException,
-    WAFV2DuplicateItemException,
-    WAFV2InsufficientInformationException,
-)
-from .utils import make_arn_for_ip_set, make_arn_for_rule_group, make_arn_for_wacl
+from .exceptions import WAFNonexistentItemException, WAFV2DuplicateItemException
+from .utils import make_arn_for_wacl
 
 if TYPE_CHECKING:
     from moto.apigateway.models import Stage
@@ -217,75 +212,6 @@ class FakeWebACL(BaseModel):
         }
 
 
-class FakeIPSet(BaseModel):
-    """
-    https://docs.aws.amazon.com/waf/latest/APIReference/API_IPSet.html
-    """
-
-    def __init__(
-        self,
-        arn: str,
-        ip_set_id: str,
-        ip_address_version: str,
-        addresses: List[str],
-        name: str,
-        description: str,
-        scope: str,
-    ):
-        self.name = name
-        self.ip_set_id = ip_set_id
-        self.arn = arn
-        self.addresses = addresses
-        self.description = description
-        self.ip_address_version = ip_address_version
-        self.scope = scope
-
-        self.lock_token = str(mock_random.uuid4())[0:6]
-
-    def update(self, description: Optional[str], addresses: List[str]) -> None:
-        if description is not None:
-            self.description = description
-        self.addresses = addresses
-
-        self.lock_token = str(mock_random.uuid4())[0:6]
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "Name": self.name,
-            "Id": self.ip_set_id,
-            "ARN": self.arn,
-            "Description": self.description,
-            "IPAddressVersion": self.ip_address_version,
-            "Addresses": self.addresses,
-            "LockToken": self.lock_token,
-        }
-
-
-class FakeLoggingConfiguration(BaseModel):
-    def __init__(
-        self,
-        arn: str,
-        log_destination_configs: List[str],
-        redacted_fields: Optional[Dict[str, Any]],
-        managed_gy_firewall_manager: Optional[bool],
-        logging_filter: Optional[Dict[str, Any]],
-    ):
-        self.arn = arn
-        self.log_destination_configs = log_destination_configs
-        self.redacted_fields = redacted_fields
-        self.managed_by_firewall_manager = managed_gy_firewall_manager or False
-        self.logging_filter = logging_filter
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "ResourceArn": self.arn,
-            "LogDestinationConfigs": self.log_destination_configs,
-            "RedactedFields": self.redacted_fields,
-            "ManagedByFirewallManager": self.managed_by_firewall_manager,
-            "LoggingFilter": self.logging_filter,
-        }
-
-
 class FakeRuleGroup(BaseModel):
     def __init__(
         self,
@@ -396,9 +322,6 @@ class WAFV2Backend(BaseBackend):
     def __init__(self, region_name: str, account_id: str):
         super().__init__(region_name, account_id)
         self.wacls: Dict[str, FakeWebACL] = OrderedDict()
-        self.ip_sets: Dict[str, FakeIPSet] = OrderedDict()
-        self.logging_configurations: Dict[str, FakeLoggingConfiguration] = OrderedDict()
-        self.rule_groups: Dict[str, FakeRuleGroup] = OrderedDict()
         self.tagging_service = TaggingService()
         # TODO: self.load_balancers = OrderedDict()
 
@@ -504,7 +427,7 @@ class WAFV2Backend(BaseBackend):
             raise WAFNonexistentItemException
         wacl = self.wacls[arn]
         if wacl.lock_token != lock_token:
-            raise WAFOptimisticLockException()
+            raise WAFV2DuplicateItemException()
         self.wacls.pop(arn)
 
     def get_web_acl(self, name: str, _id: str) -> FakeWebACL:
@@ -524,7 +447,7 @@ class WAFV2Backend(BaseBackend):
     @paginate(PAGINATION_MODEL)  # type: ignore
     def list_rule_groups(self, scope: str) -> List[FakeRuleGroup]:
         rule_groups = [
-            group for group in self.rule_groups.values() if group.scope == scope
+            group for group in [] if group.scope == scope
         ]
         return rule_groups
 
@@ -555,7 +478,7 @@ class WAFV2Backend(BaseBackend):
     ) -> str:
         acl = self.get_web_acl(name, _id)
         if acl.lock_token != lock_token:
-            raise WAFOptimisticLockException()
+            raise WAFV2DuplicateItemException()
         rule_objs = (
             [
                 FakeRule(**{camelcase_to_underscores(k): v for k, v in rule.items()})
@@ -576,247 +499,6 @@ class WAFV2Backend(BaseBackend):
             association_config,
         )
         return acl.lock_token
-
-    def create_ip_set(
-        self,
-        name: str,
-        scope: str,
-        description: str,
-        ip_address_version: str,
-        addresses: List[str],
-        tags: List[Dict[str, str]],
-    ) -> FakeIPSet:
-        ip_set_id = self._generate_id()
-        arn = make_arn_for_ip_set(
-            name=name,
-            account_id=self.account_id,
-            region_name=self.region_name,
-            _id=ip_set_id,
-            scope=scope,
-        )
-
-        new_ip_set = FakeIPSet(
-            arn,
-            ip_set_id,
-            ip_address_version,
-            addresses,
-            name,
-            description,
-            scope,
-        )
-        self.ip_sets[arn] = new_ip_set
-        self.tag_resource(arn, tags)
-        return new_ip_set
-
-    def delete_ip_set(self, name: str, scope: str, _id: str, lock_token: str) -> None:
-        arn = make_arn_for_ip_set(
-            name=name,
-            account_id=self.account_id,
-            region_name=self.region_name,
-            _id=_id,
-            scope=scope,
-        )
-
-        if arn not in self.ip_sets:
-            raise WAFNonexistentItemException()
-
-        if lock_token != self.ip_sets[arn].lock_token:
-            raise WAFOptimisticLockException()
-
-        self.ip_sets.pop(arn)
-
-    @paginate(PAGINATION_MODEL)  # type: ignore
-    def list_ip_sets(self, scope: str) -> List[FakeIPSet]:
-        ip_sets = [
-            ip_set for arn, ip_set in self.ip_sets.items() if ip_set.scope == scope
-        ]
-        return ip_sets
-
-    def get_ip_set(self, name: str, scope: str, _id: str) -> FakeIPSet:
-        arn = make_arn_for_ip_set(
-            name=name,
-            account_id=self.account_id,
-            region_name=self.region_name,
-            _id=_id,
-            scope=scope,
-        )
-        if arn not in self.ip_sets:
-            raise WAFNonexistentItemException()
-
-        return self.ip_sets[arn]
-
-    def update_ip_set(
-        self,
-        name: str,
-        scope: str,
-        _id: str,
-        description: Optional[str],
-        addresses: List[str],
-        lock_token: str,
-    ) -> FakeIPSet:
-        arn = make_arn_for_ip_set(
-            name=name,
-            account_id=self.account_id,
-            region_name=self.region_name,
-            _id=_id,
-            scope=scope,
-        )
-
-        if not (ip_set := self.ip_sets.get(arn)):
-            raise WAFNonexistentItemException()
-
-        if ip_set.lock_token != lock_token:
-            raise WAFOptimisticLockException()
-
-        ip_set.update(description, addresses)
-
-        return ip_set
-
-    def put_logging_configuration(
-        self,
-        arn: str,
-        log_destination_configs: List[str],
-        redacted_fields: Optional[Dict[str, Any]],
-        managed_gy_firewall_manager: bool,
-        logging_filter: Dict[str, Any],
-    ) -> FakeLoggingConfiguration:
-        logging_configuration = FakeLoggingConfiguration(
-            arn,
-            log_destination_configs,
-            redacted_fields,
-            managed_gy_firewall_manager,
-            logging_filter,
-        )
-        self.logging_configurations[arn] = logging_configuration
-        return logging_configuration
-
-    def delete_logging_configuration(self, arn: str) -> None:
-        if not self.logging_configurations.get(arn):
-            raise WAFNonexistentItemException()
-        self.logging_configurations.pop(arn)
-
-    def get_logging_configuration(self, arn: str) -> FakeLoggingConfiguration:
-        if not (logging_configuration := self.logging_configurations.get(arn)):
-            raise WAFNonexistentItemException()
-        return logging_configuration
-
-    @paginate(PAGINATION_MODEL)  # type: ignore
-    def list_logging_configurations(self, scope: str) -> List[FakeLoggingConfiguration]:
-        if scope == "CLOUDFRONT":
-            scope = "global"
-        else:
-            scope = self.region_name
-
-        return [
-            logging_configuration
-            for arn, logging_configuration in self.logging_configurations.items()
-            if f":{scope}:" in arn
-        ]
-
-    def create_rule_group(
-        self,
-        name: str,
-        scope: str,
-        capacity: int,
-        description: Optional[str],
-        rules: Optional[List[Dict[str, Any]]],
-        visibility_config: Dict[str, Union[bool, str]],
-        tags: Optional[List[Dict[str, str]]],
-        custom_response_bodies: Optional[Dict[str, str]],
-    ) -> FakeRuleGroup:
-        id = self._generate_id()
-        arn = make_arn_for_rule_group(
-            name, self.account_id, self.region_name, id, scope
-        )
-        if name in set(group.name for group in self.rule_groups.values()):
-            raise WAFV2DuplicateItemException()
-        rules_objs = (
-            [
-                FakeRule(**{camelcase_to_underscores(k): v for k, v in rule.items()})
-                for rule in rules
-            ]
-            if rules
-            else None
-        )
-        rule_group = FakeRuleGroup(
-            name=name,
-            account=self.account_id,
-            id=id,
-            arn=arn,
-            scope=scope,
-            capacity=capacity,
-            visibility_config=visibility_config,
-            description=description,
-            rules=rules_objs,
-            custom_response_bodies=custom_response_bodies,
-        )
-        self.rule_groups[arn] = rule_group
-        self.tagging_service.tag_resource(arn, tags)
-        return rule_group
-
-    def update_rule_group(
-        self,
-        name: str,
-        scope: str,
-        id: str,
-        description: Optional[str],
-        rules: Optional[List[Dict[str, Any]]],
-        visibility_config: Dict[str, Any],
-        lock_token: str,
-        custom_response_bodies: Optional[Dict[str, Any]],
-    ) -> FakeRuleGroup:
-        arn = make_arn_for_rule_group(
-            name, self.account_id, self.region_name, id, scope
-        )
-        if not (group := self.rule_groups.get(arn)):
-            raise WAFNonexistentItemException()
-        if group.lock_token != lock_token:
-            raise WAFOptimisticLockException()
-        rules_objs = (
-            [
-                FakeRule(**{camelcase_to_underscores(k): v for k, v in rule.items()})
-                for rule in rules
-            ]
-            if rules
-            else None
-        )
-        group.update(description, rules_objs, visibility_config, custom_response_bodies)
-
-        return group
-
-    def delete_rule_group(
-        self, name: str, scope: str, id: str, lock_token: str
-    ) -> None:
-        arn = make_arn_for_rule_group(
-            name, self.account_id, self.region_name, id, scope
-        )
-        if not (group := self.rule_groups.get(arn)):
-            raise WAFNonexistentItemException()
-        if group.lock_token != lock_token:
-            raise WAFOptimisticLockException()
-        self.rule_groups.pop(arn)
-        return
-
-    def get_rule_group(
-        self,
-        name: Optional[str],
-        scope: Optional[str],
-        id: Optional[str],
-        arn: Optional[str],
-    ) -> FakeRuleGroup:
-        if not arn and not (name and scope and id):
-            raise WAFV2InsufficientInformationException(name, scope, id, arn)
-        else:
-            arn = arn or make_arn_for_rule_group(
-                name,  # type: ignore[arg-type]
-                self.account_id,
-                self.region_name,
-                id,  # type: ignore[arg-type]
-                scope,  # type: ignore[arg-type]
-            )
-        if not (group := self.rule_groups.get(arn)):
-            raise WAFNonexistentItemException()
-        return group
 
 
 wafv2_backends = BackendDict(WAFV2Backend, "wafv2", additional_regions=PARTITION_NAMES)
