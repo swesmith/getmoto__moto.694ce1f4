@@ -1041,17 +1041,6 @@ class ELBv2Backend(BaseBackend):
                 "A 'QueryStringConfig' must be specified with 'query-string'"
             )
 
-    def _get_target_group_arns_from(self, action_data: Dict[str, Any]) -> List[Any]:
-        if "TargetGroupArn" in action_data:
-            return [action_data["TargetGroupArn"]]
-        elif "ForwardConfig" in action_data:
-            return [
-                tg["TargetGroupArn"]
-                for tg in action_data["ForwardConfig"].get("TargetGroups", [])
-            ]
-        else:
-            return []
-
     def _validate_actions(self, actions: List[FakeAction]) -> None:
         # validate Actions
         target_group_arns = [
@@ -1627,9 +1616,6 @@ Member must satisfy regular expression pattern: {expression}"
             raise ListenerNotFoundError()
         return matched
 
-    def delete_load_balancer(self, arn: str) -> None:
-        self.load_balancers.pop(arn, None)
-
     def delete_rule(self, arn: str) -> None:
         for load_balancer_arn in self.load_balancers:
             listeners = self.load_balancers.get(load_balancer_arn).listeners.values()  # type: ignore[union-attr]
@@ -1641,19 +1627,6 @@ Member must satisfy regular expression pattern: {expression}"
 
         # should raise RuleNotFound Error according to the AWS API doc
         # however, boto3 does't raise error even if rule is not found
-
-    def delete_target_group(self, target_group_arn: str) -> Optional[FakeTargetGroup]:  # type: ignore[return]
-        if target_group_arn not in self.target_groups:
-            raise TargetGroupNotFoundError()
-
-        target_group = self.target_groups[target_group_arn]
-        if target_group:
-            if self._any_listener_using(target_group_arn):
-                raise ResourceInUseError(
-                    f"The target group '{target_group_arn}' is currently in use by a listener or a rule"
-                )
-            del self.target_groups[target_group_arn]
-            return target_group
 
     def delete_listener(self, listener_arn: str) -> FakeListener:
         for load_balancer in self.load_balancers.values():
@@ -1777,21 +1750,6 @@ Member must satisfy regular expression pattern: {expression}"
 
         balancer.stack = ip_type
 
-    def set_security_groups(self, arn: str, sec_groups: List[str]) -> None:
-        balancer = self.load_balancers.get(arn)
-        if balancer is None:
-            raise LoadBalancerNotFoundError()
-
-        # Check all security groups exist
-        for sec_group_id in sec_groups:
-            if self.ec2_backend.get_security_group_from_id(sec_group_id) is None:
-                raise RESTError(
-                    "InvalidSecurityGroup",
-                    f"Security group {sec_group_id} does not exist",
-                )
-
-        balancer.security_groups = sec_groups
-
     def set_subnets(
         self, arn: str, subnets: List[str], subnet_mappings: List[Dict[str, Any]]
     ) -> Dict[str, str]:
@@ -1826,15 +1784,6 @@ Member must satisfy regular expression pattern: {expression}"
         balancer.subnets = subnet_objects
 
         return sub_zone_list
-
-    def _get_subnet(self, sub_zone_list: Dict[str, str], subnet_id: str) -> Subnet:
-        subnet = self.ec2_backend.get_subnet(subnet_id)
-        if subnet.availability_zone in sub_zone_list:
-            raise RESTError(
-                "InvalidConfigurationRequest",
-                "More than 1 subnet cannot be specified for 1 availability zone",
-            )
-        return subnet
 
     def modify_load_balancer_attributes(
         self, arn: str, attrs: Dict[str, Any]
@@ -1904,66 +1853,6 @@ Member must satisfy regular expression pattern: {expression}"
 
         return target_group
 
-    def modify_listener(
-        self,
-        arn: str,
-        port: Optional[str] = None,
-        protocol: Optional[str] = None,
-        ssl_policy: Optional[str] = None,
-        certificates: Optional[List[Dict[str, Any]]] = None,
-        actions: Optional[List[Dict[str, Any]]] = None,
-    ) -> FakeListener:
-        default_actions = [FakeAction(action) for action in actions]  # type: ignore
-        listener = self.describe_listeners(load_balancer_arn=None, listener_arns=[arn])[
-            0
-        ]
-
-        if port is not None:
-            listener.port = port
-
-        if protocol not in (None, "HTTP", "HTTPS", "TCP"):
-            raise RESTError(
-                "UnsupportedProtocol", f"Protocol {protocol} is not supported"
-            )
-
-        # HTTPS checks
-        protocol_becomes_https = protocol == "HTTPS"
-        protocol_stays_https = protocol is None and listener.protocol == "HTTPS"
-        if protocol_becomes_https or protocol_stays_https:
-            # Check certificates exist
-            if certificates:
-                default_cert = certificates[0]
-                default_cert_arn = default_cert["certificate_arn"]
-                if not self._certificate_exists(certificate_arn=default_cert_arn):
-                    raise RESTError(
-                        "CertificateNotFound",
-                        f"Certificate {default_cert_arn} not found",
-                    )
-                listener.certificate = default_cert_arn
-                # TODO: Calling describe_listener_certificates after this operation returns a wrong result
-                listener.certificates = certificates  # type: ignore[assignment]
-            elif len(certificates) == 0 and len(listener.certificates) == 0:  # type: ignore[arg-type]
-                raise RESTError(
-                    "CertificateWereNotPassed",
-                    "You must provide a list containing exactly one certificate if the listener protocol is HTTPS.",
-                )
-            # else:
-            # The list was not provided, meaning we just keep the existing certificates (if any)
-
-        if protocol is not None:
-            listener.protocol = protocol
-
-        if ssl_policy is not None:
-            # Its already validated in responses.py
-            listener.ssl_policy = ssl_policy
-
-        if default_actions is not None and default_actions != []:
-            # Is currently not validated
-            listener.default_actions = default_actions
-            listener._default_rule[0].actions = default_actions
-
-        return listener
-
     def _certificate_exists(self, certificate_arn: str) -> bool:
         """
         Verify the provided certificate exists in either ACM or IAM
@@ -2001,10 +1890,6 @@ Member must satisfy regular expression pattern: {expression}"
                             return True
         return False
 
-    def notify_terminate_instances(self, instance_ids: List[str]) -> None:
-        for target_group in self.target_groups.values():
-            target_group.deregister_terminated_instances(instance_ids)
-
     def add_listener_certificates(
         self, arn: str, certificates: List[Dict[str, Any]]
     ) -> List[str]:
@@ -2017,12 +1902,6 @@ Member must satisfy regular expression pattern: {expression}"
         listener.certificates.extend([c["certificate_arn"] for c in certificates])
         return listener.certificates
 
-    def describe_listener_certificates(self, arn: str) -> List[str]:
-        listener = self.describe_listeners(load_balancer_arn=None, listener_arns=[arn])[
-            0
-        ]
-        return listener.certificates
-
     def remove_listener_certificates(
         self, arn: str, certificates: List[Dict[str, Any]]
     ) -> None:
@@ -2031,16 +1910,6 @@ Member must satisfy regular expression pattern: {expression}"
         ]
         cert_arns = [c["certificate_arn"] for c in certificates]
         listener.certificates = [c for c in listener.certificates if c not in cert_arns]
-
-    def add_tags(self, resource_arns: List[str], tags: List[Dict[str, str]]) -> None:
-        tag_dict = self.tagging_service.flatten_tag_list(tags)
-        for arn in resource_arns:
-            existing = self.tagging_service.get_tag_dict_for_resource(arn)
-            for key in tag_dict:
-                if len(existing) >= 10 and key not in existing:
-                    raise TooManyTagsError()
-            self._get_resource_by_arn(arn)
-            self.tagging_service.tag_resource(arn, tags)
 
     def remove_tags(self, resource_arns: List[str], tag_keys: List[str]) -> None:
         for arn in resource_arns:
@@ -2100,6 +1969,5 @@ Member must satisfy regular expression pattern: {expression}"
         else:
             raise LoadBalancerNotFoundError()
         return resource
-
 
 elbv2_backends = BackendDict(ELBv2Backend, "elbv2")
