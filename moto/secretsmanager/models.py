@@ -1038,8 +1038,6 @@ class SecretsManagerBackend(BaseBackend):
                 raise InvalidParameterException(
                     f"Not a valid version: {remove_from_version_id}"
                 )
-
-            stages = secret.versions[remove_from_version_id]["version_stages"]
             if version_stage not in stages:
                 raise InvalidParameterException(
                     f"Version stage {version_stage} not found in version {remove_from_version_id}"
@@ -1082,7 +1080,6 @@ class SecretsManagerBackend(BaseBackend):
                     stages.remove("AWSPREVIOUS")
 
         return secret.arn, secret.name
-
     def put_resource_policy(self, secret_id: str, policy: str) -> Tuple[str, str]:
         """
         The BlockPublicPolicy-parameter is not yet implemented
