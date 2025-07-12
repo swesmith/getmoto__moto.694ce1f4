@@ -16,20 +16,6 @@ class IoTResponse(BaseResponse):
     def iot_backend(self) -> IoTBackend:
         return iot_backends[self.current_account][self.region]
 
-    def create_certificate_from_csr(self) -> str:
-        certificate_signing_request = self._get_param("certificateSigningRequest")
-        set_as_active = self._get_param("setAsActive")
-        cert = self.iot_backend.create_certificate_from_csr(
-            certificate_signing_request, set_as_active=set_as_active
-        )
-        return json.dumps(
-            {
-                "certificateId": cert.certificate_id,
-                "certificateArn": cert.arn,
-                "certificatePem": cert.certificate_pem,
-            }
-        )
-
     def create_thing(self) -> str:
         thing_name = self._get_param("thingName")
         thing_type_name = self._get_param("thingTypeName")
@@ -41,16 +27,6 @@ class IoTResponse(BaseResponse):
         )
         return json.dumps(
             dict(thingName=thing.thing_name, thingArn=thing.arn, thingId=thing.thing_id)
-        )
-
-    def create_thing_type(self) -> str:
-        thing_type_name = self._get_param("thingTypeName")
-        thing_type_properties = self._get_param("thingTypeProperties")
-        thing_type_name, thing_type_arn = self.iot_backend.create_thing_type(
-            thing_type_name=thing_type_name, thing_type_properties=thing_type_properties
-        )
-        return json.dumps(
-            dict(thingTypeName=thing_type_name, thingTypeArn=thing_type_arn)
         )
 
     def list_thing_types(self) -> str:
@@ -100,18 +76,6 @@ class IoTResponse(BaseResponse):
         return json.dumps(
             thing.to_dict(include_default_client_id=True, include_thing_id=True)
         )
-
-    def describe_thing_type(self) -> str:
-        thing_type_name = self._get_param("thingTypeName")
-        thing_type = self.iot_backend.describe_thing_type(
-            thing_type_name=thing_type_name
-        )
-        return json.dumps(thing_type.to_dict())
-
-    def describe_endpoint(self) -> str:
-        endpoint_type = self._get_param("endpointType", "iot:Data-ATS")
-        endpoint = self.iot_backend.describe_endpoint(endpoint_type=endpoint_type)
-        return json.dumps(endpoint.to_dict())
 
     def delete_thing(self) -> str:
         thing_name = self._get_param("thingName")
@@ -213,28 +177,6 @@ class IoTResponse(BaseResponse):
 
         return json.dumps(job.to_dict())
 
-    def get_job_document(self) -> str:
-        job = self.iot_backend.get_job_document(job_id=self._get_param("jobId"))
-
-        if job.document is not None:
-            return json.dumps({"document": job.document})
-        else:
-            # job.document_source is not None:
-            # TODO: needs to be implemented to get document_source's content from S3
-            return json.dumps({"document": ""})
-
-    def list_jobs(self) -> str:
-        # not the default, but makes testing easier
-        max_results = self._get_int_param("maxResults", 50)
-        previous_next_token = self._get_param("nextToken")
-        jobs, next_token = self.iot_backend.list_jobs(
-            max_results=max_results, next_token=previous_next_token
-        )
-
-        return json.dumps(
-            dict(jobs=[job.to_dict() for job in jobs], nextToken=next_token)
-        )
-
     def describe_job_execution(self) -> str:
         job_id = self._get_param("jobId")
         thing_name = self._get_param("thingName")
@@ -244,17 +186,6 @@ class IoTResponse(BaseResponse):
         )
 
         return json.dumps(dict(execution=job_execution.to_get_dict()))
-
-    def cancel_job_execution(self) -> str:
-        job_id = self._get_param("jobId")
-        thing_name = self._get_param("thingName")
-        force = self._get_bool_param("force")
-
-        self.iot_backend.cancel_job_execution(
-            job_id=job_id, thing_name=thing_name, force=force
-        )
-
-        return json.dumps(dict())
 
     def delete_job_execution(self) -> str:
         job_id = self._get_param("jobId")
@@ -355,17 +286,6 @@ class IoTResponse(BaseResponse):
         return json.dumps(
             dict(certificateDescription=certificate.to_description_dict())
         )
-
-    def get_registration_code(self) -> str:
-        code = self.iot_backend.get_registration_code()
-        return json.dumps(dict(registrationCode=code))
-
-    def list_certificates(self) -> str:
-        # page_size = self._get_int_param("pageSize")
-        # marker = self._get_param("marker")
-        # ascending_order = self._get_param("ascendingOrder")
-        certificates = self.iot_backend.list_certificates()
-        return json.dumps(dict(certificates=[_.to_dict() for _ in certificates]))
 
     def list_certificates_by_ca(self) -> str:
         ca_certificate_id = self._get_param("caCertificateId")
@@ -533,19 +453,6 @@ class IoTResponse(BaseResponse):
         self.iot_backend.detach_policy(policy_name=policy_name, target=target)
         return json.dumps(dict())
 
-    def detach_principal_policy(self) -> str:
-        policy_name = self._get_param("policyName")
-        principal = self.headers.get("x-amzn-iot-principal")
-        self.iot_backend.detach_principal_policy(
-            policy_name=policy_name, principal_arn=principal
-        )
-        return json.dumps(dict())
-
-    def list_principal_policies(self) -> str:
-        principal = self.headers.get("x-amzn-iot-principal")
-        policies = self.iot_backend.list_principal_policies(principal_arn=principal)
-        return json.dumps(dict(policies=[_.to_dict() for _ in policies]))
-
     def list_policy_principals(self) -> str:
         policy_name = self.headers.get("x-amzn-iot-policy")
         principals = self.iot_backend.list_policy_principals(policy_name=policy_name)
@@ -594,27 +501,6 @@ class IoTResponse(BaseResponse):
         )
         return json.dumps(thing_group.to_dict())
 
-    def create_thing_group(self) -> str:
-        thing_group_name = unquote(self.path.split("/thing-groups/")[-1])
-        parent_group_name = self._get_param("parentGroupName")
-        thing_group_properties = self._get_param("thingGroupProperties")
-        (
-            thing_group_name,
-            thing_group_arn,
-            thing_group_id,
-        ) = self.iot_backend.create_thing_group(
-            thing_group_name=thing_group_name,
-            parent_group_name=parent_group_name,
-            thing_group_properties=thing_group_properties,
-        )
-        return json.dumps(
-            dict(
-                thingGroupName=thing_group_name,
-                thingGroupArn=thing_group_arn,
-                thingGroupId=thing_group_id,
-            )
-        )
-
     def delete_thing_group(self) -> str:
         thing_group_name = unquote(self.path.split("/thing-groups/")[-1])
         self.iot_backend.delete_thing_group(thing_group_name=thing_group_name)
@@ -649,19 +535,6 @@ class IoTResponse(BaseResponse):
         )
         return json.dumps(dict(version=version))
 
-    def add_thing_to_thing_group(self) -> str:
-        thing_group_name = self._get_param("thingGroupName")
-        thing_group_arn = self._get_param("thingGroupArn")
-        thing_name = self._get_param("thingName")
-        thing_arn = self._get_param("thingArn")
-        self.iot_backend.add_thing_to_thing_group(
-            thing_group_name=thing_group_name,
-            thing_group_arn=thing_group_arn,
-            thing_name=thing_name,
-            thing_arn=thing_arn,
-        )
-        return json.dumps(dict())
-
     def remove_thing_from_thing_group(self) -> str:
         thing_group_name = self._get_param("thingGroupName")
         thing_group_arn = self._get_param("thingGroupArn")
@@ -684,16 +557,6 @@ class IoTResponse(BaseResponse):
         thing_names = [_.thing_name for _ in things]
         return json.dumps(dict(things=thing_names, nextToken=next_token))
 
-    def list_thing_groups_for_thing(self) -> str:
-        thing_name = self._get_param("thingName")
-        # next_token = self._get_param("nextToken")
-        # max_results = self._get_int_param("maxResults")
-        thing_groups = self.iot_backend.list_thing_groups_for_thing(
-            thing_name=thing_name
-        )
-        next_token = None
-        return json.dumps(dict(thingGroups=thing_groups, nextToken=next_token))
-
     def update_thing_groups_for_thing(self) -> str:
         thing_name = self._get_param("thingName")
         thing_groups_to_add = self._get_param("thingGroupsToAdd") or []
@@ -715,18 +578,6 @@ class IoTResponse(BaseResponse):
 
     def create_topic_rule(self) -> str:
         self.iot_backend.create_topic_rule(
-            rule_name=self._get_param("ruleName"),
-            description=self._get_param("description"),
-            rule_disabled=self._get_param("ruleDisabled"),
-            actions=self._get_param("actions"),
-            error_action=self._get_param("errorAction"),
-            sql=self._get_param("sql"),
-            aws_iot_sql_version=self._get_param("awsIotSqlVersion"),
-        )
-        return json.dumps(dict())
-
-    def replace_topic_rule(self) -> str:
-        self.iot_backend.replace_topic_rule(
             rule_name=self._get_param("ruleName"),
             description=self._get_param("description"),
             rule_disabled=self._get_param("ruleDisabled"),
@@ -764,12 +615,6 @@ class IoTResponse(BaseResponse):
             domain_configuration_name=self._get_param("domainConfigurationName")
         )
         return json.dumps(dict())
-
-    def describe_domain_configuration(self) -> str:
-        domain_configuration = self.iot_backend.describe_domain_configuration(
-            domain_configuration_name=self._get_param("domainConfigurationName")
-        )
-        return json.dumps(domain_configuration.to_description_dict())
 
     def list_domain_configurations(self) -> str:
         return json.dumps(
@@ -817,13 +662,6 @@ class IoTResponse(BaseResponse):
                 roleAliases=[_.role_alias for _ in self.iot_backend.list_role_aliases()]
             )
         )
-
-    def describe_role_alias(self) -> str:
-        role_alias_name = self._get_param("roleAlias")
-        role_alias = self.iot_backend.describe_role_alias(
-            role_alias_name=role_alias_name
-        )
-        return json.dumps({"roleAliasDescription": role_alias.to_dict()})
 
     def update_role_alias(self) -> str:
         role_alias_name = self._get_param("roleAlias")
@@ -892,23 +730,3 @@ class IoTResponse(BaseResponse):
         self.iot_backend.delete_job_template(job_template_id=job_template_id)
 
         return json.dumps(dict())
-
-    def describe_job_template(self) -> str:
-        job_template_id = self._get_param("jobTemplateId")
-        job_template = self.iot_backend.describe_job_template(job_template_id)
-
-        return json.dumps(
-            {
-                "jobTemplateArn": job_template.job_template_arn,
-                "jobTemplateId": job_template.job_template_id,
-                "description": job_template.description,
-                "documentSource": job_template.document_source,
-                "document": job_template.document,
-                "createdAt": job_template.created_at,
-                "presignedUrlConfig": job_template.presigned_url_config,
-                "jobExecutionsRolloutConfig": job_template.job_executions_rollout_config,
-                "abortConfig": job_template.abort_config,
-                "timeoutConfig": job_template.timeout_config,
-                "jobExecutionsRetryConfig": job_template.job_execution_retry_config,
-            }
-        )
