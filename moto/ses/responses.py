@@ -216,9 +216,9 @@ class EmailResponse(BaseResponse):
 
     def describe_configuration_set(self) -> str:
         configuration_set_name = self.querystring.get("ConfigurationSetName")[0]  # type: ignore
-        config_set = self.backend.describe_configuration_set(configuration_set_name)
+        self.backend.describe_configuration_set(configuration_set_name)
         template = self.response_template(DESCRIBE_CONFIGURATION_SET)
-        return template.render(name=config_set.configuration_set_name)
+        return template.render(name=configuration_set_name)
 
     def create_configuration_set_event_destination(self) -> str:
         configuration_set_name = self._get_param("ConfigurationSetName")
@@ -378,29 +378,6 @@ class EmailResponse(BaseResponse):
         template = self.response_template(GET_IDENTITY_VERIFICATION_ATTRIBUTES_TEMPLATE)
         return template.render(verification_attributes=verification_attributes)
 
-    def delete_configuration_set(self) -> str:
-        params = self._get_params()
-        configuration_set_name = params.get("ConfigurationSetName")
-        if configuration_set_name:
-            self.backend.delete_configuration_set(
-                configuration_set_name=str(configuration_set_name),
-            )
-            template = self.response_template(DELETE_CONFIGURATION_SET_TEMPLATE)
-        return template.render()
-
-    def list_configuration_sets(self) -> str:
-        params = self._get_params()
-        next_token = params.get("NextToken")
-        max_items = params.get("MaxItems")
-        configuration_sets = self.backend.list_configuration_sets(
-            next_token=next_token,
-            max_items=max_items,
-        )
-        template = self.response_template(LIST_CONFIGURATION_SETS_TEMPLATE)
-        return template.render(
-            configuration_sets=configuration_sets, next_token=next_token
-        )
-
 
 VERIFY_EMAIL_IDENTITY = """<VerifyEmailIdentityResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
   <VerifyEmailIdentityResult/>
@@ -522,64 +499,6 @@ GET_SEND_QUOTA_RESPONSE = """<GetSendQuotaResponse xmlns="http://ses.amazonaws.c
     <RequestId>273021c6-c866-11e0-b926-699e21c3af9e</RequestId>
   </ResponseMetadata>
 </GetSendQuotaResponse>"""
-
-GET_IDENTITY_NOTIFICATION_ATTRIBUTES = """<GetIdentityNotificationAttributesResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
-  <GetIdentityNotificationAttributesResult>
-    <NotificationAttributes>
-    {% for identity, config in identities.items() %}
-      <entry>
-        <key>{{ identity }}</key>
-        <value>
-          <HeadersInBounceNotificationsEnabled>false</HeadersInBounceNotificationsEnabled>
-          <HeadersInDeliveryNotificationsEnabled>false</HeadersInDeliveryNotificationsEnabled>
-          <HeadersInComplaintNotificationsEnabled>false</HeadersInComplaintNotificationsEnabled>
-          {% if config.get("feedback_forwarding_enabled", True) == False %}
-          <ForwardingEnabled>false</ForwardingEnabled>
-          {% else %}
-          <ForwardingEnabled>true</ForwardingEnabled>
-          {% endif %}
-        </value>
-      </entry>
-      {% endfor %}
-    </NotificationAttributes>
-  </GetIdentityNotificationAttributesResult>
-  <ResponseMetadata>
-    <RequestId>46c90cfc-9055-4b84-96e3-4d6a309a8b9b</RequestId>
-  </ResponseMetadata>
-</GetIdentityNotificationAttributesResponse>"""
-
-SET_IDENTITY_FORWARDING_ENABLED_RESPONSE = """<SetIdentityFeedbackForwardingEnabledResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
-  <SetIdentityFeedbackForwardingEnabledResult/>
-  <ResponseMetadata>
-    <RequestId>47e0ef1a-9bf2-11e1-9279-0100e8cf109a</RequestId>
-  </ResponseMetadata>
-</SetIdentityFeedbackForwardingEnabledResponse>"""
-
-SET_IDENTITY_NOTIFICATION_TOPIC_RESPONSE = """<SetIdentityNotificationTopicResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
-  <SetIdentityNotificationTopicResult/>
-  <ResponseMetadata>
-    <RequestId>47e0ef1a-9bf2-11e1-9279-0100e8cf109a</RequestId>
-  </ResponseMetadata>
-</SetIdentityNotificationTopicResponse>"""
-
-GET_SEND_STATISTICS = """<GetSendStatisticsResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
-  <GetSendStatisticsResult>
-      <SendDataPoints>
-        {% for statistics in all_statistics %}
-            <member>
-                <DeliveryAttempts>{{ statistics["DeliveryAttempts"] }}</DeliveryAttempts>
-                <Rejects>{{ statistics["Rejects"] }}</Rejects>
-                <Bounces>{{ statistics["Bounces"] }}</Bounces>
-                <Complaints>{{ statistics["Complaints"] }}</Complaints>
-                <Timestamp>{{ statistics["Timestamp"].strftime('%Y-%m-%dT%H:%M:%S.%fZ') }}</Timestamp>
-            </member>
-        {% endfor %}
-      </SendDataPoints>
-  </GetSendStatisticsResult>
-  <ResponseMetadata>
-    <RequestId>e0abcdfa-c866-11e0-b6d0-273d09173z49</RequestId>
-  </ResponseMetadata>
-</GetSendStatisticsResponse>"""
 
 CREATE_CONFIGURATION_SET = """<CreateConfigurationSetResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
   <CreateConfigurationSetResult/>
@@ -837,26 +756,3 @@ GET_IDENTITY_VERIFICATION_ATTRIBUTES_TEMPLATE = """<GetIdentityVerificationAttri
     <RequestId>d435c1b8-a225-4b89-acff-81fcf7ef9236</RequestId>
   </ResponseMetadata>
 </GetIdentityVerificationAttributesResponse>"""
-
-DELETE_CONFIGURATION_SET_TEMPLATE = """<DeleteConfigurationSetResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
-  <ResponseMetadata>
-    <RequestId>1549581b-12b7-11e3-895e-1334aEXAMPLE</RequestId>
-  </ResponseMetadata>
-  <DeleteConfigurationSetResult/>
-</DeleteConfigurationSetResponse>"""
-
-LIST_CONFIGURATION_SETS_TEMPLATE = """<ListConfigurationSetsResponse xmlns="http://ses.amazonaws.com/doc/2010-12-01/">
-  <ResponseMetadata>
-    <RequestId>1549581b-12b7-11e3-895e-1334aEXAMPLE</RequestId>
-  </ResponseMetadata>
-  <ListConfigurationSetsResult>
-    <ConfigurationSets>
-{% for configurationset in configuration_sets %}
-      <member>
-        <Name>{{ configurationset }}</Name>
-      </member>
-{% endfor %}
-    </ConfigurationSets>
-    <NextToken>{{ next_token }}</NextToken>
-  </ListConfigurationSetsResult>
-</ListConfigurationSetsResponse>"""
