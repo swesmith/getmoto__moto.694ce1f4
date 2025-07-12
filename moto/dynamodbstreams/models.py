@@ -33,10 +33,6 @@ class ShardIterator(BaseModel):
         elif shard_iterator_type == "AFTER_SEQUENCE_NUMBER":
             self.sequence_number = sequence_number + 1  # type: ignore[operator]
 
-    @property
-    def arn(self) -> str:
-        return f"{self.stream_shard.table.table_arn}/stream/{self.stream_shard.table.latest_stream_label}|1|{self.id}"
-
     def to_json(self) -> Dict[str, str]:
         return {"ShardIterator": self.arn}
 
@@ -64,7 +60,6 @@ class ShardIterator(BaseModel):
             new_shard_iterator
         )
         return {"NextShardIterator": new_shard_iterator.arn, "Records": items}
-
 
 class DynamoDBStreamsBackend(BaseBackend):
     def __init__(self, region_name: str, account_id: str):
