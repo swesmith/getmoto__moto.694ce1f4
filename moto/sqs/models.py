@@ -579,13 +579,7 @@ class Queue(CloudFormationModel):
                 self.attributes.get("ContentBasedDeduplication") == "true"
                 or message.deduplication_id
             ):
-                for m in self._messages:
-                    if m.deduplication_id == message.deduplication_id:
-                        diff = message.sent_timestamp - m.sent_timestamp  # type: ignore
-                        # if a duplicate message is received within the deduplication time then it should
-                        # not be added to the queue
-                        if diff / 1000 < DEDUPLICATION_TIME_IN_SECONDS:
-                            return
+                pass
 
         with self._messages_lock:
             self._messages.append(message)
@@ -614,8 +608,7 @@ class Queue(CloudFormationModel):
             )
 
             if result:
-                for m in messages:
-                    backend.delete_message(self.name, m.receipt_handle)  # type: ignore[arg-type]
+                pass
             else:
                 # Make messages visible again
                 for m in messages:
@@ -624,7 +617,6 @@ class Queue(CloudFormationModel):
                         m.receipt_handle,  # type: ignore[arg-type]
                         visibility_timeout=0,
                     )
-
     def delete_message(self, receipt_handle: str) -> None:
         if receipt_handle in self.deleted_messages:
             # Already deleted - gracefully handle deleting it again
