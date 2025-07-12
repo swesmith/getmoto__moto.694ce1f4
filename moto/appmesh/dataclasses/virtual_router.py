@@ -23,8 +23,8 @@ class VirtualRouter:
     spec: VirtualRouterSpec
     status: Status
     virtual_router_name: str
+    tags: List[Dict[str, str]]
     routes: Dict[str, Route] = field(default_factory=dict)
-    tags: List[Dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:  # type ignore[misc]
         return {
@@ -32,9 +32,7 @@ class VirtualRouter:
             "metadata": {
                 "arn": self.metadata.arn,
                 "createdAt": self.metadata.created_at.strftime("%d/%m/%Y, %H:%M:%S"),
-                "lastUpdatedAt": self.metadata.last_updated_at.strftime(
-                    "%d/%m/%Y, %H:%M:%S"
-                ),
+                "lastUpdatedAt": self.metadata.last_updated_at.strftime("%d/%m/%Y, %H:%M:%S"),
                 "meshOwner": self.metadata.mesh_owner,
                 "resourceOwner": self.metadata.resource_owner,
                 "uid": self.metadata.uid,
