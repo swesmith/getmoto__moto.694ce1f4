@@ -567,22 +567,21 @@ class AWSCertificateManagerBackend(BaseBackend):
     def export_certificate(
         self, certificate_arn: str, passphrase: str
     ) -> Tuple[str, str, str]:
+        if cert_bundle.type != "PRIVATE":
+            raise AWSValidationException(
+                "Certificate ARN: %s is not a private certificate" % (certificate_arn)
+            )
+
+        return certificate, certificate_chain, private_key
+        certificate = cert_bundle.cert.decode()
+        passphrase_bytes = base64.standard_b64decode(passphrase)
         if len(passphrase) < self.MIN_PASSPHRASE_LEN:
             raise AWSValidationException(
                 "Value at 'passphrase' failed to satisfy constraint: Member must have length greater than or equal to %s"
                 % (self.MIN_PASSPHRASE_LEN)
             )
-        passphrase_bytes = base64.standard_b64decode(passphrase)
         cert_bundle = self.get_certificate(certificate_arn)
-        if cert_bundle.type != "PRIVATE":
-            raise AWSValidationException(
-                "Certificate ARN: %s is not a private certificate" % (certificate_arn)
-            )
-        certificate = cert_bundle.cert.decode()
-        certificate_chain = cert_bundle.chain.decode()
         private_key = cert_bundle.serialize_pk(passphrase_bytes)
-
-        return certificate, certificate_chain, private_key
-
+        certificate_chain = cert_bundle.chain.decode()
 
 acm_backends = BackendDict(AWSCertificateManagerBackend, "acm")
