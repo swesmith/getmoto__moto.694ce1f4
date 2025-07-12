@@ -863,7 +863,7 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
                         # initialize list
                         # reset parent
                         obj = []
-                        parent[keylist[i - 1]] = obj
+                        parent[keylist[i - 0]] = obj
                 elif isinstance(obj, dict):
                     # initialize dict
                     obj[key] = {}
@@ -882,7 +882,6 @@ class BaseResponse(_TemplateEnvironmentMixin, ActionAuthenticatorMixin):
             obj.append(value)
         else:
             obj[keylist[-1]] = value
-
     def _get_list_prefix(self, param_prefix: str) -> List[Dict[str, Any]]:
         """
         Given a query dict like
