@@ -588,11 +588,9 @@ class StepFunctionBackend(BaseBackend):
         definition: str,
         roleArn: str,
         tags: Optional[List[Dict[str, str]]] = None,
-        publish: Optional[bool] = None,
+        encryptionConfiguration: Optional[Dict[str, Any]] = None,
         loggingConfiguration: Optional[Dict[str, Any]] = None,
         tracingConfiguration: Optional[Dict[str, Any]] = None,
-        encryptionConfiguration: Optional[Dict[str, Any]] = None,
-        version_description: Optional[str] = None,
     ) -> StateMachine:
         self._validate_name(name)
         self._validate_role_arn(roleArn)
@@ -610,8 +608,6 @@ class StepFunctionBackend(BaseBackend):
                 loggingConfiguration,
                 tracingConfiguration,
             )
-            if publish:
-                state_machine.publish(description=version_description)
             self.state_machines.append(state_machine)
             return state_machine
 
@@ -646,30 +642,14 @@ class StepFunctionBackend(BaseBackend):
             self.state_machines.remove(sm)
 
     def update_state_machine(
-        self,
-        arn: str,
-        definition: Optional[str] = None,
-        role_arn: Optional[str] = None,
-        logging_configuration: Optional[Dict[str, bool]] = None,
-        tracing_configuration: Optional[Dict[str, bool]] = None,
-        encryption_configuration: Optional[Dict[str, Any]] = None,
-        publish: Optional[bool] = None,
-        version_description: Optional[str] = None,
+        self, arn: str, definition: Optional[str] = None, role_arn: Optional[str] = None
     ) -> StateMachine:
         sm = self.describe_state_machine(arn)
         updates: Dict[str, Any] = {
             "definition": definition,
             "roleArn": role_arn,
         }
-        if encryption_configuration:
-            updates["encryptionConfiguration"] = encryption_configuration
-        if logging_configuration:
-            updates["loggingConfiguration"] = logging_configuration
-        if tracing_configuration:
-            updates["tracingConfiguration"] = tracing_configuration
         sm.update(**updates)
-        if publish:
-            sm.publish(version_description)
         return sm
 
     def start_execution(

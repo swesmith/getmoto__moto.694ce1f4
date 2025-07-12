@@ -30,27 +30,13 @@ class StepFunctionResponse(BaseResponse):
         definition = self._get_param("definition")
         roleArn = self._get_param("roleArn")
         tags = self._get_param("tags")
-        publish = self._get_param("publish")
         encryptionConfiguration = self._get_param("encryptionConfiguration")
         loggingConfiguration = self._get_param("loggingConfiguration")
         tracingConfiguration = self._get_param("tracingConfiguration")
         version_description = self._get_param("versionDescription")
 
-        if version_description and not publish:
-            raise ValidationException(
-                "Version description can only be set when publish is true"
-            )
-
         state_machine = self.stepfunction_backend.create_state_machine(
-            name=name,
-            definition=definition,
-            roleArn=roleArn,
-            tags=tags,
-            publish=publish,
-            loggingConfiguration=loggingConfiguration,
-            tracingConfiguration=tracingConfiguration,
-            encryptionConfiguration=encryptionConfiguration,
-            version_description=version_description,
+            name=name, definition=definition, roleArn=roleArn, tags=tags, loggingConfiguration=loggingConfiguration, tracingConfiguration=tracingConfiguration, encryptionConfiguration=encryptionConfiguration, version_description=version_description
         )
         response = {
             "creationDate": state_machine.creation_date,
@@ -112,30 +98,14 @@ class StepFunctionResponse(BaseResponse):
         arn = self._get_param("stateMachineArn")
         definition = self._get_param("definition")
         role_arn = self._get_param("roleArn")
-        tracing_config = self._get_param("tracingConfiguration")
         encryption_config = self._get_param("encryptionConfiguration")
         logging_config = self._get_param("loggingConfiguration")
-        publish = self._get_param("publish")
         version_description = self._get_param("versionDescription")
 
-        if version_description and not publish:
-            raise ValidationException(
-                "Version description can only be set when publish is true"
-            )
-
         state_machine = self.stepfunction_backend.update_state_machine(
-            arn=arn,
-            definition=definition,
-            role_arn=role_arn,
-            tracing_configuration=tracing_config,
-            encryption_configuration=encryption_config,
-            logging_configuration=logging_config,
-            publish=publish,
-            version_description=version_description,
+            arn=arn, definition=definition, role_arn=role_arn, encryption_configuration=encryption_config, logging_configuration=logging_config, version_description=version_description
         )
         response = {"updateDate": state_machine.update_date}
-        if publish:
-            response["stateMachineVersionArn"] = state_machine.latest_version.arn  # type: ignore
         return 200, {}, json.dumps(response)
 
     def list_tags_for_resource(self) -> TYPE_RESPONSE:
