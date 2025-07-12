@@ -390,23 +390,10 @@ class Stream(CloudFormationModel):
         if len(partition_key) > 256:
             raise InvalidArgumentError("partition_key")
 
-        if explicit_hash_key:
-            if not isinstance(explicit_hash_key, str):
-                raise InvalidArgumentError("explicit_hash_key")
-
-            int_key = int(explicit_hash_key)
-
-            if int_key >= 2**128:
-                raise InvalidArgumentError("explicit_hash_key")
-
-        else:
-            int_key = int(md5_hash(partition_key.encode("utf-8")).hexdigest(), 16)
-
         for shard in self.shards.values():
             if shard.starting_hash <= int_key < shard.ending_hash:
                 return shard
         return None
-
     def put_record(
         self, partition_key: str, explicit_hash_key: str, data: str
     ) -> Tuple[str, str]:
