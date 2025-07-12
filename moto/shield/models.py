@@ -14,6 +14,7 @@ from moto.shield.exceptions import (
     InvalidResourceException,
     ResourceAlreadyExistsException,
     ResourceNotFoundException,
+    SubscriptionNotFoundError,
     ValidationException,
 )
 from moto.utilities.tagging_service import TaggingService
@@ -328,7 +329,7 @@ class ShieldBackend(BaseBackend):
 
     def describe_subscription(self) -> Subscription:
         if self.subscription is None:
-            raise ResourceNotFoundException("The subscription does not exist.")
+            raise SubscriptionNotFoundError()
         return self.subscription
 
 
