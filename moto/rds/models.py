@@ -2890,14 +2890,13 @@ class RDSBackend(BaseBackend):
         db_parameter_group_name: str,
         db_parameter_group_parameters: Iterable[Dict[str, Any]],
     ) -> DBParameterGroup:
+        db_parameter_group.update_parameters(db_parameter_group_parameters)
+
+        return db_parameter_group
         if db_parameter_group_name not in self.db_parameter_groups:
             raise DBParameterGroupNotFoundError(db_parameter_group_name)
 
         db_parameter_group = self.db_parameter_groups[db_parameter_group_name]
-        db_parameter_group.update_parameters(db_parameter_group_parameters)
-
-        return db_parameter_group
-
     def describe_db_cluster_parameters(self) -> List[Dict[str, Any]]:
         return []
 
