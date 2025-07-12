@@ -1,6 +1,4 @@
 from collections import OrderedDict
-from typing import Any, Dict, List, Optional
-
 from moto.core.common_models import CloudFormationModel
 
 from ..exceptions import (
@@ -19,14 +17,8 @@ from ..utils import (
 from .core import TaggedEC2Resource
 
 
-class LaunchTemplateVersion:
-    def __init__(
-        self,
-        template: "LaunchTemplate",
-        number: int,
-        data: Dict[str, Any],
-        description: str,
-    ):
+class LaunchTemplateVersion(object):
+    def __init__(self, template, number, data, description):
         self.template = template
         self.number = number
         self.data = data
@@ -37,101 +29,83 @@ class LaunchTemplateVersion:
         )
 
     @property
-    def image_id(self) -> str:
+    def image_id(self):
         return self.data.get("ImageId", "")
 
     @property
-    def instance_type(self) -> str:
+    def instance_type(self):
         return self.data.get("InstanceType", "")
 
     @property
-    def security_groups(self) -> List[str]:
+    def security_groups(self):
         return self.data.get("SecurityGroups", [])
 
     @property
-    def user_data(self) -> str:
+    def user_data(self):
         return self.data.get("UserData", "")
 
 
 class LaunchTemplate(TaggedEC2Resource, CloudFormationModel):
-    def __init__(
-        self,
-        backend: Any,
-        name: str,
-        template_data: Dict[str, Any],
-        version_description: str,
-        tag_spec: Dict[str, Dict[str, str]],
-    ):
+    def __init__(self, backend, name, template_data, version_description, tag_spec):
         self.ec2_backend = backend
         self.name = name
         self.id = random_launch_template_id()
         self.create_time = utc_date_and_time()
-        tag_map: Dict[str, str] = tag_spec.get("launch-template", {})
+        tag_map = tag_spec.get("launch-template", {})
         self.add_tags(tag_map)
         self.tags = self.get_tags()
 
-        self.versions: List[LaunchTemplateVersion] = []
+        self.versions = []
         self.create_version(template_data, version_description)
         self.default_version_number = 1
 
-    def create_version(
-        self, data: Dict[str, Any], description: str
-    ) -> LaunchTemplateVersion:
+    def create_version(self, data, description):
         num = len(self.versions) + 1
         version = LaunchTemplateVersion(self, num, data, description)
         self.versions.append(version)
         return version
 
-    def is_default(self, version: LaunchTemplateVersion) -> bool:
+    def is_default(self, version):
         return self.default_version == version.number  # type: ignore
 
-    def get_version(self, num: Any) -> LaunchTemplateVersion:
+    def get_version(self, num):
         if str(num).lower() == "$latest":
             return self.versions[-1]
         if str(num).lower() == "$default":
             return self.default_version()
         return self.versions[int(num) - 1]
 
-    def default_version(self) -> LaunchTemplateVersion:
+    def default_version(self):
         return self.versions[self.default_version_number - 1]
 
-    def latest_version(self) -> LaunchTemplateVersion:
+    def latest_version(self):
         return self.versions[-1]
 
     @property
-    def latest_version_number(self) -> int:
+    def latest_version_number(self):
         return self.latest_version().number
 
     @property
-    def physical_resource_id(self) -> str:
+    def physical_resource_id(self):
         return self.id
 
-    def get_filter_value(
-        self, filter_name: str, method_name: Optional[str] = None
-    ) -> Any:
+    def get_filter_value(self, filter_name):
         if filter_name == "launch-template-name":
             return self.name
         else:
             return super().get_filter_value(filter_name, "DescribeLaunchTemplates")
 
     @staticmethod
-    def cloudformation_name_type() -> str:
+    def cloudformation_name_type():
         return "LaunchTemplateName"
 
     @staticmethod
-    def cloudformation_type() -> str:
+    def cloudformation_type():
         # https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-ec2-launchtemplate.html
         return "AWS::EC2::LaunchTemplate"
 
     @classmethod
-    def create_from_cloudformation_json(  # type: ignore[misc]
-        cls,
-        resource_name: str,
-        cloudformation_json: Any,
-        account_id: str,
-        region_name: str,
-        **kwargs: Any,
-    ) -> "LaunchTemplate":
+    def create_from_cloudformation_json(cls, resource_name, cloudformation_json, account_id, region_name, **kwargs):
         from ..models import ec2_backends
 
         backend = ec2_backends[account_id][region_name]
@@ -154,14 +128,7 @@ class LaunchTemplate(TaggedEC2Resource, CloudFormationModel):
         return launch_template
 
     @classmethod
-    def update_from_cloudformation_json(  # type: ignore[misc]
-        cls,
-        original_resource: Any,
-        new_resource_name: str,
-        cloudformation_json: Any,
-        account_id: str,
-        region_name: str,
-    ) -> "LaunchTemplate":
+    def update_from_cloudformation_json(cls, original_resource, new_resource_name, cloudformation_json, account_id, region_name):
         from ..models import ec2_backends
 
         backend = ec2_backends[account_id][region_name]
@@ -179,23 +146,23 @@ class LaunchTemplate(TaggedEC2Resource, CloudFormationModel):
 
     def delete(
         self,
-        account_id: str,
-        region_name: str,
-    ) -> None:
+        account_id,
+        region_name,
+    ):
         from ..models import ec2_backends
 
         backend = ec2_backends[account_id][region_name]
         backend.delete_launch_template(self.name, None)
 
     @classmethod
-    def has_cfn_attr(cls, attr: str) -> bool:
+    def has_cfn_attr(cls, attr):
         return attr in [
             "DefaultVersionNumber",
             "LaunchTemplateId",
             "LatestVersionNumber",
         ]
 
-    def get_cfn_attribute(self, attribute_name: str) -> str:
+    def get_cfn_attribute(self, attribute_name):
         from moto.cloudformation.exceptions import UnformattedGetAttTemplateException
 
         if attribute_name == "DefaultVersionNumber":
@@ -208,18 +175,12 @@ class LaunchTemplate(TaggedEC2Resource, CloudFormationModel):
 
 
 class LaunchTemplateBackend:
-    def __init__(self) -> None:
-        self.launch_template_name_to_ids: Dict[str, str] = {}
-        self.launch_templates: Dict[str, LaunchTemplate] = OrderedDict()
-        self.launch_template_insert_order: List[str] = []
+    def __init__(self):
+        self.launch_template_name_to_ids = {}
+        self.launch_templates = OrderedDict()
+        self.launch_template_insert_order = []
 
-    def create_launch_template(
-        self,
-        name: str,
-        description: str,
-        template_data: Dict[str, Any],
-        tag_spec: Dict[str, Any],
-    ) -> LaunchTemplate:
+    def create_launch_template(self, name, description, template_data, tag_spec):
         if name in self.launch_template_name_to_ids:
             raise InvalidLaunchTemplateNameAlreadyExistsError()
         template = LaunchTemplate(self, name, template_data, description, tag_spec)
@@ -236,7 +197,7 @@ class LaunchTemplateBackend:
             raise InvalidLaunchTemplateNameNotFoundWithNameError(name)
         return self.get_launch_template(self.launch_template_name_to_ids[name])
 
-    def delete_launch_template(self, name: str, tid: Optional[str]) -> LaunchTemplate:
+    def delete_launch_template(self, name, tid):
         if name:
             tid = self.launch_template_name_to_ids.get(name)
         if tid is None:
@@ -247,12 +208,7 @@ class LaunchTemplateBackend:
         self.launch_template_name_to_ids.pop(template.name, None)
         return template
 
-    def describe_launch_templates(
-        self,
-        template_names: Optional[List[str]] = None,
-        template_ids: Optional[List[str]] = None,
-        filters: Any = None,
-    ) -> List[LaunchTemplate]:
+    def describe_launch_templates(self, template_names=None, template_ids=None, filters=None):
         if template_names and not template_ids:
             template_ids = []
             for name in template_names:

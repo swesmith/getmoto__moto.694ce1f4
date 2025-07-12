@@ -44,7 +44,7 @@ class DependencyViolationError(EC2ClientError):
 
 
 class MissingParameterError(EC2ClientError):
-    def __init__(self, parameter: str):
+    def __init__(self, parameter):
         super().__init__(
             "MissingParameter",
             f"The request must contain the parameter {parameter}",
@@ -78,21 +78,21 @@ class MalformedDHCPOptionsIdError(EC2ClientError):
 
 
 class InvalidKeyPairNameError(EC2ClientError):
-    def __init__(self, key: Iterable[str]):
+    def __init__(self, key):
         super().__init__(
             "InvalidKeyPair.NotFound", f"The keypair '{key}' does not exist."
         )
 
 
 class InvalidKeyPairDuplicateError(EC2ClientError):
-    def __init__(self, key: str):
+    def __init__(self, key):
         super().__init__(
             "InvalidKeyPair.Duplicate", f"The keypair '{key}' already exists."
         )
 
 
 class InvalidKeyPairFormatError(EC2ClientError):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(
             "InvalidKeyPair.Format", "Key is not in valid OpenSSH public key format"
         )
@@ -707,7 +707,7 @@ class OperationNotPermitted5(EC2ClientError):
 
 
 class InvalidLaunchTemplateNameAlreadyExistsError(EC2ClientError):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(
             "InvalidLaunchTemplateName.AlreadyExistsException",
             "Launch template name already in use.",
@@ -715,7 +715,7 @@ class InvalidLaunchTemplateNameAlreadyExistsError(EC2ClientError):
 
 
 class InvalidLaunchTemplateNameNotFoundError(EC2ClientError):
-    def __init__(self) -> None:
+    def __init__(self):
         super().__init__(
             "InvalidLaunchTemplateName.NotFoundException",
             "At least one of the launch templates specified in the request does not exist.",
@@ -723,7 +723,7 @@ class InvalidLaunchTemplateNameNotFoundError(EC2ClientError):
 
 
 class InvalidLaunchTemplateNameNotFoundWithNameError(EC2ClientError):
-    def __init__(self, name: str):
+    def __init__(self, name):
         super().__init__(
             "InvalidLaunchTemplateName.NotFoundException",
             f"The specified launch template, with template name {name}, does not exist",

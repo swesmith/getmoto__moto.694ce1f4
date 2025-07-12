@@ -81,7 +81,6 @@ EC2_RESOURCE_TO_PREFIX = {
     "key-pair": "key",
 }
 
-
 EC2_PREFIX_TO_RESOURCE = dict((v, k) for (k, v) in EC2_RESOURCE_TO_PREFIX.items())
 HEX_CHARS = list(str(x) for x in range(10)) + ["a", "b", "c", "d", "e", "f"]
 
@@ -172,7 +171,7 @@ def random_volume_id() -> str:
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["volume"])
 
 
-def random_key_pair_id() -> str:
+def random_key_pair_id():
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["key-pair"])
 
 
@@ -240,12 +239,12 @@ def random_transit_gateway_attachment_id() -> str:
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["transit-gateway-attachment"])
 
 
-def random_managed_prefix_list_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["managed-prefix-list"])
+def random_managed_prefix_list_id():
+    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["managed-prefix-list"], size=8)
 
 
-def random_launch_template_id() -> str:
-    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["launch-template"])
+def random_launch_template_id():
+    return random_id(prefix=EC2_RESOURCE_TO_PREFIX["launch-template"], size=17)
 
 
 def random_launch_template_name() -> str:
@@ -410,7 +409,7 @@ def tag_filter_matches(obj: Any, filter_name: str, filter_values: List[str]) -> 
         key = filter_name[4:]
         tag_values = get_obj_tag_values(obj, key=key)
     else:
-        tag_values = [get_obj_tag(obj, filter_name) or ""]  # type: ignore[assignment]
+        tag_values = [get_obj_tag(obj, filter_name) or ""]
 
     for tag_value in tag_values:
         if any(regex.match(tag_value) for regex in regex_filters):
@@ -576,11 +575,13 @@ def simple_aws_filter_to_re(filter_string: str) -> str:
     return tmp_filter
 
 
-def random_ed25519_key_pair() -> Dict[str, str]:
-    private_key = Ed25519PrivateKey.generate()
+def random_key_pair():
+    private_key = rsa.generate_private_key(
+        public_exponent=65537, key_size=2048, backend=default_backend()
+    )
     private_key_material = private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.OpenSSH,
+        format=serialization.PrivateFormat.TraditionalOpenSSL,
         encryption_algorithm=serialization.NoEncryption(),
     )
     public_key = private_key.public_key()
@@ -588,7 +589,7 @@ def random_ed25519_key_pair() -> Dict[str, str]:
         encoding=serialization.Encoding.OpenSSH,
         format=serialization.PublicFormat.OpenSSH,
     )
-    hash_constructor = select_hash_algorithm(public_key)
+    hash_constructor = select_hash_algorithm(public_key, is_imported=False)
     fingerprint = public_key_fingerprint(public_key, hash_constructor)
 
     return {
@@ -639,7 +640,6 @@ def get_prefix(resource_id: str) -> str:
         if uuid4hex.match(resource_id) is not None:
             resource_id_prefix = EC2_RESOURCE_TO_PREFIX["reserved-instance"]
         else:
-            # We should probably raise an error here, to make it more obvious this is not yet supported
             return None  # type: ignore[return-value]
     return resource_id_prefix
 
@@ -800,12 +800,12 @@ def filter_iam_instance_profile_associations(
         filter_passed = True
         if filter_dict.get("instance-id"):
             if (
-                iam_instance_association.instance.id  # type: ignore[attr-defined]
+                iam_instance_association.instance.id
                 not in filter_dict.get("instance-id").values()
             ):
                 filter_passed = False
         if filter_dict.get("state"):
-            if iam_instance_association.state not in filter_dict.get("state").values():  # type: ignore[attr-defined]
+            if iam_instance_association.state not in filter_dict.get("state").values():
                 filter_passed = False
         if filter_passed:
             result.append(iam_instance_association)
@@ -842,9 +842,7 @@ def filter_iam_instance_profiles(
     return instance_profile
 
 
-def describe_tag_filter(
-    filters: Any, instances: List[FILTER_TYPE]
-) -> List[FILTER_TYPE]:
+def describe_tag_filter(filters, instances):
     result = instances.copy()
     for instance in instances:
         for key in filters:
@@ -853,14 +851,10 @@ def describe_tag_filter(
                 if match:
                     tag_key_name = match.group(1)
                     need_delete = True
-                    for tag in instance.get_tags():  # type: ignore[attr-defined]
-                        if tag.get("key") == tag_key_name and tag.get(
-                            "value"
-                        ) in filters.get(key):
+                    for tag in instance.get_tags():
+                        if tag.get("key") == tag_key_name and tag.get("value") in filters.get(key):
                             need_delete = False
-                        elif tag.get("key") == tag_key_name and tag.get(
-                            "value"
-                        ) not in filters.get(key):
+                        elif tag.get("key") == tag_key_name and tag.get("value") not in filters.get(key):
                             need_delete = True
                     if need_delete:
                         result.remove(instance)

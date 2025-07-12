@@ -14,8 +14,11 @@ class KeyPairs(EC2BaseResponse):
         name = self._get_param("KeyName")
         self.error_on_dryrun()
 
-        self.ec2_backend.delete_key_pair(name)
-        return self.response_template(DELETE_KEY_PAIR_RESPONSE).render()
+        if self.is_not_dryrun("DeleteKeyPair"):
+            success = str(self.ec2_backend.delete_key_pair(name)).lower()
+            return self.response_template(DELETE_KEY_PAIR_RESPONSE).render(
+                success=success
+            )
 
     def describe_key_pairs(self) -> str:
         names = self._get_multi_param("KeyName")
@@ -79,7 +82,7 @@ CREATE_KEY_PAIR_RESPONSE = """<CreateKeyPairResponse xmlns="http://ec2.amazonaws
 
 DELETE_KEY_PAIR_RESPONSE = """<DeleteKeyPairResponse xmlns="http://ec2.amazonaws.com/doc/2013-10-15/">
   <requestId>59dbff89-35bd-4eac-99ed-be587EXAMPLE</requestId>
-  <return>true</return>
+  <return>{{ success }}</return>
 </DeleteKeyPairResponse>"""
 
 IMPORT_KEYPAIR_RESPONSE = """<?xml version="1.0" encoding="UTF-8"?>

@@ -1,5 +1,3 @@
-from typing import Any, Dict, List, Optional
-
 from moto.utilities.utils import filter_resources, get_partition
 
 from ..utils import describe_tag_filter, random_managed_prefix_list_id
@@ -9,14 +7,14 @@ from .core import TaggedEC2Resource
 class ManagedPrefixList(TaggedEC2Resource):
     def __init__(
         self,
-        backend: Any,
-        region: str,
-        address_family: Optional[str] = None,
-        entry: Optional[List[Dict[str, str]]] = None,
-        max_entries: Optional[str] = None,
-        prefix_list_name: Optional[str] = None,
-        tags: Optional[Dict[str, str]] = None,
-        owner_id: Optional[str] = None,
+        backend,
+        address_family=None,
+        entry=None,
+        max_entries=None,
+        prefix_list_name=None,
+        region=None,
+        tags=None,
+        owner_id=None,
     ):
         self.ec2_backend = backend
         self.address_family = address_family
@@ -26,36 +24,34 @@ class ManagedPrefixList(TaggedEC2Resource):
         self.state = "create-complete"
         self.state_message = "create complete"
         self.add_tags(tags or {})
-        self.version: Optional[int] = 1
+        self.version = 1
         self.entries = {self.version: entry} if entry else {}
         self.resource_owner_id = owner_id if owner_id else None
         self.prefix_list_arn = self.arn(region, self.owner_id)
         self.delete_counter = 1
 
-    def arn(self, region: str, owner_id: str) -> str:
-        return (
-            f"arn:{get_partition(region)}:ec2:{region}:{owner_id}:prefix-list/{self.id}"
-        )
+    def arn(self, region, owner_id):
+        return f"arn:{get_partition(region)}:ec2:{region}:{owner_id}:prefix-list/{self.id}"
 
     @property
-    def owner_id(self) -> str:
+    def owner_id(self):
         return self.resource_owner_id or self.ec2_backend.account_id
 
 
 class ManagedPrefixListBackend:
-    def __init__(self) -> None:
-        self.managed_prefix_lists: Dict[str, ManagedPrefixList] = {}
+    def __init__(self):
+        self.managed_prefix_lists = {}
         self.create_default_pls()
 
     def create_managed_prefix_list(
         self,
-        address_family: Optional[str] = None,
-        entry: Optional[List[Dict[str, str]]] = None,
-        max_entries: Optional[str] = None,
-        prefix_list_name: Optional[str] = None,
-        tags: Optional[Dict[str, str]] = None,
-        owner_id: Optional[str] = None,
-    ) -> ManagedPrefixList:
+        address_family=None,
+        entry=None,
+        max_entries=None,
+        prefix_list_name=None,
+        tags=None,
+        owner_id=None,
+    ):
         managed_prefix_list = ManagedPrefixList(
             self,
             address_family=address_family,
@@ -69,10 +65,8 @@ class ManagedPrefixListBackend:
         self.managed_prefix_lists[managed_prefix_list.id] = managed_prefix_list
         return managed_prefix_list
 
-    def describe_managed_prefix_lists(
-        self, prefix_list_ids: Optional[List[str]] = None, filters: Any = None
-    ) -> List[ManagedPrefixList]:
-        managed_prefix_lists = list(self.managed_prefix_lists.values())
+    def describe_managed_prefix_lists(self, prefix_list_ids=None, filters=None):
+        managed_prefix_lists = list(self.managed_prefix_lists.copy().values())
         attr_pairs = (
             ("owner-id", "owner_id"),
             ("prefix-list-id", "id"),
@@ -99,32 +93,29 @@ class ManagedPrefixListBackend:
                 item.delete_counter -= 1
         return result
 
-    def get_managed_prefix_list_entries(
-        self, prefix_list_id: str
-    ) -> Optional[ManagedPrefixList]:
-        return self.managed_prefix_lists.get(prefix_list_id)
+    def get_managed_prefix_list_entries(self, prefix_list_id=None):
+        managed_prefix_list = self.managed_prefix_lists.get(prefix_list_id)
+        return managed_prefix_list
 
-    def delete_managed_prefix_list(self, prefix_list_id: str) -> ManagedPrefixList:
-        managed_prefix_list: ManagedPrefixList = self.managed_prefix_lists.get(
-            prefix_list_id
-        )  # type: ignore
+    def delete_managed_prefix_list(self, prefix_list_id):
+        managed_prefix_list = self.managed_prefix_lists.get(prefix_list_id)
         managed_prefix_list.state = "delete-complete"
         return managed_prefix_list
 
     def modify_managed_prefix_list(
         self,
-        add_entry: List[Dict[str, str]],
-        remove_entry: List[Dict[str, str]],
-        prefix_list_id: Optional[str] = None,
-        current_version: Optional[str] = None,
-        prefix_list_name: Optional[str] = None,
-    ) -> ManagedPrefixList:
-        managed_pl: ManagedPrefixList = self.managed_prefix_lists.get(prefix_list_id)  # type: ignore
+        add_entry=None,
+        prefix_list_id=None,
+        current_version=None,
+        prefix_list_name=None,
+        remove_entry=None,
+    ):
+        managed_pl = self.managed_prefix_lists.get(prefix_list_id)
         managed_pl.prefix_list_name = prefix_list_name
         if remove_entry or add_entry:
-            latest_version = managed_pl.entries.get(managed_pl.version)  # type: ignore[arg-type]
+            latest_version = managed_pl.entries.get(managed_pl.version)
             entries = (
-                managed_pl.entries.get(current_version, latest_version).copy()  # type: ignore
+                managed_pl.entries.get(current_version, latest_version).copy()
                 if managed_pl.entries
                 else []
             )
@@ -135,7 +126,7 @@ class ManagedPrefixListBackend:
             for item in add_entry:
                 if item not in entries.copy():
                     entries.append(item)
-            managed_pl.version += 1  # type: ignore[operator]
+            managed_pl.version += 1
             managed_pl.entries[managed_pl.version] = entries
         managed_pl.state = "modify-complete"
         return managed_pl
@@ -153,12 +144,12 @@ class ManagedPrefixListBackend:
         managed_prefix_list.max_entries = None
         self.managed_prefix_lists[managed_prefix_list.id] = managed_prefix_list
 
-    def create_default_pls(self) -> None:
+    def create_default_pls(self):
         # See https://docs.aws.amazon.com/vpc/latest/userguide/working-with-aws-managed-prefix-lists.html
 
         # S3
         self._create_aws_managed_prefix_list(
-            name=f"com.amazonaws.{self.region_name}.s3",  # type: ignore[attr-defined]
+            name=f"com.amazonaws.{self.region_name}.s3",
             address_family="IPv4",
             entries=[
                 {"Cidr": "52.216.0.0/15", "Description": "default"},
@@ -169,7 +160,7 @@ class ManagedPrefixListBackend:
 
         # DynamoDB
         self._create_aws_managed_prefix_list(
-            name=f"com.amazonaws.{self.region_name}.dynamodb",  # type: ignore[attr-defined]
+            name=f"com.amazonaws.{self.region_name}.dynamodb",
             address_family="IPv4",
             entries=[
                 {"Cidr": "3.218.182.0/24", "Description": "default"},
@@ -206,14 +197,14 @@ class ManagedPrefixListBackend:
 
         # VPC Lattice
         self._create_aws_managed_prefix_list(
-            name=f"com.amazonaws.{self.region_name}.vpc-lattice",  # type: ignore[attr-defined]
+            name=f"com.amazonaws.{self.region_name}.vpc-lattice",
             address_family="IPv4",
             entries=[{"Cidr": "169.254.171.0/24", "Description": "default"}],
         )
 
         # VPC Lattice ipv6
         self._create_aws_managed_prefix_list(
-            name=f"com.amazonaws.{self.region_name}.ipv6.vpc-lattice",  # type: ignore[attr-defined]
+            name=f"com.amazonaws.{self.region_name}.ipv6.vpc-lattice",
             address_family="IPv6",
             entries=[{"Cidr": "fd00:ec2:80::/64", "Description": "default"}],
         )
