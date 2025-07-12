@@ -367,6 +367,8 @@ class SQSResponse(BaseResponse):
         return template.render(message=message, message_attributes=message_attributes)
 
     def normalize_json_msg_attributes(self, message_attributes: Dict[str, Any]) -> None:
+
+        validate_message_attributes(message_attributes)
         for key, value in (message_attributes or {}).items():
             if "BinaryValue" in value:
                 message_attributes[key]["binary_value"] = value.pop("BinaryValue")
@@ -374,9 +376,6 @@ class SQSResponse(BaseResponse):
                 message_attributes[key]["string_value"] = value.pop("StringValue")
             if "DataType" in value:
                 message_attributes[key]["data_type"] = value.pop("DataType")
-
-        validate_message_attributes(message_attributes)
-
     @jsonify_error
     def send_message_batch(self) -> str:
         """
