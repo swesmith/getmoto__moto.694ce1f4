@@ -169,7 +169,7 @@ class ElastiCacheResponse(BaseResponse):
         max_records = self._get_int_param("MaxRecords")
         marker = self._get_param("Marker")
 
-        cache_clusters, marker = self.elasticache_backend.describe_cache_clusters(
+        marker, cache_clusters = self.elasticache_backend.describe_cache_clusters(
             cache_cluster_id=cache_cluster_id,
             marker=marker,
             max_records=max_records,
@@ -390,7 +390,7 @@ DESCRIBE_CACHE_CLUSTERS_TEMPLATE = """<DescribeCacheClustersResponse xmlns="http
     <RequestId>1549581b-12b7-11e3-895e-1334aEXAMPLE</RequestId>
   </ResponseMetadata>
   <DescribeCacheClustersResult>
-    {% if marker %}<Marker>{{ marker }}</Marker>{% endif %}
+    <Marker>{{ marker }}</Marker>
     <CacheClusters>
 {% for cache_cluster in cache_clusters %}
       <member>
