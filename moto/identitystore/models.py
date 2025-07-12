@@ -88,12 +88,6 @@ class IdentityStoreBackend(BaseBackend):
             "limit_default": 100,
             "unique_attribute": "MembershipId",
         },
-        "list_groups": {
-            "input_token": "next_token",
-            "limit_key": "max_results",
-            "limit_default": 100,
-            "unique_attribute": "GroupId",
-        },
         "list_users": {
             "input_token": "next_token",
             "limit_key": "max_results",
@@ -259,10 +253,8 @@ class IdentityStoreBackend(BaseBackend):
 
         return membership_id, identity_store_id
 
-    @paginate(pagination_model=PAGINATION_MODEL)  # type: ignore
-    def list_group_memberships(  # type: ignore[misc]
-        self, identity_store_id: str, group_id: str
-    ) -> List[Any]:
+    @paginate(pagination_model=PAGINATION_MODEL)  # type: ignore[misc]
+    def list_group_memberships(self, identity_store_id: str, group_id: str) -> List[Any]:
         identity_store = self.__get_identity_store(identity_store_id)
 
         return [
@@ -272,7 +264,7 @@ class IdentityStoreBackend(BaseBackend):
         ]
 
     @paginate(pagination_model=PAGINATION_MODEL)  # type: ignore[misc]
-    def list_group_memberships_for_member(  # type: ignore[misc]
+    def list_group_memberships_for_member(
         self, identity_store_id: str, member_id: Dict[str, str]
     ) -> List[Any]:
         identity_store = self.__get_identity_store(identity_store_id)
@@ -284,27 +276,7 @@ class IdentityStoreBackend(BaseBackend):
             if m["MemberId"]["UserId"] == user_id
         ]
 
-    @paginate(pagination_model=PAGINATION_MODEL)
-    def list_groups(
-        self, identity_store_id: str, filters: List[Dict[str, str]]
-    ) -> List[Group]:
-        identity_store = self.__get_identity_store(identity_store_id)
-
-        if filters:
-            if filters[0].get("AttributePath") == "DisplayName":
-                displayname = filters[0].get("AttributeValue")
-                return [
-                    m
-                    for m in identity_store.groups.values()
-                    if m.DisplayName == displayname
-                ]
-
-        return [m for m in identity_store.groups.values()]
-
-    @paginate(pagination_model=PAGINATION_MODEL)
-    def list_users(
-        self, identity_store_id: str, filters: List[Dict[str, str]]
-    ) -> List[Dict[str, str]]:
+    def list_users(self, identity_store_id: str, filters: List[Dict[str, str]]) -> List[Dict[str, str]]:
         identity_store = self.__get_identity_store(identity_store_id)
 
         users = []
