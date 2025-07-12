@@ -262,24 +262,9 @@ class BaseIAMPolicyValidator:
 
         return condition_key
 
-    @staticmethod
-    def _validate_sid_syntax(statement: Dict[str, Any]) -> None:  # type: ignore[misc]
-        if "Sid" in statement:
-            assert isinstance(statement["Sid"], str)
-
     def _validate_id_syntax(self) -> None:
         if "Id" in self._policy_json:
             assert isinstance(self._policy_json["Id"], str)
-
-    def _validate_resource_exist(self) -> None:
-        for statement in self._statements:
-            assert "Resource" in statement or "NotResource" in statement
-            if "Resource" in statement and isinstance(statement["Resource"], list):
-                assert statement["Resource"]
-            elif "NotResource" in statement and isinstance(
-                statement["NotResource"], list
-            ):
-                assert statement["NotResource"]
 
     def _validate_action_like_exist(self) -> None:
         for statement in self._statements:
@@ -299,11 +284,10 @@ class BaseIAMPolicyValidator:
         for statement in self._statements:
             if key in statement:
                 if isinstance(statement[key], str):
-                    self._validate_action_prefix(statement[key])
-                else:
                     for action in statement[key]:
                         self._validate_action_prefix(action)
-
+                else:
+                    self._validate_action_prefix(statement[key])
     @staticmethod
     def _validate_action_prefix(action: str) -> None:
         action_parts = action.split(":")
@@ -322,22 +306,6 @@ class BaseIAMPolicyValidator:
 
     def _validate_resources_for_formats(self) -> None:
         self._validate_resource_like_for_formats("Resource")
-
-    def _validate_not_resources_for_formats(self) -> None:
-        self._validate_resource_like_for_formats("NotResource")
-
-    def _validate_resource_like_for_formats(self, key: str) -> None:
-        for statement in self._statements:
-            if key in statement:
-                if isinstance(statement[key], str):
-                    self._validate_resource_format(statement[key])
-                else:
-                    for resource in sorted(statement[key], reverse=True):
-                        self._validate_resource_format(resource)
-                if self._resource_error == "":
-                    IAMPolicyDocumentValidator._legacy_parse_resource_like(
-                        statement, key
-                    )
 
     def _validate_resource_format(self, resource: str) -> None:
         if resource != "*":
@@ -540,7 +508,6 @@ class BaseIAMPolicyValidator:
             if seconds_with_decimal_fraction_partition[1] == ".":
                 decimal_seconds = seconds_with_decimal_fraction_partition[2]
                 assert 0 <= int(decimal_seconds) <= 999999999
-
 
 class IAMPolicyDocumentValidator(BaseIAMPolicyValidator):
     def __init__(self, policy_document: str):
