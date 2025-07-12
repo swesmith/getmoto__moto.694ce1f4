@@ -131,9 +131,9 @@ class CustomOriginConfig:
     def __init__(self, config: Dict[str, Any]):
         self.http_port = config.get("HTTPPort")
         self.https_port = config.get("HTTPSPort")
-        self.keep_alive = config.get("OriginKeepaliveTimeout") or 5
+        self.keep_alive = config.get("OriginKeepaliveTimeout")
         self.protocol_policy = config.get("OriginProtocolPolicy")
-        self.read_timeout = config.get("OriginReadTimeout") or 30
+        self.read_timeout = config.get("OriginReadTimeout")
         protocols = config.get("OriginSslProtocols", {}).get("Items") or {}
         self.ssl_protocols = protocols.get("SslProtocol") or []
         if isinstance(self.ssl_protocols, str):
