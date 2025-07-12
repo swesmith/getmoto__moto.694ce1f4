@@ -1705,7 +1705,6 @@ class S3Response(BaseResponse):
 
     def put_object(self) -> TYPE_RESPONSE:
         key_name = self.parse_key_name()
-        response_headers = self._get_cors_headers_other()
 
         storage_class = self.headers.get("x-amz-storage-class", "STANDARD")
         encryption = self.headers.get("x-amz-server-side-encryption")
@@ -1724,9 +1723,6 @@ class S3Response(BaseResponse):
             raise PreconditionFailed("If-None-Match")
 
         checksum_algorithm, checksum_value = self._get_checksum(response_headers)
-
-        bucket = self.backend.get_bucket(self.bucket_name)
-        lock_enabled = bucket.object_lock_enabled
 
         legal_hold, lock_mode, lock_until = self._get_lock_details(bucket, lock_enabled)
 
@@ -1748,13 +1744,9 @@ class S3Response(BaseResponse):
             lock_until=lock_until,
             checksum_value=checksum_value,
         )
-        metadata = metadata_from_headers(self.headers)
         metadata.update(metadata_from_headers(self.querystring))
         new_key.set_metadata(metadata)
         new_key.set_acl(acl)
-        new_key.website_redirect_location = self.headers.get(
-            "x-amz-website-redirect-location"
-        )
         if checksum_algorithm:
             new_key.checksum_algorithm = checksum_algorithm
         self.backend.put_object_tagging(new_key, tagging)
@@ -1762,7 +1754,6 @@ class S3Response(BaseResponse):
         # Remove content-length - the response body is empty for this request
         response_headers.pop("content-length", None)
         return 200, response_headers, ""
-
     def _get_checksum(
         self, response_headers: Dict[str, Any]
     ) -> Tuple[str, Optional[str]]:
