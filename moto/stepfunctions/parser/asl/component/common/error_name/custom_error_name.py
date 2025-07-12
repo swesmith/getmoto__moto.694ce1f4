@@ -13,9 +13,7 @@ class CustomErrorName(ErrorName):
     """
 
     def __init__(self, error_name: Optional[str]):
-        if error_name is not None and error_name.startswith(
-            ILLEGAL_CUSTOM_ERROR_PREFIX
-        ):
+        if error_name.startswith(CustomErrorName._ILLEGAL_PREFIX):
             raise ValueError(
                 f"Custom Error Names MUST NOT begin with the prefix 'States.', got '{error_name}'."
             )
