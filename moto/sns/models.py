@@ -829,7 +829,7 @@ class SNSBackend(BaseBackend):
         try:
             del self.platform_endpoints[arn]
         except KeyError:
-            pass  # idempotent operation
+            raise SNSNotFoundError(f"Endpoint with arn {arn} not found")
 
     def get_subscription_attributes(self, arn: str) -> Dict[str, Any]:
         subscription = self.subscriptions.get(arn)
