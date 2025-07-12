@@ -782,8 +782,6 @@ class FakeAutoScalingGroup(CloudFormationModel):
         elif self.desired_capacity > curr_instance_count:  # type: ignore[operator]
             # Need more instances
             count_needed = int(self.desired_capacity) - int(curr_instance_count)  # type: ignore[arg-type]
-
-            propagated_tags = self.get_propagated_tags()
             self.replace_autoscaling_group_instances(count_needed, propagated_tags)
         else:
             # Need to remove some instances
@@ -794,9 +792,6 @@ class FakeAutoScalingGroup(CloudFormationModel):
                 if not state.protected_from_scale_in
             ][:count_to_remove]
             if instances_to_remove:  # just in case not instances to remove
-                instance_ids_to_remove = [
-                    instance.instance.id for instance in instances_to_remove
-                ]
                 self.autoscaling_backend.ec2_backend.terminate_instances(
                     instance_ids_to_remove
                 )
@@ -806,7 +801,6 @@ class FakeAutoScalingGroup(CloudFormationModel):
         if self.name in self.autoscaling_backend.autoscaling_groups:
             self.autoscaling_backend.update_attached_elbs(self.name)
             self.autoscaling_backend.update_attached_target_groups(self.name)
-
     def get_propagated_tags(self) -> Dict[str, str]:
         propagated_tags = {}
         for tag in self.tags:
