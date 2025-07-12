@@ -59,56 +59,6 @@ class ResourceShare(BaseModel):
     def organizations_backend(self) -> OrganizationsBackend:
         return organizations_backends[self.account_id][self.partition]
 
-    def add_principals(self, principals: List[str]) -> None:
-        for principal in principals:
-            match = re.search(
-                r"^arn:aws:organizations::\d{12}:organization/(o-\w+)$", principal
-            )
-            if match:
-                organization = self.organizations_backend.describe_organization()
-                if principal == organization["Organization"]["Arn"]:
-                    continue
-                else:
-                    raise UnknownResourceException(
-                        f"Organization {match.group(1)} could not be found."
-                    )
-
-            match = re.search(
-                r"^arn:aws:organizations::\d{12}:ou/(o-\w+)/(ou-[\w-]+)$", principal
-            )
-            if match:
-                roots = self.organizations_backend.list_roots()
-                root_id = next(
-                    (
-                        root["Id"]
-                        for root in roots["Roots"]
-                        if root["Name"] == "Root" and match.group(1) in root["Arn"]
-                    ),
-                    None,
-                )
-
-                if root_id:
-                    (
-                        ous,
-                        _,
-                    ) = self.organizations_backend.list_organizational_units_for_parent(
-                        parent_id=root_id
-                    )
-                    if any(principal == ou.arn for ou in ous):
-                        continue
-
-                raise UnknownResourceException(
-                    f"OrganizationalUnit {match.group(2)} in unknown organization could not be found."
-                )
-
-            if not re.match(r"^\d{12}$", principal):
-                raise InvalidParameterException(
-                    f"Principal ID {principal} is malformed. Verify the ID and try again."
-                )
-
-        for principal in principals:
-            self.principals.append(principal)
-
     def add_resources(self, resource_arns: List[str]) -> None:
         for resource in resource_arns:
             match = re.search(
@@ -149,7 +99,6 @@ class ResourceShare(BaseModel):
         )
         self.last_updated_time = utcnow()
         self.name = kwargs.get("name", self.name)
-
 
 class ResourceAccessManagerBackend(BaseBackend):
     def __init__(self, region_name: str, account_id: str):
