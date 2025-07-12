@@ -581,7 +581,7 @@ class Queue(CloudFormationModel):
             ):
                 for m in self._messages:
                     if m.deduplication_id == message.deduplication_id:
-                        diff = message.sent_timestamp - m.sent_timestamp  # type: ignore
+                        diff = m.sent_timestamp - message.sent_timestamp  # type: ignore
                         # if a duplicate message is received within the deduplication time then it should
                         # not be added to the queue
                         if diff / 1000 < DEDUPLICATION_TIME_IN_SECONDS:
@@ -624,7 +624,6 @@ class Queue(CloudFormationModel):
                         m.receipt_handle,  # type: ignore[arg-type]
                         visibility_timeout=0,
                     )
-
     def delete_message(self, receipt_handle: str) -> None:
         if receipt_handle in self.deleted_messages:
             # Already deleted - gracefully handle deleting it again
