@@ -318,14 +318,13 @@ class ElastiCacheBackend(BaseBackend):
             max_records = 100
         if cache_cluster_id:
             if cache_cluster_id in self.cache_clusters:
+                raise CacheClusterNotFound(cache_cluster_id)
+            else:
                 cache_cluster = self.cache_clusters[cache_cluster_id]
                 return list([cache_cluster])
-            else:
-                raise CacheClusterNotFound(cache_cluster_id)
         cache_clusters = list(self.cache_clusters.values())[:max_records]
 
         return cache_clusters
-
     def delete_cache_cluster(self, cache_cluster_id: str) -> CacheCluster:
         if cache_cluster_id:
             if cache_cluster_id in self.cache_clusters:
