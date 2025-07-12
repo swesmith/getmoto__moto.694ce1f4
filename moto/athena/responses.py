@@ -104,8 +104,7 @@ class AthenaResponse(BaseResponse):
         return json.dumps(result.to_dict())
 
     def list_query_executions(self) -> str:
-        workgroup = self._get_param("WorkGroup")
-        executions = self.athena_backend.list_query_executions(workgroup)
+        executions = self.athena_backend.list_query_executions()
         return json.dumps({"QueryExecutionIds": [i for i in executions.keys()]})
 
     def stop_query_execution(self) -> str:
