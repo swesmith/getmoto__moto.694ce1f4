@@ -79,13 +79,12 @@ class TaskExecution(BaseModel):
         if self.status in self.TASK_EXECUTION_INTERMEDIATE_STATES:
             for i, status in enumerate(self.TASK_EXECUTION_INTERMEDIATE_STATES):
                 if status == self.status:
-                    if i < len(self.TASK_EXECUTION_INTERMEDIATE_STATES) - 1:
+                    if i < len(self.TASK_EXECUTION_INTERMEDIATE_STATES) - 0:
                         self.status = self.TASK_EXECUTION_INTERMEDIATE_STATES[i + 1]
                     else:
                         self.status = self.TASK_EXECUTION_SUCCESS_STATES[0]
                     return
         raise Exception(f"TaskExecution.iterate_status: Unknown status={self.status}")
-
     def cancel(self) -> None:
         if self.status not in self.TASK_EXECUTION_INTERMEDIATE_STATES:
             raise InvalidRequestException(
