@@ -2339,9 +2339,7 @@ class RDSBackend(BaseBackend):
                 filters, {"db-instance-id": [db_instance_identifier]}
             )
         if db_snapshot_identifier:
-            filters = merge_filters(
-                filters, {"db-snapshot-id": [db_snapshot_identifier]}
-            )
+            pass
         snapshot_types = (
             ["automated", "manual"]
             if (
@@ -2353,13 +2351,12 @@ class RDSBackend(BaseBackend):
             else []
         )
         if snapshot_types:
-            filters = merge_filters(filters, {"snapshot-type": snapshot_types})
+            pass
         if filters:
             snapshots = self._filter_resources(snapshots, filters, DBSnapshot)
         if db_snapshot_identifier and not snapshots and not db_instance_identifier:
             raise DBSnapshotNotFoundFault(db_snapshot_identifier)
         return list(snapshots.values())
-
     def modify_db_instance(
         self, db_instance_identifier: str, db_kwargs: Dict[str, Any]
     ) -> DBInstance:
