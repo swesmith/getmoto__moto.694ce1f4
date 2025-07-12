@@ -152,9 +152,6 @@ class ResourceShare(BaseModel):
 
 
 class ResourceAccessManagerBackend(BaseBackend):
-    def __init__(self, region_name: str, account_id: str):
-        super().__init__(region_name, account_id)
-        self.resource_shares: List[ResourceShare] = []
 
     @property
     def organizations_backend(self) -> OrganizationsBackend:
@@ -190,22 +187,6 @@ class ResourceAccessManagerBackend(BaseBackend):
 
         return dict(resourceShares=resouces)
 
-    def update_resource_share(self, **kwargs: Any) -> Dict[str, Any]:
-        arn = kwargs["resourceShareArn"]
-
-        resource = next(
-            (resource for resource in self.resource_shares if arn == resource.arn), None
-        )
-
-        if not resource:
-            raise UnknownResourceException(f"ResourceShare {arn} could not be found.")
-
-        resource.update(**kwargs)
-        response = resource.describe()
-        response.pop("featureSet")
-
-        return dict(resourceShare=response)
-
     def delete_resource_share(self, arn: str) -> Dict[str, Any]:
         resource = next(
             (resource for resource in self.resource_shares if arn == resource.arn), None
@@ -223,6 +204,5 @@ class ResourceAccessManagerBackend(BaseBackend):
             raise OperationNotPermittedException
 
         return dict(returnValue=True)
-
 
 ram_backends = BackendDict(ResourceAccessManagerBackend, "ram")
