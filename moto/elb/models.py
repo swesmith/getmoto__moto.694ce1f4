@@ -18,7 +18,6 @@ from .exceptions import (
     EmptyListenersError,
     InvalidSecurityGroupError,
     LoadBalancerNotFoundError,
-    NoActiveLoadBalancerFoundError,
     PolicyNotFoundError,
     TooManyTagsError,
 )
@@ -148,7 +147,7 @@ class FakeLoadBalancer(CloudFormationModel):
     ) -> "FakeLoadBalancer":
         properties = cloudformation_json["Properties"]
 
-        elb_backend = elb_backends[account_id][region_name]
+        elb_backend = ec2_backends[account_id][region_name]
         new_elb = elb_backend.create_load_balancer(
             name=properties.get("LoadBalancerName", resource_name),
             zones=properties.get("AvailabilityZones", []),
@@ -219,7 +218,7 @@ class FakeLoadBalancer(CloudFormationModel):
         account_id: str,
         region_name: str,
     ) -> None:
-        elb_backend = elb_backends[account_id][region_name]
+        elb_backend = ec2_backends[account_id][region_name]
         try:
             elb_backend.delete_load_balancer(resource_name)
         except KeyError:
@@ -415,11 +414,8 @@ class ELBBackend(BaseBackend):
     def describe_instance_health(
         self, lb_name: str, instances: List[Dict[str, str]]
     ) -> List[Dict[str, Any]]:
-        elb = self.get_load_balancer(lb_name)
-        if elb is None:
-            raise NoActiveLoadBalancerFoundError(name=lb_name)
         provided_ids = [i["InstanceId"] for i in instances]
-        registered_ids = elb.instance_ids
+        registered_ids = self.get_load_balancer(lb_name).instance_ids
         ec2_backend = ec2_backends[self.account_id][self.region_name]
         if len(provided_ids) == 0:
             provided_ids = registered_ids
