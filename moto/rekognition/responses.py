@@ -16,27 +16,6 @@ class RekognitionResponse(BaseResponse):
     def rekognition_backend(self) -> RekognitionBackend:
         return rekognition_backends[self.current_account][self.region]
 
-    def get_face_search(self) -> str:
-        (
-            job_status,
-            status_message,
-            video_metadata,
-            persons,
-            next_token,
-            text_model_version,
-        ) = self.rekognition_backend.get_face_search()
-
-        return json.dumps(
-            dict(
-                JobStatus=job_status,
-                StatusMessage=status_message,
-                VideoMetadata=video_metadata,
-                Persons=persons,
-                NextToken=next_token,
-                TextModelVersion=text_model_version,
-            )
-        )
-
     def get_text_detection(self) -> str:
         (
             job_status,
@@ -110,13 +89,6 @@ class RekognitionResponse(BaseResponse):
                 CustomLabels=custom_labels,
             )
         )
-
-    def start_face_search(self) -> TYPE_RESPONSE:
-        headers = {"Content-Type": "application/x-amz-json-1.1"}
-        job_id = self.rekognition_backend.start_face_search()
-        response = ('{"JobId":"' + job_id + '"}').encode()
-
-        return 200, headers, response
 
     def start_text_detection(self) -> TYPE_RESPONSE:
         headers = {"Content-Type": "application/x-amz-json-1.1"}
