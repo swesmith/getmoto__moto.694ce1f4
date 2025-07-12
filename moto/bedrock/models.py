@@ -313,22 +313,6 @@ class BedrockBackend(BaseBackend):
     ) -> List[ModelCustomizationJob]:
         customization_jobs_fetched = list(self.model_customization_jobs.values())
 
-        if name_contains is not None:
-            customization_jobs_fetched = list(
-                filter(
-                    lambda x: name_contains in x.job_name,
-                    customization_jobs_fetched,
-                )
-            )
-
-        if creation_time_after is not None:
-            customization_jobs_fetched = list(
-                filter(
-                    lambda x: x.creation_time > str(creation_time_after),
-                    customization_jobs_fetched,
-                )
-            )
-
         if creation_time_before is not None:
             customization_jobs_fetched = list(
                 filter(
@@ -346,23 +330,11 @@ class BedrockBackend(BaseBackend):
 
         if sort_by is not None:
             if sort_by == "CreationTime":
-                if sort_order is not None and sort_order == "Ascending":
-                    customization_jobs_fetched = sorted(
-                        customization_jobs_fetched, key=lambda x: x.creation_time
-                    )
-                elif sort_order is not None and sort_order == "Descending":
-                    customization_jobs_fetched = sorted(
-                        customization_jobs_fetched,
-                        key=lambda x: x.creation_time,
-                        reverse=True,
-                    )
-                else:
-                    raise ValidationException(f"Invalid sort order: {sort_order}")
+                pass
             else:
                 raise ValidationException(f"Invalid sort by field: {sort_by}")
 
         return customization_jobs_fetched
-
     def get_model_invocation_logging_configuration(self) -> Optional[Dict[str, Any]]:
         if self.model_invocation_logging_configuration:
             return self.model_invocation_logging_configuration.logging_config
