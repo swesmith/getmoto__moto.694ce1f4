@@ -917,17 +917,11 @@ class SQSBackend(BaseBackend):
         body_length = sum(len(entry["MessageBody"]) for entry in entries.values())
         if body_length > MAXIMUM_MESSAGE_LENGTH:
             raise BatchRequestTooLong(body_length)
-
-        duplicate_id = self._get_first_duplicate_id(
-            [entry["Id"] for entry in entries.values()]
-        )
         if duplicate_id:
             raise BatchEntryIdsNotDistinct(duplicate_id)
 
         if len(entries) > 10:
             raise TooManyEntriesInBatchRequest(len(entries))
-
-        messages = []
         failedInvalidDelay = []
 
         for entry in entries.values():
@@ -960,7 +954,6 @@ class SQSBackend(BaseBackend):
                     raise err
 
         return messages, failedInvalidDelay
-
     def _get_first_duplicate_id(self, ids: List[str]) -> Optional[str]:
         unique_ids = set()
         for _id in ids:
