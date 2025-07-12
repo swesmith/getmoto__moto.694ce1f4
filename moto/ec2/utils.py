@@ -11,7 +11,6 @@ from typing import (
     List,
     Optional,
     Set,
-    Tuple,
     TypeVar,
     Union,
 )
@@ -81,7 +80,6 @@ EC2_RESOURCE_TO_PREFIX = {
     "key-pair": "key",
 }
 
-
 EC2_PREFIX_TO_RESOURCE = dict((v, k) for (k, v) in EC2_RESOURCE_TO_PREFIX.items())
 HEX_CHARS = list(str(x) for x in range(10)) + ["a", "b", "c", "d", "e", "f"]
 
@@ -144,7 +142,7 @@ def random_subnet_ipv6_cidr_block_association_id() -> str:
     )
 
 
-def random_subnet_association_id() -> str:
+def random_subnet_association_id():
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["route-table-association"])
 
 
@@ -204,7 +202,7 @@ def random_egress_only_internet_gateway_id() -> str:
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["egress-only-internet-gateway"])
 
 
-def random_route_table_id() -> str:
+def random_route_table_id():
     return random_id(prefix=EC2_RESOURCE_TO_PREFIX["route-table"])
 
 
@@ -304,12 +302,7 @@ def random_ipv6_cidr() -> str:
     return f"2400:6500:{random_resource_id(4)}:{random_resource_id(2)}00::/56"
 
 
-def generate_route_id(
-    route_table_id: str,
-    cidr_block: Optional[str],
-    ipv6_cidr_block: Optional[str] = None,
-    prefix_list: Optional[str] = None,
-) -> str:
+def generate_route_id(route_table_id, cidr_block, ipv6_cidr_block=None, prefix_list=None):
     if ipv6_cidr_block and not cidr_block:
         cidr_block = ipv6_cidr_block
     if prefix_list and not cidr_block:
@@ -330,7 +323,7 @@ def utc_date_and_time() -> str:
     return f"{x.year}-{x.month:02d}-{x.day:02d}T{x.hour:02d}:{x.minute:02d}:{x.second:02d}.000Z"
 
 
-def split_route_id(route_id: str) -> Tuple[str, str]:
+def split_route_id(route_id):
     values = route_id.split("~")
     return values[0], values[1]
 

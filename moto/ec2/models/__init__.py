@@ -36,7 +36,7 @@ from .launch_templates import LaunchTemplateBackend
 from .managed_prefixes import ManagedPrefixListBackend
 from .nat_gateways import NatGatewayBackend
 from .network_acls import NetworkAclBackend
-from .route_tables import RouteBackend
+from .route_tables import RouteBackend, RouteTableBackend
 from .security_groups import SecurityGroupBackend
 from .spot_requests import SpotRequestBackend
 from .subnets import SubnetBackend
@@ -96,6 +96,7 @@ class EC2Backend(
     VPNConnectionBackend,
     VPCServiceConfigurationBackend,
     VPCPeeringConnectionBackend,
+    RouteTableBackend,
     RouteBackend,
     InternetGatewayBackend,
     EgressOnlyInternetGatewayBackend,

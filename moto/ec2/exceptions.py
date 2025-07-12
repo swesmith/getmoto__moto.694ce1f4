@@ -221,7 +221,7 @@ class InvalidRouteTableIdError(EC2ClientError):
 
 
 class InvalidRouteError(EC2ClientError):
-    def __init__(self, route_table_id: str, cidr: str):
+    def __init__(self, route_table_id, cidr):
         super().__init__(
             "InvalidRoute.NotFound",
             f"no route with destination-cidr-block {cidr} in route table {route_table_id}",
@@ -229,7 +229,7 @@ class InvalidRouteError(EC2ClientError):
 
 
 class RouteAlreadyExistsError(EC2ClientError):
-    def __init__(self, cidr: str):
+    def __init__(self, cidr):
         super().__init__(
             "RouteAlreadyExists", f"The route identified by {cidr} already exists"
         )
@@ -601,9 +601,7 @@ class LastEniDetachError(OperationNotPermitted):
 
 
 class InvalidAvailabilityZoneError(EC2ClientError):
-    def __init__(
-        self, availability_zone_value: Optional[str], valid_availability_zones: str
-    ):
+    def __init__(self, availability_zone_value: Optional[str], valid_availability_zones: str):
         super().__init__(
             "InvalidParameterValue",
             f"Value ({availability_zone_value}) for parameter availabilityZone is invalid. "
@@ -641,7 +639,7 @@ class InvalidCIDRBlockParameterError(EC2ClientError):
 
 
 class InvalidDestinationCIDRBlockParameterError(EC2ClientError):
-    def __init__(self, cidr_block: str):
+    def __init__(self, cidr_block):
         super().__init__(
             "InvalidParameterValue",
             f"Value ({cidr_block}) for parameter destinationCidrBlock is invalid. This is not a valid CIDR block.",
