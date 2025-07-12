@@ -4,7 +4,7 @@ import json
 from email.encoders import encode_7or8bit
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
-from email.utils import formataddr, getaddresses, parseaddr
+from email.utils import parseaddr
 from typing import Any, Dict, List, Optional
 
 from moto.core.base_backend import BackendDict, BaseBackend
@@ -402,14 +402,8 @@ class SESBackend(BaseBackend):
                     f"Did not have authority to send from email {source}"
                 )
 
-        fieldvalues = [
-            message[header] for header in ["TO", "CC", "BCC"] if header in message
-        ]
-        destinations += [
-            formataddr((realname, email_address))
-            for realname, email_address in getaddresses(fieldvalues)
-            if email_address
-        ]
+        for header in "TO", "CC", "BCC":
+            destinations += [d.strip() for d in message.get(header, "").split(",") if d]
         if len(destinations) > RECIPIENT_LIMIT:
             raise MessageRejectedError("Too many recipients.")
         for address in [addr for addr in [source, *destinations] if addr is not None]:

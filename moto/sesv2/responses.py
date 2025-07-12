@@ -2,7 +2,7 @@
 
 import base64
 import json
-from typing import List
+from typing import List, Dict, Any
 from urllib.parse import unquote
 
 from moto.core.responses import BaseResponse
@@ -59,7 +59,7 @@ class SESV2Response(BaseResponse):
         return json.dumps({"MessageId": message.id})
 
     def create_contact_list(self) -> str:
-        params = json.loads(self.body)
+        params = get_params_dict(self.data)
         self.sesv2_backend.create_contact_list(params)
         return json.dumps({})
 
@@ -79,7 +79,7 @@ class SESV2Response(BaseResponse):
 
     def create_contact(self) -> str:
         contact_list_name = self._get_param("ContactListName")
-        params = json.loads(self.body)
+        params = get_params_dict(self.data)
         self.sesv2_backend.create_contact(contact_list_name, params)
         return json.dumps({})
 
@@ -179,3 +179,8 @@ class SESV2Response(BaseResponse):
             pool_name=pool_name,
         )
         return json.dumps(dict(DedicatedIpPool=dedicated_ip_pool.to_dict()))
+
+
+def get_params_dict(odict: Dict[str, Any]) -> Any:
+    # parsing of these params is nasty, hopefully there is a tidier way
+    return json.loads(list(dict(odict.items()).keys())[0])
